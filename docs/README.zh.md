@@ -25,6 +25,10 @@ python app.py
 4. 为信号选择手势、自我触摸或静息位置标签。可按信号合并短间隔，使用 AND 或 OR 组合相同标签下的信号。
 5. 查看组合检测时间轴和频率、时长及占比。打开参考 EAF，选择层和标签查看基于时间重叠的精确率和召回率。导出 CSV 或 ELAN EAF。
 
-姿态估计采用 YOLO26n Pose 和 ByteTrack，自动选择 CUDA、Apple MPS 或 CPU。手指选项通过 MediaPipe Hand Landmarker 为每只手添加 21 个点，可查看手指坐标、速度、伸展、弯曲及拇指与食指的距离。
+## 添加和保存指标
 
-数据路径、同步偏移及 Chiba3Party 对照结果见 [英文示例](../README.md#chiba3party-example)。
+新项目的指标列表为空。打开关键点图，点击单点可添加坐标、位移或速度，在两点之间拖动可添加距离或水平、垂直间距。可用菜单选择关键点；手指点需要选用身体与手指模式。
+
+拖选示例时段后点击**自动**，应用会比较该时段与前后的数据，添加最多四个带初始阈值的候选。勾选**用于检测**以启用候选。**目标现象**用于 CSV 的 `tier` 列、EAF 层名称及输出文件名。指标、阈值和目标现象会自动保存到项目的 `.gesture-cache/signals.json`。
+
+姿态估计采用 YOLO26n Pose 和 ByteTrack，自动选择 CUDA、Apple MPS 或 CPU。手指选项通过 MediaPipe Hand Landmarker 为每只手添加 21 个点，可查看手指坐标、速度、伸展、弯曲及拇指与食指的距离。

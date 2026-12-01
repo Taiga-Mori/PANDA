@@ -26,16 +26,16 @@ Open [http://127.0.0.1:8765](http://127.0.0.1:8765). To list videos already on t
 5. Assign each signal to **Gesture**, **Self-touch**, or **Home position**. Use **Join gaps** to bridge short breaks per signal, including missing samples if enabled. **Match per label** combines signals with AND or OR. When labels overlap, Self-touch takes precedence, followed by Gesture and Home position.
 6. Review the combined timeline and the duration, share of analyzed time, and event frequency for the visible range. Load a reference EAF and select a tier and label to compare time-based precision and recall. Export all detected intervals as CSV or ELAN EAF.
 
+## Building and saving signals
+
+A new project starts with an empty Signals panel. **Add signal** opens the keypoint diagrams. Click a point to add its coordinates, confidence, displacement, or speed. Drag from one point to another to add distance or horizontal or vertical separation. The point menus support the same operations by keyboard. Choose **Body + fingers** to include hand keypoints in the diagrams.
+
+Drag over an example interval on the time bar, then select **Auto**. PANDA ranks signals by how differently they behave inside the interval and in the adjacent context, taking sample coverage into account. It adds up to four candidates with initial thresholds. Review them and check **Use in detection** to include them.
+
+Set **Target phenomenon** to a name such as `left_hand_gesture`. PANDA uses it as the CSV `tier` value, the EAF tier ID, and the base filename. The phenomenon, signal choices, thresholds, and detection settings are automatically saved in the project's `.gesture-cache/signals.json` and restored when the project opens.
+
 ## Models and signals
 
 - **Body pose** uses YOLO26n Pose with ByteTrack. PANDA selects CUDA, Apple MPS, or CPU in that order. GPU pose inference uses batches and half precision when supported. `--device cpu` or `--device cuda:0` overrides selection.
 - **Body + fingers** adds MediaPipe Hand Landmarker with 21 points per hand. It uses the MediaPipe GPU delegate on supported setups, with CPU fallback.
 - Signals include pixel and normalized coordinates, sample-to-sample displacement, velocity, wrist-to-nose distance, and finger extension, bend, and thumb–index distance. Body-relative coordinates use the shoulder midpoint and apparent shoulder width. Finger distances use the apparent wrist-to-middle-knuckle length. Occluded or cropped hands can leave missing samples.
-
-## Chiba3Party example
-
-Use `--videos /n/work6/mori/Data/Chiba3Party/MP4` in the dataset environment. Add `chiba0132.mp4` first and `0132A.mp4` second, with a **+0.0335 s** correction for the latter based on audio alignment. Analyze **190–220 s** at **10 samples/s**, select participant A in `0132A.mp4`, then open `makino-san/0132.eaf` and choose `A_LH_status`.
-
-A 30-second tuning window and a separate 35-second window from that recording were used to check three exploratory wrist rules. On the second window, time-based precision/recall were **57.7% / 97.0%** for Home position, **90.2% / 82.9%** for Self-touch, and **56.3% / 7.1%** for Gesture. The combined non-home predictions had **92.5% precision and 34.1% recall**. The optional hand model found the left hand in **14 of 300** samples in the tuning window. These results describe one participant and recording. The rules are editable rather than built-in defaults.
-
-The exploratory rules used OR within each label, 0.35 pose confidence, 0.2 s minimum duration, and 0.2 s combined gap. Use A's left wrist with body-relative height **≥ −0.75** for Gesture, distance to nose **≤ 1.05 shoulder widths** for Self-touch, and either height **≤ −0.75** or confidence **≤ 0.35** for Home position. Use **265–300 s** to review the second window.

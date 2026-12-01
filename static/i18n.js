@@ -147,6 +147,25 @@ Pose keypoint confidence|姿勢点の信頼度|姿态点置信度|자세 키포�
 Thumb–index distance (palm lengths)|親指と人差し指の距離（手のひら長）|拇指与食指的距离（掌长）|엄지–검지 거리 (손바닥 길이)|Distancia pulgar–índice (largos de palma)
 Finger extension (palm lengths)|指の伸び（手のひら長）|手指伸展（掌长）|손가락 펴짐 (손바닥 길이)|Extensión del dedo (largos de palma)
 Finger bend (degrees)|指の曲がり（度）|手指弯曲（度）|손가락 굽힘 (도)|Flexión del dedo (grados)
+Target phenomenon|注目する現象|目标现象|관찰할 현상|Fenómeno de interés
+e.g. R_gesture|例：R_gesture|例如 R_gesture|예: R_gesture|p. ej. R_gesture
+Choose keypoints|キーポイントを選択|选择关键点|키포인트 선택|Elegir puntos clave
+Choose keypoints to add your first signal.|キーポイントを選んで指標を追加してください。|选择关键点以添加第一个指标。|키포인트를 선택하여 첫 신호를 추가하세요.|Elige puntos clave para añadir la primera señal.
+Click one point or drag between two points.|1点をクリックするか、2点間をドラッグします。|点击一个点，或在两点之间拖动。|한 점을 클릭하거나 두 점 사이를 드래그하세요.|Haz clic en un punto o arrastra entre dos puntos.
+Second point|2つ目の点|第二个点|두 번째 점|Segundo punto
+Choose a point|点を選択|选择一个点|점 선택|Elegir un punto
+One point|1点のみ|仅一个点|한 점|Un punto
+Body|身体|身体|신체|Cuerpo
+Left hand|左手|左手|왼손|Mano izquierda
+Right hand|右手|右手|오른손|Mano derecha
+Auto|自動|自动|자동|Auto
+Use in detection|検出に使う|用于检测|검출에 사용|Usar para detectar
+Added {count} signal suggestions.|指標候補を{count}件追加しました。|已添加 {count} 个候选指标。|신호 후보 {count}개를 추가했습니다.|Se añadieron {count} sugerencias.
+No new signals with enough contrast and samples.|十分な変化とサンプル数のある新しい指標はありません。|没有变化明显且样本充足的新指标。|차이가 뚜렷하고 샘플이 충분한 새 신호가 없습니다.|No hay señales nuevas con suficiente contraste y muestras.
+Distance between points (px)|2点間の距離（px）|两点间距离（px）|두 점 사이 거리 (px)|Distancia entre puntos (px)
+Distance between points (shoulder widths)|2点間の距離（肩幅）|两点间距离（肩宽）|두 점 사이 거리 (어깨너비)|Distancia entre puntos (anchos de hombros)
+Horizontal separation (px)|2点間の横方向差（px）|水平间距（px）|가로 차이 (px)|Separación horizontal (px)
+Vertical separation (px)|2点間の縦方向差（px）|垂直间距（px）|세로 차이 (px)|Separación vertical (px)
 `.trim().split('\n');
 const dictionary = new Map(messages.map(line => {
   const [source, ...translations] = line.split('|');

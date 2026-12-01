@@ -60,6 +60,12 @@ def run(args):
     jobs = {}
     cache = {}
     cache_lock = Lock()
+
+    def settings_file(project):
+        workspace = Path(project).expanduser().resolve()
+        if not workspace.is_dir():
+            raise ValueError("Choose an existing project folder.")
+        return workspace / ".gesture-cache" / "signals.json"
     worker = ThreadPoolExecutor(max_workers=1)
 
     def register(path):
@@ -161,6 +167,9 @@ def run(args):
             try:
                 if route == "/api/videos":
                     self.json_response(catalog)
+                elif route == "/api/signals":
+                    path = settings_file(parse_qs(parsed.query)["project"][0])
+                    self.json_response(json.loads(path.read_text()) if path.is_file() else None)
                 elif route == "/api/directories":
                     path = Path(parse_qs(parsed.query).get("path", [str(ROOT)])[0]).expanduser().resolve()
                     entries = [item for item in path.iterdir() if not item.name.startswith(".")]
@@ -176,13 +185,13 @@ def run(args):
                     self.json_response(state)
                 elif route.startswith("/video/") and key in media:
                     self.send_file(media[key], allow_range=True)
-                elif route in {"/", "/style.css", "/app.js", "/signals.js", "/i18n.js"}:
+                elif route in {"/", "/style.css", "/app.js", "/signals.js", "/i18n.js", "/point-picker.js"}:
                     self.send_file(ROOT / "static" / (key or "index.html"))
                 else:
                     self.send_error(404)
             except (BrokenPipeError, ConnectionResetError):
                 pass
-            except (ValueError, OSError) as error:
+            except (KeyError, ValueError, OSError) as error:
                 self.json_response({"error": str(error)}, status=400)
 
         def do_POST(self):
@@ -192,7 +201,18 @@ def run(args):
                 return
             try:
                 size = int(self.headers.get("Content-Length", 0))
-                if self.path == "/api/upload":
+                if self.path == "/api/signals":
+                    if not 0 < size <= 256 * 1024:
+                        raise ValueError("Invalid signal settings.")
+                    options = json.loads(self.rfile.read(size))
+                    path = settings_file(options["project"])
+                    settings = options["settings"]
+                    if not isinstance(settings, dict) or settings.get("version") != 1 or not isinstance(settings.get("rules"), list):
+                        raise ValueError("Invalid signal settings.")
+                    path.parent.mkdir(exist_ok=True)
+                    write_cache(path, settings)
+                    self.json_response({"saved": True})
+                elif self.path == "/api/upload":
                     name = Path(unquote(self.headers.get("X-Filename", ""))).name
                     if Path(name).suffix.lower() not in VIDEO_SUFFIXES or not 0 < size <= 20 * 1024**3:
                         raise ValueError("Choose a supported video (up to 20 GB).")

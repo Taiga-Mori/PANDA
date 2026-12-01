@@ -25,6 +25,10 @@ Abre [http://127.0.0.1:8765](http://127.0.0.1:8765). Usa `--videos /ruta/a/video
 4. Asigna a cada señal la etiqueta Gesto, Autocontacto o Posición de reposo. Puedes unir pausas breves por señal y combinar con AND u OR las señales de una misma etiqueta.
 5. Revisa la cronología combinada, la duración detectada, su proporción y la frecuencia. Abre un EAF de referencia y elige un nivel y una etiqueta para ver la precisión y la sensibilidad temporales. Exporta los intervalos en CSV o ELAN EAF.
 
-El análisis corporal usa YOLO26n Pose y ByteTrack, con selección automática entre CUDA, Apple MPS y CPU. El modo con dedos añade MediaPipe Hand Landmarker, con 21 puntos por mano y métricas de posición, velocidad, extensión, flexión y distancia entre el pulgar y el índice.
+## Añadir y guardar señales
 
-Consulta el [ejemplo en inglés](../README.md#chiba3party-example) para conocer las rutas, el desfase y los resultados de Chiba3Party.
+Un proyecto nuevo comienza sin señales. Abre el diagrama y haz clic en un punto para añadir coordenadas, desplazamiento o velocidad. Arrastra entre dos puntos para añadir distancia o separación horizontal o vertical. También puedes elegir los puntos con menús. El modo con dedos muestra los puntos de las manos.
+
+Selecciona un intervalo de ejemplo y pulsa **Auto**. PANDA compara el intervalo con los momentos adyacentes y añade hasta cuatro candidatos con umbrales iniciales. Marca **Usar para detectar** para activarlos. **Fenómeno de interés** define la columna `tier` del CSV, el nivel del EAF y el nombre del archivo. Los ajustes se guardan en `.gesture-cache/signals.json` dentro del proyecto.
+
+El análisis corporal usa YOLO26n Pose y ByteTrack, con selección automática entre CUDA, Apple MPS y CPU. El modo con dedos añade MediaPipe Hand Landmarker, con 21 puntos por mano y métricas de posición, velocidad, extensión, flexión y distancia entre el pulgar y el índice.

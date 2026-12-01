@@ -1,5 +1,7 @@
-import {joints, measures, series, indexAt, detect, classify, validThreshold, labels, labelColors, parseEaf, exportEaf, overlap} from './signals.js';
+import {joints, measures, metricOptions, series, indexAt, detect, classify, validThreshold, labels, labelColors, parseEaf, exportEaf, overlap} from './signals.js';
 import {tr, jointLabel, localize, getLanguage, setLanguage} from './i18n.js';
+
+import {openPointPicker, suggestSignals} from './point-picker.js';
 
 const $ = id => document.getElementById(id);
 const views = [];
@@ -272,13 +274,14 @@ function paintVideo(view) {
   }
 }
 
-function addRule(joint, threshold = .5) {
+function addRule(joint, options = {}, update = true) {
   const card = document.createElement('div');
   card.className = 'signal';
   const row = document.createElement('div');
   row.className = 'rule';
   row.innerHTML = `<label>Video<select class="angle"></select></label>
     <label>Joint<select class="joint"></select></label>
+    <div class="pair-name" hidden></div>
     <label class="metric-label">Metric<select class="metric"></select></label>
     <label class="operator-label">Pass when<select class="operator"><option value=">=">At or above</option><option value="<=">At or below</option><option value="between">Between (two lines)</option></select></label>
     <label class="threshold-label"><span>Threshold</span><input class="threshold" type="number" step="any"></label>
@@ -286,18 +289,29 @@ function addRule(joint, threshold = .5) {
     <label class="label-choice">Label<select class="label"></select></label>
     <label class="signal-gap-label">Join gaps (s)<input class="signalGap" type="number" value="0" min="0" step=".05"></label>
     <label class="join-missing-label"><input class="joinMissing" type="checkbox"> Include missing samples</label>
+    <label class="enable-rule"><input class="enabled" type="checkbox"> Use in detection</label>
     <button class="remove" aria-label="Remove signal">×</button>`;
   const canvas = document.createElement('canvas');
   canvas.className = 'plot';
-  const rule = {canvas};
+  const rule = {canvas, card, other: options.other ?? null, video: options.video || null};
   attachPlot(canvas, rule);
-  for (const name of ['angle', 'joint', 'metric', 'operator', 'threshold', 'upper', 'label', 'signalGap', 'joinMissing']) {
+  for (const name of ['angle', 'joint', 'metric', 'operator', 'threshold', 'upper', 'label', 'signalGap', 'joinMissing', 'enabled']) {
     rule[name] = row.querySelector('.' + name);
   }
   optionList(rule.joint, joints.map((name, i) => [i, jointLabel(name)]), joint);
   optionList(rule.metric, Object.entries(measures).map(([key, label]) => [key, tr(label)]), 'bodySpeed');
-  rule.threshold.value = threshold;
-  optionList(rule.label, Object.entries(labels).map(([key, label]) => [key, tr(label)]), 'gesture');
+  rule.threshold.value = options.threshold ?? .5;
+  rule.upper.value = options.upper ?? '';
+  rule.operator.value = options.operator ?? '>=';
+  rule.signalGap.value = options.signalGap ?? 0;
+  rule.joinMissing.checked = Boolean(options.joinMissing);
+  rule.enabled.checked = options.enabled ?? true;
+  rule.metric.value = options.metric ?? 'bodySpeed';
+  optionList(rule.label, Object.entries(labels).map(([key, label]) => [key, tr(label)]), options.label ?? 'gesture');
+  rule.angle.onchange = () => {
+    rule.video = views.find(view => view.id === rule.angle.value)?.uri || null;
+    refresh();
+  };
   rule.operator.onchange = () => {
     if (rule.operator.value === 'between' && !rule.upper.value) {
       const lower = rule.threshold.valueAsNumber || 0;
@@ -315,7 +329,7 @@ function addRule(joint, threshold = .5) {
   card.append(row, canvas);
   $('rules').append(card);
   localize(card);
-  refresh();
+  if (update) refresh();
 }
 
 function schedule() {
@@ -326,36 +340,36 @@ function schedule() {
 function refresh() {
   const confidence = Math.max(0, Math.min(1, number('confidence') || 0));
   const effective = rules.map(rule => {
-    const id = rule.angle.value || views[0]?.id;
-    const angles = views.length ? views.map(view => [view.id, view.name]) : [['', tr('Choose a video')]];
+    if (!rule.video && views.length) rule.video = views[0].uri;
+    const view = views.find(item => item.uri === rule.video);
+    const angles = [['', tr('Choose a video')], ...views.map(view => [view.id, view.name])];
     const signature = angles.map(angle => angle[0]).join(',');
     if (rule.angleKey !== signature) {
-      optionList(rule.angle, angles, id);
+      optionList(rule.angle, angles, view?.id || '');
       rule.angleKey = signature;
     }
-    const view = views.find(item => item.id === rule.angle.value);
-    const handMode = Boolean(view?.data?.hand_device) || $('modelMode').value === 'hands';
+    const handMode = Boolean(view?.data?.hand_device) || $('modelMode').value === 'hands' ||
+      +rule.joint.value >= 7 || rule.other >= 7;
     const jointEntries = joints.slice(0, handMode ? joints.length : 7).map((name, i) => [i, jointLabel(name)]);
     if (rule.handMode !== handMode) {
       optionList(rule.joint, jointEntries, rule.joint.value);
       rule.handMode = handMode;
     }
     const joint = Number(rule.joint.value);
-    const metricEntries = Object.entries(measures).filter(([metric]) => {
-      if (metric === 'pinch') return handMode && (joint >= 7 || joint === 4 || joint === 5);
-      if (metric === 'extension' || metric === 'flexion') return joint >= 7 && (joint - 7) % 21 !== 0;
-      if (metric === 'confidence') return joint < 7;
-      return true;
-    });
+    const pair = rule.card.querySelector('.pair-name');
+    pair.hidden = rule.other === null;
+    rule.joint.closest('label').hidden = !pair.hidden;
+    if (!pair.hidden) pair.textContent = jointLabel(joints[joint]) + ' ↔ ' + jointLabel(joints[rule.other]);
+    const metricEntries = metricOptions(joint, handMode, rule.other);
     const metricsKey = metricEntries.map(([key]) => key).join(',');
     if (rule.metricsKey !== metricsKey) {
       optionList(rule.metric, metricEntries.map(([key, label]) => [key, tr(label)]), rule.metric.value);
       rule.metricsKey = metricsKey;
     }
     const metric = rule.metric.value;
-    const key = [view?.data, view?.track, view?.offset, joint, metric, confidence];
+    const key = [view?.data, view?.track, view?.offset, joint, metric, confidence, rule.other];
     if (!rule.seriesKey || key.some((value, i) => value !== rule.seriesKey[i])) {
-      rule.samples = view?.data && view.track ? series(view, joint, metric, confidence) : null;
+      rule.samples = view?.data && view.track ? series(view, joint, metric, confidence, rule.other) : null;
       rule.seriesKey = key;
     }
     const op = rule.operator.value;
@@ -372,7 +386,7 @@ function refresh() {
         .map(({start, end}) => [start, end]);
     }
     return condition;
-  });
+  }).filter((_, i) => rules[i].enabled.checked);
   intervals = classify(effective, duration, $('logic').value === 'all',
     Math.max(0, number('minimum') || 0), Math.max(0, number('gap') || 0));
   const offset = number('referenceOffset') || 0;
@@ -383,7 +397,7 @@ function refresh() {
     effective.every(rule => rule.samples?.length && validThreshold(rule));
   $('csv').disabled = $('eaf').disabled = !ready;
   for (const rule of rules) {
-    rule.canvas.setAttribute('aria-label', jointLabel(joints[rule.joint.value]) + ' — ' + tr(measures[rule.metric.value]));
+    rule.canvas.setAttribute('aria-label', jointLabel(joints[rule.joint.value]) + (rule.other === null ? '' : ' ↔ ' + jointLabel(joints[rule.other])) + ' — ' + tr(measures[rule.metric.value]));
   }
   const fragment = document.createDocumentFragment();
   for (const interval of intervals) {
@@ -417,8 +431,82 @@ function refresh() {
     const [precision, recall] = overlap(predictions, reference, spanStart, spanEnd);
     $('score').textContent = tr('Time overlap · Precision {precision} · Recall {recall}', {precision: percent(precision), recall: percent(recall)});
   } else $('score').textContent = '';
+  $('emptySignals').hidden = Boolean(rules.length);
+  saveRules();
   paint();
 }
+
+const settingIds = ['logic','confidence','minimum','gap','modelMode','phenomenon'];
+let savingReady = false, lastSettings = '', pendingSave, saveTimer, loadToken = 0;
+let saveQueue = Promise.resolve();
+
+function saveRules() {
+  if (!savingReady) return;
+  const data = {version: 1, controls: Object.fromEntries(settingIds.map(id => [id,$(id).value])),
+    rules: rules.map(rule => ({joint:+rule.joint.value, other:rule.other, video:rule.video,
+      metric:rule.metric.value, operator:rule.operator.value, threshold:rule.threshold.value,
+      upper:rule.upper.value, label:rule.label.value, signalGap:rule.signalGap.value,
+      joinMissing:rule.joinMissing.checked, enabled:rule.enabled.checked}))};
+  const serialized = JSON.stringify(data);
+  if (serialized === lastSettings) return;
+  lastSettings = serialized;
+  data.updatedAt = Date.now();
+  localStorage.setItem('panda-signals:' + project, JSON.stringify(data));
+  if (!project) return;
+  pendingSave = {project, settings:data};
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(flushRules,150);
+}
+
+function flushRules() {
+  clearTimeout(saveTimer);
+  const entry = pendingSave;
+  if (!entry) return;
+  pendingSave = null;
+  saveQueue = saveQueue.then(() => request('/api/signals', {
+    method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(entry), keepalive:true,
+  })).catch(error => {
+    if (project === entry.project) status(error.message);
+  });
+}
+
+async function loadRules() {
+  const token = ++loadToken, folder = project;
+  savingReady = false;
+  $('addRule').disabled = true;
+  $('autoSignals').disabled = true;
+  rules.splice(0).forEach(rule => rule.card.remove());
+  $('emptySignals').hidden = false;
+  $('autoStatus').textContent = '';
+  let saved;
+  try {
+    const local = JSON.parse(localStorage.getItem('panda-signals:' + folder) || 'null');
+    await saveQueue;
+    if (token !== loadToken) return;
+    saved = local;
+    if (folder) {
+      const disk = await request('/api/signals?project=' + encodeURIComponent(folder));
+      if (disk && (disk.updatedAt || 0) >= (local?.updatedAt || 0)) saved = disk;
+    }
+  } catch (error) {
+    if (token === loadToken) status(error.message);
+  }
+  if (token !== loadToken) return;
+  const defaults = {logic:'any',confidence:'.35',minimum:'.2',gap:'.15',modelMode:'pose',phenomenon:''};
+  for (const id of settingIds) $(id).value = saved?.controls?.[id] ?? defaults[id];
+  for (const rule of saved?.rules ?? []) {
+    if (Number.isInteger(rule.joint) && joints[rule.joint] && (rule.other == null || joints[rule.other])) {
+      addRule(rule.joint, rule, false);
+    }
+  }
+  refresh();
+  lastSettings = '';
+  savingReady = true;
+  $('addRule').disabled = false;
+  paintSelection();
+}
+
+window.addEventListener('pagehide', () => { saveRules(); flushRules(); });
 
 function range() {
   return windowRange || [0, duration || 1];
@@ -635,6 +723,7 @@ function paintSelection() {
   $('selectionTime').textContent = timeSelection
     ? timeSelection.map(timeLabel).join(' – ') : tr('Drag to highlight a time range');
   $('clearSelection').disabled = !timeSelection;
+  $('autoSignals').disabled = !savingReady || busy || !timeSelection || !views.some(view => view.data && view.track);
 }
 
 function attachRangeSelection() {
@@ -740,10 +829,14 @@ $('closeProject').onclick = () => $('projectDialog').close();
 $('goFolder').onclick = () => browseFolder($('folderPath').value);
 $('folderPath').onkeydown = event => { if (event.key === 'Enter') $('goFolder').click(); };
 $('pickFolder').onclick = () => {
+  saveRules();
+  flushRules();
+  const changed = project !== browsedFolder;
   project = browsedFolder;
   localStorage.setItem('panda-project', project);
   showProject();
   $('projectDialog').close();
+  if (changed) loadRules();
 };
 
 $('files').onchange = async event => {
@@ -787,10 +880,36 @@ $('zoomIn').onclick = () => zoom(.5);
 $('zoomOut').onclick = () => zoom(2);
 $('fit').onclick = () => { windowRange = null; refresh(); };
 $('analyze').onclick = analyze;
-$('addRule').onclick = () => addRule(4);
-$('csv').onclick = () => download('panda-gestures.csv',
-  'start_s,end_s,label\n' + intervals.map(({start,end,label}) => `${start.toFixed(3)},${end.toFixed(3)},${label}\n`).join(''), 'text/csv');
-$('eaf').onclick = () => download('panda-gestures.eaf', exportEaf(intervals, views), 'application/xml');
+$('addRule').onclick = () => openPointPicker(
+  $('pointDialog'), $('modelMode').value === 'hands' || views.some(view => view.data?.hand_device), addRule);
+$('closePoints').onclick = () => $('pointDialog').close();
+$('autoSignals').onclick = () => {
+  if (!timeSelection) return;
+  const found = suggestSignals(views, timeSelection, Math.max(0,Math.min(1,number('confidence') || 0)));
+  const fresh = found.filter(candidate => !rules.some(rule => rule.video === candidate.video &&
+    +rule.joint.value === candidate.joint && rule.other === candidate.other && rule.metric.value === candidate.metric));
+  for (const candidate of fresh) addRule(candidate.joint,candidate,false);
+  $('autoStatus').textContent = fresh.length ? tr('Added {count} signal suggestions.',{count:fresh.length})
+    : tr('No new signals with enough contrast and samples.');
+  refresh();
+};
+function exportNames() {
+  const name = $('phenomenon').value.trim();
+  const tier = name || 'hand_activity';
+  const stem = name.replace(/[\\/:*?"<>|\u0000-\u001f]/g, '_').replace(/[. ]+$/,'');
+  return {tier, stem: stem || 'panda-gestures'};
+}
+$('csv').onclick = () => {
+  const {tier,stem} = exportNames();
+  const cell = '"' + tier.replaceAll('"','""') + '"';
+  download(stem + '.csv', 'start_s,end_s,label,tier\n' +
+    intervals.map(({start,end,label}) => `${start.toFixed(3)},${end.toFixed(3)},${label},${cell}\n`).join(''), 'text/csv');
+};
+$('eaf').onclick = () => {
+  const {tier,stem} = exportNames();
+  download(stem + '.eaf', exportEaf(intervals, views, tier), 'application/xml');
+};
+$('phenomenon').oninput = saveRules;
 for (const id of ['logic','confidence','minimum','gap','labelFilter','referenceOffset','modelMode']) $(id).oninput = schedule;
 window.addEventListener('resize', paint);
 request('/api/videos').then(catalog => {
@@ -831,5 +950,4 @@ showProject();
 attachPlot($('combined'));
 attachRangeSelection();
 status('Choose a video to begin.');
-addRule(4);
-addRule(5);
+loadRules();

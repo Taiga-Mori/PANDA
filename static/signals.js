@@ -14,7 +14,22 @@ export const measures = {
   confidence: 'Pose keypoint confidence',
   pinch: 'Thumb–index distance (palm lengths)', extension: 'Finger extension (palm lengths)',
   flexion: 'Finger bend (degrees)',
+  pairDistance: 'Distance between points (px)',
+  pairBodyDistance: 'Distance between points (shoulder widths)',
+  pairX: 'Horizontal separation (px)',
+  pairY: 'Vertical separation (px)',
 };
+
+export function metricOptions(joint, handMode, other = null) {
+  return Object.entries(measures).filter(([metric]) => {
+    if (metric.startsWith('pair')) return other !== null;
+    if (other !== null) return false;
+    if (metric === 'pinch') return handMode && (joint >= 7 || joint === 4 || joint === 5);
+    if (metric === 'extension' || metric === 'flexion') return joint >= 7 && (joint - 7) % 21 !== 0;
+    if (metric === 'confidence') return joint < 7;
+    return true;
+  });
+}
 
 function handMeasure(hand, index, measure) {
   if (!hand) return NaN;
@@ -32,7 +47,7 @@ function handMeasure(hand, index, measure) {
   return 180 - Math.acos(Math.max(-1, Math.min(1, (dx * ex + dy * ey) / length))) * 180 / Math.PI;
 }
 
-export function series(view, joint, measure, confidence) {
+export function series(view, joint, measure, confidence, other = null) {
   const {frames, width, height, step} = view.data;
   let previous;
   const handIndex = joint >= poseJoints.length ? joint - poseJoints.length : -1;
@@ -45,6 +60,23 @@ export function series(view, joint, measure, confidence) {
     const point = handIndex < 0 ? points[joint] : hand?.[handIndex % 21];
     const visible = p => p && p[2] >= confidence;
     let value = NaN;
+    if (other !== null) {
+      const resolve = index => {
+        if (index < poseJoints.length) return visible(points[index]) ? points[index] : null;
+        const finger = index - poseJoints.length;
+        return track?.[2]?.[Math.floor(finger / 21)]?.[finger % 21];
+      };
+      const a = resolve(joint), b = resolve(other);
+      if (!a || !b) return [time, NaN];
+      const dx = b[0] - a[0], dy = b[1] - a[1];
+      const distance = Math.hypot(dx, dy);
+      if (measure === 'pairDistance') return [time, distance];
+      if (measure === 'pairX') return [time, dx];
+      if (measure === 'pairY') return [time, dy];
+      const [left, right] = points;
+      const scale = visible(left) && visible(right) ? Math.hypot(left[0] - right[0], left[1] - right[1]) : 0;
+      return [time, scale >= 5 ? distance / scale : NaN];
+    }
     const current = {time};
     if (['pinch', 'extension', 'flexion'].includes(measure)) {
       return [time, handMeasure(hand, handIndex % 21, measure)];
@@ -188,7 +220,7 @@ function attribute(value) {
   }[c]));
 }
 
-export function exportEaf(intervals, views) {
+export function exportEaf(intervals, views, tier = 'hand_activity') {
   const bounds = intervals.map(({start, end, label}) =>
     [Math.round(start * 1000), Math.round(end * 1000), label || 'gesture']).filter(([a, b]) => b > a);
   const times = [...new Set(bounds.flatMap(([a, b]) => [a, b]))].sort((a, b) => a - b);
@@ -203,7 +235,7 @@ export function exportEaf(intervals, views) {
   xsi:noNamespaceSchemaLocation="http://www.mpi.nl/tools/elan/EAFv3.0.xsd">
   <HEADER MEDIA_FILE="" TIME_UNITS="milliseconds">${media}</HEADER>
   <TIME_ORDER>${times.map(time => `<TIME_SLOT TIME_SLOT_ID="${ids.get(time)}" TIME_VALUE="${time}"/>`).join('')}</TIME_ORDER>
-  <TIER TIER_ID="hand_activity" LINGUISTIC_TYPE_REF="hand_activity">
+  <TIER TIER_ID="${attribute(tier)}" LINGUISTIC_TYPE_REF="hand_activity">
     ${bounds.map(([a, b, label], i) => `<ANNOTATION><ALIGNABLE_ANNOTATION ANNOTATION_ID="a${i + 1}" TIME_SLOT_REF1="${ids.get(a)}" TIME_SLOT_REF2="${ids.get(b)}"><ANNOTATION_VALUE>${attribute(label)}</ANNOTATION_VALUE></ALIGNABLE_ANNOTATION></ANNOTATION>`).join('\n')}
   </TIER>
   <LINGUISTIC_TYPE GRAPHIC_REFERENCES="false" LINGUISTIC_TYPE_ID="hand_activity" TIME_ALIGNABLE="true"/>

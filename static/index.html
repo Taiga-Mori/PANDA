@@ -20,6 +20,10 @@
   <div class="section-head"><span id="folderError" role="status"></span><button class="primary" id="pickFolder" disabled>Use this folder</button></div>
 </dialog>
 <main>
+  <div class="panel phenomenon">
+    <label for="phenomenon">Target phenomenon</label>
+    <input id="phenomenon" type="text" maxlength="150" placeholder="e.g. R_gesture">
+  </div>
   <div class="workspace">
     <section class="panel" aria-labelledby="video-title">
       <div class="section-head"><h2 id="video-title">Videos</h2>
@@ -57,10 +61,13 @@
           <button id="zoomOut" aria-label="Zoom out">−</button>
           <button id="fit">Full view</button>
           <button id="addRule">Add signal</button>
+          <button id="autoSignals" disabled>Auto</button>
         </div>
       </div>
       <p class="plot-guide">Click to seek. Drag an amber line to set its threshold.</p>
       <div id="rules"></div>
+      <p id="emptySignals" class="plot-guide">Choose keypoints to add your first signal.</p>
+      <p id="autoStatus" role="status"></p>
     </section>
   </div>
   <section class="panel" aria-labelledby="results-title">
@@ -98,6 +105,17 @@
     </div>
   </section>
 </main>
+<dialog id="pointDialog" aria-labelledby="pointTitle">
+  <div class="section-head"><h2 id="pointTitle">Choose keypoints</h2><button id="closePoints" aria-label="Close">×</button></div>
+  <p class="plot-guide">Click one point or drag between two points.</p>
+  <div id="pointDiagrams"></div>
+  <div class="actions">
+    <label>Joint <select id="firstPoint"></select></label>
+    <label>Second point <select id="secondPoint"></select></label>
+    <label>Metric <select id="pointMetric"></select></label>
+    <button id="confirmPoint" class="primary">Add signal</button>
+  </div>
+</dialog>
 <script type="module" src="/app.js"></script>
 </body>
 </html>

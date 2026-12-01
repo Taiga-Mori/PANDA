@@ -6,6 +6,19 @@
 
 PANDA permite revisar vídeos sincronizados, detectar actividad de las manos y exportar intervalos desde un navegador local. La interfaz está disponible en inglés, japonés, chino simplificado, coreano y español.
 
+## Interfaz y demostración
+
+![PANDA con vídeo, gráficas y detecciones combinadas](media/panda-workbench.png)
+
+<details>
+<summary>Seleccionar un punto clave y añadir señales para un intervalo resaltado</summary>
+
+![Seleccionar un punto clave y añadir señales para un intervalo resaltado](media/panda-workflow.gif)
+
+</details>
+
+La demostración utiliza vídeo y puntos clave sintéticos.
+
 ## Inicio
 
 Instala Python 3.10 o superior y FFmpeg. Luego ejecuta:

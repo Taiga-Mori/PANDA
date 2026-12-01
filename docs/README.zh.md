@@ -6,6 +6,19 @@
 
 PANDA 是一个本地浏览器应用，用于查看同步视频、检测手部动作并导出标注区间。界面支持英语、日语、简体中文、韩语和西班牙语。
 
+## 界面与演示
+
+![包含视频、指标图和检测区间的 PANDA 界面](media/panda-workbench.png)
+
+<details>
+<summary>选择关键点和时间范围后添加候选指标</summary>
+
+![选择关键点和时间范围后添加候选指标](media/panda-workflow.gif)
+
+</details>
+
+演示使用合成视频和关键点。
+
 ## 启动
 
 安装 Python 3.10 或更高版本和 FFmpeg，然后运行：

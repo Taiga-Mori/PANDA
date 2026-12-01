@@ -6,6 +6,19 @@
 
 PANDA is a local browser workbench for finding, reviewing, and exporting hand activity in one or more synchronized videos. The interface is available in English, Japanese, Simplified Chinese, Korean, and Spanish.
 
+## Interface
+
+![PANDA with a video, signal plots, and combined detections](docs/media/panda-workbench.png)
+
+<details>
+<summary>Selecting a keypoint and adding signal suggestions for a highlighted interval</summary>
+
+![Selecting a keypoint and adding signal suggestions for a highlighted interval](docs/media/panda-workflow.gif)
+
+</details>
+
+The preview and demo use synthetic video and landmarks.
+
 ## Quick start
 
 Install Python 3.10 or newer and FFmpeg, then run:

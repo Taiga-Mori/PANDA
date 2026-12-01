@@ -1,0 +1,835 @@
+import {joints, measures, series, indexAt, detect, classify, validThreshold, labels, labelColors, parseEaf, exportEaf, overlap} from './signals.js';
+import {tr, jointLabel, localize, getLanguage, setLanguage} from './i18n.js';
+
+const $ = id => document.getElementById(id);
+const views = [];
+const rules = [];
+let catalogEntries = [];
+let tiers = [], intervals = [], reference = [], windowRange = null, duration = 0;
+let timeSelection = null, rangeDrag = null;
+let busy = false, pendingUpdate = 0;
+let project = localStorage.getItem('panda-project') || localStorage.getItem('hand-gesture-project') || '', browsedFolder = '';
+let folderRequest = 0;
+const timeLabel = value => {
+  const ms = Math.max(0, Math.round(value * 1000));
+  return String(Math.floor(ms / 60000)).padStart(2, '0') + ':' +
+    ((ms % 60000) / 1000).toFixed(3).padStart(6, '0');
+};
+const number = id => $(id).valueAsNumber;
+const optionList = (select, entries, value) => {
+  select.replaceChildren(...entries.map(([key, label]) => new Option(label, key)));
+  if (entries.some(([key]) => String(key) === String(value))) select.value = value;
+};
+const selectedTier = () => tiers.find(tier => tier.name === $('tier').value);
+let statusMessage = () => '';
+function status(message, params) {
+  statusMessage = typeof message === 'function' ? message : () => tr(message, params);
+  $('status').textContent = statusMessage();
+}
+function personOptions(view) {
+  const counts = view.counts || [];
+  optionList(view.select, [['', tr('Choose a person')], ...counts.map(([id, count]) =>
+    [id, tr('Person #{id} ({count} samples)', {id, count})])], view.track);
+}
+function personStatus(view, message) {
+  view.message = typeof message === 'function' ? message : () => tr(message);
+  view.card.querySelector('.view-state').textContent = view.message();
+}
+const master = () => views[0]?.video;
+const now = () => master()?.currentTime || 0;
+const pause = () => views.forEach(view => view.video.pause());
+
+async function request(url, options) {
+  const response = await fetch(url, options);
+  const data = await response.json();
+  if (!response.ok) throw Error(data.error || response.statusText);
+  return data;
+}
+
+function seek(time) {
+  if (!master() || !duration) return;
+  master().currentTime = Math.max(0, Math.min(duration, time));
+  sync(true);
+  paint();
+}
+
+function sync(force = false) {
+  const clock = master();
+  if (!clock) return;
+  for (const view of views.slice(1)) {
+    const local = clock.currentTime - view.offset;
+    const video = view.video;
+    if (!Number.isFinite(video.duration)) continue;
+    const inside = local >= 0 && local < video.duration;
+    const target = Math.max(0, Math.min(video.duration, local));
+    if (force || Math.abs(video.currentTime - target) > .12) video.currentTime = target;
+    if ((!inside || clock.paused) && !video.paused) video.pause();
+    if (inside && !clock.paused && video.paused) video.play().catch(() => {});
+  }
+}
+
+function addView(file) {
+  if (views.some(view => view.id === file.id)) return;
+  const card = document.createElement('article');
+  card.className = 'view';
+  card.innerHTML = `
+    <div class="view-head"><strong></strong><button type="button">Remove</button></div>
+    <div class="picture"><video playsinline preload="metadata"></video><canvas aria-label="Select a person"></canvas></div>
+    <div class="view-controls"><label>Person<select><option value="">Choose a person</option></select></label>
+    <label>Sync offset (s)<input type="number" step=".001" value="0"></label></div>
+    <div class="view-state"></div>`;
+  const video = card.querySelector('video');
+  const canvas = card.querySelector('canvas');
+  const select = card.querySelector('select');
+  const offset = card.querySelector('input');
+  const view = {...file, card, video, canvas, select, offset: 0, track: '', data: null};
+  card.querySelector('strong').textContent = file.name;
+  canvas.title = 'Click a person box after analysis';
+  video.src = file.url;
+  video.addEventListener('loadedmetadata', () => { refreshVideos(); sync(true); });
+  video.addEventListener('error', () => {
+    personStatus(view, 'Cannot play this file. Try an H.264 MP4.');
+  });
+  video.addEventListener('pause', () => { if (master() === video) { sync(); paint(); } });
+  video.addEventListener('ended', () => { if (master() === video) pause(); });
+  video.addEventListener('seeked', paint);
+  video.addEventListener('volumechange', () => { if (view !== views[0]) video.muted = true; });
+  select.onchange = () => { view.track = select.value; refresh(); };
+  offset.oninput = () => {
+    view.offset = offset.valueAsNumber || 0;
+    sync(true);
+    refresh();
+  };
+  card.querySelector('button').onclick = () => {
+    if (busy) return;
+    const previousMaster = views[0];
+    pause();
+    views.splice(views.indexOf(view), 1);
+    card.remove();
+    video.removeAttribute('src');
+    video.load();
+    windowRange = null;
+    if (view === previousMaster) timeSelection = null;
+    refreshVideos();
+    refresh();
+  };
+  canvas.onclick = event => {
+    const frame = currentFrame(view);
+    if (!frame) return;
+    const rect = canvas.getBoundingClientRect();
+    const x = (event.clientX - rect.left) * canvas.width / rect.width;
+    const y = (event.clientY - rect.top) * canvas.height / rect.height;
+    const hits = Object.entries(frame[1]).filter(([, [[a, b, c, d]]]) =>
+      x >= a && x <= c && y >= b && y <= d);
+    hits.sort(([, [[a,b,c,d]]], [, [[e,f,g,h]]]) => (c-a)*(d-b) - (g-e)*(h-f));
+    if (hits.length) {
+      view.track = select.value = hits[0][0];
+      refresh();
+    }
+  };
+  views.push(view);
+  $('views').append(card);
+  localize(card);
+  personOptions(view);
+  refreshVideos();
+  refresh();
+}
+
+function refreshVideos() {
+  duration = Number.isFinite(master()?.duration) ? master().duration : 0;
+  $('empty').hidden = views.length > 0;
+  $('seek').max = duration;
+  $('play').disabled = $('seek').disabled = !duration;
+  $('analyze').disabled = busy || !views.length;
+  $('files').disabled = $('addCatalog').disabled = $('project').disabled = $('modelMode').disabled = busy;
+  views.forEach((view, i) => {
+    view.video.muted = i !== 0;
+    const input = view.card.querySelector('input');
+    input.disabled = i === 0 || busy;
+    if (i === 0) view.offset = input.value = 0;
+    view.card.querySelector('button').disabled = busy;
+  });
+  paint();
+}
+
+async function analyze() {
+  const start = number('start'), end = $('end').value ? number('end') : null, rate = number('rate');
+  if (!(start >= 0 && (end === null || end > start) && rate >= 1 && rate <= 60)) {
+    status('Check the time range and sample rate.');
+    return;
+  }
+  busy = true;
+  pause();
+  refreshVideos();
+  let failures = 0, completed = 0;
+  const snapshot = [...views];
+  const mode = $('modelMode').value;
+  let reused = 0, reusedPose = 0;
+  try {
+    for (const view of snapshot) {
+      try {
+        const localStart = Math.max(0, start - view.offset);
+        const localEnd = end === null ? null : end - view.offset;
+        const {job} = await request('/api/analyze', {
+          method: 'POST', headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({id: view.id, start: localStart, end: localEnd, rate, mode, project}),
+        });
+        let state;
+        do {
+          state = await request('/api/jobs/' + job);
+          status(`${completed + 1}/${snapshot.length} ${view.name} · ${tr(state.stage)} · ${Math.round(state.progress * 100)}%`);
+          if (!state.result && !state.error) await new Promise(resolve => setTimeout(resolve, 800));
+        } while (!state.result && !state.error);
+        if (state.error) throw Error(state.error);
+        reused += Number(Boolean(state.reused));
+        reusedPose += Number(Boolean(state.pose_reused));
+        view.data = state.result;
+        view.track = '';
+        const counts = new Map();
+        for (const [, people] of view.data.frames) {
+          for (const key of Object.keys(people)) counts.set(key, (counts.get(key) || 0) + 1);
+        }
+        view.counts = [...counts].sort((a, b) => b[1] - a[1]);
+        personOptions(view);
+        personStatus(view, () => counts.size
+          ? [tr('Select a person · pose {device}', {device: view.data.device}), view.data.hand_device
+            ? tr('Hands {device}', {device: view.data.hand_device}) : null].filter(Boolean).join(' · ')
+          : tr('No person tracks in this range.'));
+      } catch (error) {
+        failures++;
+        personStatus(view, error.message);
+      }
+      completed++;
+    }
+    const finish = Math.min(end ?? duration, duration);
+    windowRange = finish > start ? [start, finish] : null;
+    seek(start);
+    status(() => failures ? tr('{count} video analyses failed.', {count: failures}) :
+      [tr('Analysis complete'), reused ? tr('{count} loaded from project cache', {count: reused}) : null,
+        reusedPose ? tr('{count} body analyses reused', {count: reusedPose}) : null,
+        tr('Select a person')].filter(Boolean).join(' · '));
+    refresh();
+  } finally {
+    busy = false;
+    refreshVideos();
+  }
+}
+
+function currentFrame(view) {
+  if (!view.data) return null;
+  const t = now() - view.offset;
+  if (t >= view.data.end) return null;
+  const i = indexAt(view.data.frames, t + .001);
+  const frame = view.data.frames[i];
+  return frame && t - frame[0] <= view.data.step * 1.5 ? frame : null;
+}
+
+function paintVideo(view) {
+  const {canvas, video} = view;
+  if (!video.videoWidth) return;
+  const width = view.data?.width || video.videoWidth, height = view.data?.height || video.videoHeight;
+  if (canvas.width !== width || canvas.height !== height) {
+    canvas.width = width;
+    canvas.height = height;
+  }
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  const frame = currentFrame(view);
+  if (!frame) return;
+  for (const [id, [box, points, hands]] of Object.entries(frame[1])) {
+    const active = id === view.track;
+    if (!active && !video.paused) continue;
+    const [x, y, right, bottom] = box;
+    ctx.strokeStyle = active ? '#55e9bc' : '#fff';
+    ctx.lineWidth = active ? 3 : 1;
+    ctx.strokeRect(x, y, right - x, bottom - y);
+    ctx.fillStyle = ctx.strokeStyle;
+    ctx.font = 'bold 15px sans-serif';
+    ctx.fillText('#' + id, x + 4, y + 18);
+    if (!active) continue;
+    for (const [px, py, confidence] of points) {
+      if (confidence < (number('confidence') || 0)) continue;
+      ctx.beginPath();
+      ctx.arc(px, py, 4, 0, 2 * Math.PI);
+      ctx.fill();
+    }
+    for (const hand of hands || []) {
+      if (!hand) continue;
+      ctx.strokeStyle = '#ffd18f';
+      ctx.fillStyle = '#ffd18f';
+      ctx.lineWidth = 1.5;
+      for (let i = 1; i <= 20; i++) {
+        const parent = i % 4 === 1 ? 0 : i - 1;
+        ctx.beginPath();
+        ctx.moveTo(...hand[parent]);
+        ctx.lineTo(...hand[i]);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(...hand[i], 2, 0, 2 * Math.PI);
+        ctx.fill();
+      }
+    }
+  }
+}
+
+function addRule(joint, threshold = .5) {
+  const card = document.createElement('div');
+  card.className = 'signal';
+  const row = document.createElement('div');
+  row.className = 'rule';
+  row.innerHTML = `<label>Video<select class="angle"></select></label>
+    <label>Joint<select class="joint"></select></label>
+    <label class="metric-label">Metric<select class="metric"></select></label>
+    <label class="operator-label">Pass when<select class="operator"><option value=">=">At or above</option><option value="<=">At or below</option><option value="between">Between (two lines)</option></select></label>
+    <label class="threshold-label"><span>Threshold</span><input class="threshold" type="number" step="any"></label>
+    <label class="upper-label" hidden>Upper bound<input class="upper" type="number" step="any"></label>
+    <label class="label-choice">Label<select class="label"></select></label>
+    <label class="signal-gap-label">Join gaps (s)<input class="signalGap" type="number" value="0" min="0" step=".05"></label>
+    <label class="join-missing-label"><input class="joinMissing" type="checkbox"> Include missing samples</label>
+    <button class="remove" aria-label="Remove signal">×</button>`;
+  const canvas = document.createElement('canvas');
+  canvas.className = 'plot';
+  const rule = {canvas};
+  attachPlot(canvas, rule);
+  for (const name of ['angle', 'joint', 'metric', 'operator', 'threshold', 'upper', 'label', 'signalGap', 'joinMissing']) {
+    rule[name] = row.querySelector('.' + name);
+  }
+  optionList(rule.joint, joints.map((name, i) => [i, jointLabel(name)]), joint);
+  optionList(rule.metric, Object.entries(measures).map(([key, label]) => [key, tr(label)]), 'bodySpeed');
+  rule.threshold.value = threshold;
+  optionList(rule.label, Object.entries(labels).map(([key, label]) => [key, tr(label)]), 'gesture');
+  rule.operator.onchange = () => {
+    if (rule.operator.value === 'between' && !rule.upper.value) {
+      const lower = rule.threshold.valueAsNumber || 0;
+      rule.upper.value = Number((lower + Math.max(.1, Math.abs(lower))).toPrecision(5));
+    }
+    refresh();
+  };
+  row.oninput = schedule;
+  row.querySelector('.remove').onclick = () => {
+    rules.splice(rules.indexOf(rule), 1);
+    card.remove();
+    refresh();
+  };
+  rules.push(rule);
+  card.append(row, canvas);
+  $('rules').append(card);
+  localize(card);
+  refresh();
+}
+
+function schedule() {
+  if (pendingUpdate) cancelAnimationFrame(pendingUpdate);
+  pendingUpdate = requestAnimationFrame(() => { pendingUpdate = 0; refresh(); });
+}
+
+function refresh() {
+  const confidence = Math.max(0, Math.min(1, number('confidence') || 0));
+  const effective = rules.map(rule => {
+    const id = rule.angle.value || views[0]?.id;
+    const angles = views.length ? views.map(view => [view.id, view.name]) : [['', tr('Choose a video')]];
+    const signature = angles.map(angle => angle[0]).join(',');
+    if (rule.angleKey !== signature) {
+      optionList(rule.angle, angles, id);
+      rule.angleKey = signature;
+    }
+    const view = views.find(item => item.id === rule.angle.value);
+    const handMode = Boolean(view?.data?.hand_device) || $('modelMode').value === 'hands';
+    const jointEntries = joints.slice(0, handMode ? joints.length : 7).map((name, i) => [i, jointLabel(name)]);
+    if (rule.handMode !== handMode) {
+      optionList(rule.joint, jointEntries, rule.joint.value);
+      rule.handMode = handMode;
+    }
+    const joint = Number(rule.joint.value);
+    const metricEntries = Object.entries(measures).filter(([metric]) => {
+      if (metric === 'pinch') return handMode && (joint >= 7 || joint === 4 || joint === 5);
+      if (metric === 'extension' || metric === 'flexion') return joint >= 7 && (joint - 7) % 21 !== 0;
+      if (metric === 'confidence') return joint < 7;
+      return true;
+    });
+    const metricsKey = metricEntries.map(([key]) => key).join(',');
+    if (rule.metricsKey !== metricsKey) {
+      optionList(rule.metric, metricEntries.map(([key, label]) => [key, tr(label)]), rule.metric.value);
+      rule.metricsKey = metricsKey;
+    }
+    const metric = rule.metric.value;
+    const key = [view?.data, view?.track, view?.offset, joint, metric, confidence];
+    if (!rule.seriesKey || key.some((value, i) => value !== rule.seriesKey[i])) {
+      rule.samples = view?.data && view.track ? series(view, joint, metric, confidence) : null;
+      rule.seriesKey = key;
+    }
+    const op = rule.operator.value;
+    rule.upper.closest('label').hidden = op !== 'between';
+    rule.threshold.closest('label').querySelector('span').textContent = tr(op === 'between' ? 'Lower bound' : 'Threshold');
+    const condition = {samples: rule.samples, start: view?.data?.start + view?.offset,
+      end: view?.data?.end + view?.offset, step: view?.data?.step,
+      threshold: rule.threshold.valueAsNumber, upper: rule.upper.valueAsNumber, op, label: rule.label.value};
+    const valid = validThreshold(condition);
+    rule.upper.setAttribute('aria-invalid', op === 'between' && !valid);
+    const signalGap = Math.max(0, rule.signalGap.valueAsNumber || 0);
+    if (signalGap && valid && rule.samples) {
+      condition.joined = detect([condition], duration, false, 0, signalGap, rule.joinMissing.checked)
+        .map(({start, end}) => [start, end]);
+    }
+    return condition;
+  });
+  intervals = classify(effective, duration, $('logic').value === 'all',
+    Math.max(0, number('minimum') || 0), Math.max(0, number('gap') || 0));
+  const offset = number('referenceOffset') || 0;
+  reference = (selectedTier()?.intervals || [])
+    .filter(item => !$('labelFilter').value || item.label === $('labelFilter').value)
+    .map(item => ({...item, start: item.start + offset, end: item.end + offset}));
+  const ready = duration > 0 && effective.length > 0 &&
+    effective.every(rule => rule.samples?.length && validThreshold(rule));
+  $('csv').disabled = $('eaf').disabled = !ready;
+  for (const rule of rules) {
+    rule.canvas.setAttribute('aria-label', jointLabel(joints[rule.joint.value]) + ' — ' + tr(measures[rule.metric.value]));
+  }
+  const fragment = document.createDocumentFragment();
+  for (const interval of intervals) {
+    const button = document.createElement('button');
+    button.className = 'segment';
+    button.textContent = `${timeLabel(interval.start)} – ${timeLabel(interval.end)} · ${tr(labels[interval.label])}`;
+    button.style.borderLeftColor = labelColors[interval.label];
+    button.onclick = () => seek(interval.start);
+    fragment.append(button);
+  }
+  if (!intervals.length) fragment.append(tr('No detected events'));
+  $('intervals').replaceChildren(fragment);
+  const [from, to] = range();
+  const spanStart = ready ? Math.max(0, from, ...effective.map(rule => Math.max(rule.start, rule.samples[0][0]))) : 0;
+  const spanEnd = ready ? Math.min(duration, to, ...effective.map(rule => rule.end)) : 0;
+  const span = spanEnd - spanStart;
+  const visible = intervals.filter(({start, end}) => start < spanEnd && end > spanStart);
+  const detected = visible.reduce((total, {start, end}) =>
+    total + Math.max(0, Math.min(end, spanEnd) - Math.max(start, spanStart)), 0);
+  const percent = value => Number.isFinite(value) ? (value * 100).toFixed(1) + '%' : '—';
+  $('share').textContent = span > 0 ? percent(detected / span) : '—';
+  $('frequency').textContent = span > 0 ? (visible.length * 60 / span).toFixed(1) : '—';
+  $('intervalCount').textContent = span > 0 ? visible.length : '—';
+  $('detectedTime').textContent = span > 0 ? detected.toFixed(2) + ' s' : '—';
+  $('statsRange').textContent = span > 0
+    ? tr('Stats for visible analyzed time · {range}', {range: `${timeLabel(spanStart)}–${timeLabel(spanEnd)}`})
+    : tr('Stats appear in the analyzed time range.');
+  if (selectedTier() && span > 0) {
+    const label = $('labelFilter').value;
+    const predictions = label ? intervals.filter(interval => interval.label === label) : intervals;
+    const [precision, recall] = overlap(predictions, reference, spanStart, spanEnd);
+    $('score').textContent = tr('Time overlap · Precision {precision} · Recall {recall}', {precision: percent(precision), recall: percent(recall)});
+  } else $('score').textContent = '';
+  paint();
+}
+
+function range() {
+  return windowRange || [0, duration || 1];
+}
+
+function attachPlot(canvas, rule) {
+  const point = event => {
+    const rect = canvas.getBoundingClientRect();
+    return [event.clientX - rect.left - canvas.clientLeft, event.clientY - rect.top - canvas.clientTop];
+  };
+  const nearLine = ([x, y]) => {
+    const axis = rule?.axis;
+    if (!axis || x < axis.left || x > axis.right) return null;
+    let closest = null, distance = 10;
+    for (const [field, line] of Object.entries(axis.lines)) {
+      if (Math.abs(y - line) < distance) {
+        closest = field;
+        distance = Math.abs(y - line);
+      }
+    }
+    return closest;
+  };
+  const seekAt = x => {
+    const [start, end] = range();
+    const fraction = Math.max(0, Math.min(1, (x - 52) / (canvas.clientWidth - 64)));
+    seek(start + fraction * (end - start));
+  };
+  canvas.onpointerdown = event => {
+    if (event.button !== 0) return;
+    const field = nearLine(point(event));
+    if (field) {
+      rule.drag = {...rule.axis, field, pointer: event.pointerId};
+      canvas.setPointerCapture(event.pointerId);
+      canvas.style.cursor = 'ns-resize';
+      event.preventDefault();
+    }
+  };
+  canvas.onpointermove = event => {
+    const [x, y] = point(event);
+    if (rule?.drag?.pointer === event.pointerId) {
+      const {lo, hi, top, bottom, field} = rule.drag;
+      const position = Math.max(0, Math.min(1, (bottom - y) / (bottom - top)));
+      let value = Number((lo + (hi - lo) * position).toPrecision(5));
+      if (rule.operator.value === 'between') {
+        const other = (field === 'upper' ? rule.threshold : rule.upper).valueAsNumber;
+        if (Number.isFinite(other)) value = field === 'upper' ? Math.max(other, value) : Math.min(other, value);
+      }
+      rule[field].value = value;
+      schedule();
+    } else {
+      canvas.style.cursor = nearLine([x, y]) ? 'ns-resize' : 'crosshair';
+    }
+  };
+  canvas.onpointerup = event => {
+    if (event.button !== 0) return;
+    if (rule?.drag?.pointer === event.pointerId) {
+      rule.drag = null;
+      canvas.releasePointerCapture(event.pointerId);
+      schedule();
+    } else seekAt(point(event)[0]);
+  };
+  canvas.onlostpointercapture = () => {
+    if (rule?.drag) {
+      rule.drag = null;
+      schedule();
+    }
+  };
+}
+
+function chart(canvas, rule) {
+  const w = canvas.clientWidth, h = canvas.clientHeight;
+  if (w < 80 || !h) return;
+  const dpr = window.devicePixelRatio || 1;
+  if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+    canvas.width = Math.round(w * dpr);
+    canvas.height = Math.round(h * dpr);
+  }
+  const ctx = canvas.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, w, h);
+  ctx.font = '12px system-ui, sans-serif';
+  const [start, end] = range();
+  const left = 52, right = w - 12, top = 12, bottom = h - 25;
+  const x = time => left + (time - start) / (end - start) * (right - left);
+
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(left, 0, right - left, bottom + 1);
+  ctx.clip();
+  if (rule) {
+    const threshold = rule.threshold.valueAsNumber;
+    const between = rule.operator.value === 'between';
+    const upper = between ? rule.upper.valueAsNumber : NaN;
+    const samples = rule.samples || [];
+    const first = Math.max(0, indexAt(samples, start));
+    const stop = Math.min(samples.length, indexAt(samples, end) + 2);
+    const thresholds = [threshold, upper].filter(Number.isFinite);
+    let lo = thresholds.length ? Math.min(...thresholds) : NaN;
+    let hi = thresholds.length ? Math.max(...thresholds) : NaN;
+    let hasData = false;
+    for (let i = first; i < stop; i++) {
+      const value = samples[i][1];
+      if (!Number.isFinite(value)) continue;
+      hasData = true;
+      lo = Number.isFinite(lo) ? Math.min(value, lo) : value;
+      hi = Number.isFinite(hi) ? Math.max(value, hi) : value;
+    }
+    if (!Number.isFinite(lo)) { lo = 0; hi = 1; }
+    const padding = (hi - lo || Math.max(.1, Math.abs(hi) / 2)) * .10;
+    lo = rule.drag?.lo ?? lo - padding;
+    hi = rule.drag?.hi ?? hi + padding;
+    const y = value => bottom - (value - lo) / (hi - lo) * (bottom - top);
+    const lines = {threshold: y(threshold), upper: y(upper)};
+    rule.axis = {left, right, top, bottom, lo, hi, lines};
+    if (validThreshold({threshold, upper, op: rule.operator.value})) {
+      ctx.fillStyle = '#55e9bc1c';
+      const above = rule.operator.value === '>=';
+      const shadeTop = between ? lines.upper : (above ? top : lines.threshold);
+      const shadeBottom = between || above ? lines.threshold : bottom;
+      ctx.fillRect(left, shadeTop, right - left, shadeBottom - shadeTop);
+    }
+    ctx.fillStyle = '#29394e';
+    for (let i = 0; i < 4; i++) ctx.fillRect(left, y(lo + (hi - lo) * i / 3), right - left, 1);
+    ctx.strokeStyle = '#70d8fe';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    let continuous = false;
+    for (let i = first; i < stop; i++) {
+      const [t, value] = samples[i];
+      if (!Number.isFinite(value)) { continuous = false; continue; }
+      if (continuous) ctx.lineTo(x(t), y(value));
+      else ctx.moveTo(x(t), y(value));
+      continuous = true;
+    }
+    ctx.stroke();
+    for (const [field, line] of Object.entries(lines)) {
+      if (!Number.isFinite(line)) continue;
+      ctx.fillStyle = field === 'upper' ? '#ffd9a4' : '#ffc375';
+      ctx.fillRect(left, line - 1, right - left, 2);
+      ctx.fillRect(right - (field === 'upper' ? 26 : 13), line - 3, 7, 6);
+    }
+    if (!hasData) {
+      ctx.fillStyle = '#a2b3c8';
+      ctx.fillText(tr(rule.samples ? 'No valid samples here' : 'Analyze a video and choose a person'), left + 10, top + 16);
+    }
+    ctx.restore();
+    ctx.fillStyle = '#a2b3c8';
+    for (let i = 0; i < 4; i++) {
+      const value = lo + (hi - lo) * i / 3;
+      ctx.fillText(Number(value.toPrecision(3)), 4, y(value) + 4, left - 8);
+    }
+  } else {
+    const tracks = [[intervals, '#55e9bc', top + 9, 'Detect'], [reference, '#9f9cfb', bottom - 17, 'Ref']];
+    for (const [bands, color, y] of tracks) {
+      ctx.fillStyle = '#253649';
+      ctx.fillRect(left, y, right - left, 12);
+      ctx.fillStyle = color;
+      for (const {start: a, end: b, label} of bands) {
+        if (b <= start || a >= end) continue;
+        ctx.fillStyle = bands === intervals ? labelColors[label] : color;
+        const from = x(Math.max(a, start)), to = x(Math.min(b, end));
+        ctx.fillRect(from, y, Math.max(1, to - from), 12);
+      }
+    }
+    ctx.restore();
+    ctx.fillStyle = '#a2b3c8';
+    for (const [, , y, caption] of tracks) ctx.fillText(tr(caption), 5, y + 10, 44);
+  }
+  if (timeSelection) {
+    const a = Math.max(start, timeSelection[0]), b = Math.min(end, timeSelection[1]);
+    if (b > a) {
+      ctx.fillStyle = '#aa9aff24';
+      ctx.fillRect(x(a), top, x(b) - x(a), bottom - top);
+      ctx.fillStyle = '#b9a8ff';
+      ctx.fillRect(x(a), top, 1, bottom - top);
+      ctx.fillRect(x(b) - 1, top, 1, bottom - top);
+    }
+  }
+  if (now() >= start && now() <= end) {
+    ctx.fillStyle = '#f7fbff';
+    ctx.fillRect(x(now()), top, 1, bottom - top);
+  }
+  ctx.fillStyle = '#a2b3c8';
+  const ticks = w < 350 ? 2 : 4;
+  for (let i = 0; i <= ticks; i++) {
+    const t = start + (end - start) * i / ticks;
+    const label = timeLabel(t).slice(0, -2);
+    ctx.fillText(label, Math.min(w - 52, x(t)), h - 7);
+  }
+}
+
+function paintSelection() {
+  const canvas = $('timeSelection');
+  const width = canvas.clientWidth, height = canvas.clientHeight, scale = window.devicePixelRatio || 1;
+  if (!width || !height) return;
+  if (canvas.width !== Math.round(width * scale) || canvas.height !== Math.round(height * scale)) {
+    canvas.width = Math.round(width * scale);
+    canvas.height = Math.round(height * scale);
+  }
+  const ctx = canvas.getContext('2d');
+  ctx.setTransform(scale, 0, 0, scale, 0, 0);
+  ctx.clearRect(0, 0, width, height);
+  ctx.fillStyle = '#283a50';
+  ctx.fillRect(0, 4, width, height - 8);
+  if (duration) {
+    if (timeSelection) {
+      const [a, b] = timeSelection.map(time => time / duration * width);
+      ctx.fillStyle = '#af9af6';
+      ctx.fillRect(a, 3, Math.max(2, b - a), height - 6);
+    }
+    ctx.fillStyle = '#edf3fa';
+    ctx.fillRect(now() / duration * (width - 1), 1, 1, height - 2);
+  }
+  $('selectionTime').textContent = timeSelection
+    ? timeSelection.map(timeLabel).join(' – ') : tr('Drag to highlight a time range');
+  $('clearSelection').disabled = !timeSelection;
+}
+
+function attachRangeSelection() {
+  const canvas = $('timeSelection');
+  const position = event => {
+    const rect = canvas.getBoundingClientRect();
+    return Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width)) * duration;
+  };
+  canvas.onpointerdown = event => {
+    if (!duration || event.button !== 0) return;
+    rangeDrag = {pointer: event.pointerId, time: position(event), x: event.clientX};
+    canvas.setPointerCapture(event.pointerId);
+  };
+  canvas.onpointermove = event => {
+    if (rangeDrag?.pointer !== event.pointerId || Math.abs(event.clientX - rangeDrag.x) < 3) return;
+    timeSelection = [rangeDrag.time, position(event)].sort((a, b) => a - b);
+    paint();
+  };
+  canvas.onpointerup = event => {
+    if (rangeDrag?.pointer !== event.pointerId) return;
+    if (Math.abs(event.clientX - rangeDrag.x) < 3) seek(position(event));
+    else {
+      timeSelection = [rangeDrag.time, position(event)].sort((a, b) => a - b);
+      paint();
+    }
+    rangeDrag = null;
+  };
+  canvas.onlostpointercapture = () => { rangeDrag = null; };
+  $('clearSelection').onclick = () => { timeSelection = null; paint(); };
+}
+
+function paint() {
+  const time = now();
+  $('seek').value = time;
+  $('clock').value = `${timeLabel(time)} / ${timeLabel(duration)}`;
+  $('play').textContent = tr(master()?.paused === false ? 'Pause' : 'Play');
+  views.forEach(paintVideo);
+  rules.forEach(rule => chart(rule.canvas, rule));
+  chart($('combined'));
+  paintSelection();
+}
+
+function playback() {
+  if (!master()?.paused && master()) {
+    sync();
+    paint();
+    requestAnimationFrame(playback);
+  }
+}
+
+function zoom(factor) {
+  const [a, b] = range();
+  const pivot = Math.max(a, Math.min(b, now()));
+  const span = Math.min(duration, Math.max(.25, (b - a) * factor));
+  if (!span) return;
+  const start = Math.max(0, Math.min(duration - span, pivot - span / 2));
+  windowRange = [start, start + span];
+  refresh();
+}
+
+function download(name, text, type) {
+  const url = URL.createObjectURL(new Blob([text], {type}));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = name;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function showProject() {
+  const button = $('project');
+  button.textContent = project ? project.split(/[\\/]/).filter(Boolean).at(-1) || project : tr('Choose project folder');
+  button.title = project || tr('Choose where to save analysis results');
+}
+
+async function browseFolder(path) {
+  const id = ++folderRequest;
+  $('pickFolder').disabled = true;
+  $('folderError').textContent = '';
+  try {
+    const folder = await request('/api/directories?path=' + encodeURIComponent(path || ''));
+    if (id !== folderRequest) return;
+    browsedFolder = folder.path;
+    $('folderPath').value = folder.path;
+    const nodes = [folder.path !== folder.parent ? [tr('Parent folder'), folder.parent] : null,
+      ...folder.directories.map(name => [name, folder.path.replace(/[/\\]$/, '') + '/' + name])].filter(Boolean);
+    $('folders').replaceChildren(...nodes.map(([label, destination]) => {
+      const button = document.createElement('button');
+      button.textContent = label;
+      button.onclick = () => browseFolder(destination);
+      return button;
+    }));
+    $('pickFolder').disabled = false;
+  } catch (error) {
+    if (id === folderRequest) $('folderError').textContent = tr(error.message);
+  }
+}
+$('project').onclick = () => {
+  $('projectDialog').showModal();
+  browseFolder(project);
+};
+$('closeProject').onclick = () => $('projectDialog').close();
+$('goFolder').onclick = () => browseFolder($('folderPath').value);
+$('folderPath').onkeydown = event => { if (event.key === 'Enter') $('goFolder').click(); };
+$('pickFolder').onclick = () => {
+  project = browsedFolder;
+  localStorage.setItem('panda-project', project);
+  showProject();
+  $('projectDialog').close();
+};
+
+$('files').onchange = async event => {
+  const files = [...event.target.files];
+  event.target.value = '';
+  for (const file of files) {
+    status('Importing {name}…', {name: file.name});
+    try {
+      addView(await request('/api/upload', {
+        method: 'POST', headers: {'X-Filename': encodeURIComponent(file.name)}, body: file,
+      }));
+      status('Choose a time range, then analyze pose.');
+    } catch (error) { status(error.message); }
+  }
+};
+$('reference').onchange = async event => {
+  if (!event.target.files[0]) return;
+  try {
+    tiers = parseEaf(await event.target.files[0].text());
+    optionList($('tier'), [['', tr('Choose a tier')], ...tiers.map(tier => [tier.name, tier.name])], '');
+    $('tier').disabled = !tiers.length;
+    $('tier').onchange();
+  } catch (error) { status(error.message); }
+};
+$('tier').onchange = () => {
+  const tierLabels = [...new Set(selectedTier()?.intervals.map(item => item.label) || [])].filter(Boolean).sort();
+  optionList($('labelFilter'), [['', tr('All labels')], ...tierLabels.map(label => [label, labels[label] ? tr(labels[label]) : label])],
+    tierLabels.includes('gesture') ? 'gesture' : '');
+  $('labelFilter').disabled = !tierLabels.length;
+  refresh();
+};
+$('play').onclick = async () => {
+  if (!master()) return;
+  if (master().paused) {
+    try { await master().play(); playback(); }
+    catch (error) { status(error.message); }
+  } else pause();
+};
+$('seek').oninput = () => seek(number('seek'));
+$('zoomIn').onclick = () => zoom(.5);
+$('zoomOut').onclick = () => zoom(2);
+$('fit').onclick = () => { windowRange = null; refresh(); };
+$('analyze').onclick = analyze;
+$('addRule').onclick = () => addRule(4);
+$('csv').onclick = () => download('panda-gestures.csv',
+  'start_s,end_s,label\n' + intervals.map(({start,end,label}) => `${start.toFixed(3)},${end.toFixed(3)},${label}\n`).join(''), 'text/csv');
+$('eaf').onclick = () => download('panda-gestures.eaf', exportEaf(intervals, views), 'application/xml');
+for (const id of ['logic','confidence','minimum','gap','labelFilter','referenceOffset','modelMode']) $(id).oninput = schedule;
+window.addEventListener('resize', paint);
+request('/api/videos').then(catalog => {
+  if (!catalog.length) return;
+  catalogEntries = catalog;
+  optionList($('catalog'), [['', tr('Local video library')], ...catalog.map(file => [file.id, file.name])], '');
+  $('catalog').hidden = $('addCatalog').hidden = false;
+  $('addCatalog').onclick = () => {
+    const file = catalog.find(item => item.id === $('catalog').value);
+    if (file) { addView(file); status('Choose a time range, then analyze pose.'); }
+  };
+}).catch(error => status(error.message));
+$('language').value = getLanguage();
+$('language').onchange = () => {
+  setLanguage($('language').value);
+  $('status').textContent = statusMessage();
+  showProject();
+  if ($('projectDialog').open) browseFolder($('folderPath').value);
+  for (const view of views) {
+    personOptions(view);
+    if (view.message) personStatus(view, view.message);
+  }
+  if (catalogEntries.length) {
+    optionList($('catalog'), [['', tr('Local video library')], ...catalogEntries.map(file => [file.id, file.name])], $('catalog').value);
+  }
+  const currentTier = $('tier').value, currentLabel = $('labelFilter').value;
+  optionList($('tier'), [['', tr('Choose a tier')], ...tiers.map(tier => [tier.name, tier.name])], currentTier);
+  $('tier').onchange();
+  $('labelFilter').value = currentLabel;
+  for (const rule of rules) {
+    rule.angleKey = rule.metricsKey = rule.handMode = undefined;
+    optionList(rule.label, Object.entries(labels).map(([key, label]) => [key, tr(label)]), rule.label.value);
+  }
+  refresh();
+};
+setLanguage(getLanguage());
+showProject();
+attachPlot($('combined'));
+attachRangeSelection();
+status('Choose a video to begin.');
+addRule(4);
+addRule(5);

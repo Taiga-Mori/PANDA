@@ -1,0 +1,203 @@
+// English source | Japanese | Simplified Chinese | Korean | Spanish
+const messages = `
+Language|言語|语言|언어|Idioma
+Choose project folder|プロジェクトフォルダを選択|选择项目文件夹|프로젝트 폴더 선택|Elegir carpeta del proyecto
+Choose where to save analysis results|解析結果の保存先を選択|选择分析结果保存位置|분석 결과를 저장할 위치 선택|Elegir dónde guardar los resultados
+Project folder|プロジェクトフォルダ|项目文件夹|프로젝트 폴더|Carpeta del proyecto
+Close|閉じる|关闭|닫기|Cerrar
+Choose a folder on the machine running this app. Analysis results are saved there.|アプリを実行しているマシン上のフォルダを選びます。解析結果はそこに保存されます。|请选择运行此应用的计算机上的文件夹。分析结果将保存到该文件夹。|앱을 실행하는 컴퓨터에서 폴더를 선택하세요. 분석 결과가 그곳에 저장됩니다.|Elige una carpeta del equipo que ejecuta la aplicación. Allí se guardan los resultados.
+Folder path|フォルダのパス|文件夹路径|폴더 경로|Ruta de la carpeta
+Go|移動|前往|이동|Ir
+Use this folder|このフォルダを使う|使用此文件夹|이 폴더 사용|Usar esta carpeta
+Parent folder|親フォルダ|上级文件夹|상위 폴더|Carpeta superior
+Videos|動画|视频|동영상|Vídeos
+Local video library|サーバー上の動画|本地视频库|로컬 동영상 목록|Biblioteca local de vídeos
+Add|追加|添加|추가|Añadir
+Open videos|動画を開く|打开视频|동영상 열기|Abrir vídeos
+Open one or more videos to begin.|動画を1本以上開いてください。|请打开一个或多个视频。|동영상을 하나 이상 열어 주세요.|Abre uno o más vídeos para comenzar.
+Play|再生|播放|재생|Reproducir
+Pause|一時停止|暂停|일시 정지|Pausar
+Playback position|再生位置|播放位置|재생 위치|Posición de reproducción
+Drag to highlight a time range|ドラッグして時間範囲を選択|拖动以高亮时间范围|드래그하여 시간 범위 강조|Arrastra para resaltar un intervalo
+Clear range|範囲を解除|清除范围|범위 지우기|Borrar intervalo
+Start (s)|開始（秒）|开始（秒）|시작 (초)|Inicio (s)
+End (s)|終了（秒）|结束（秒）|종료 (초)|Fin (s)
+Video end|動画末尾|视频结束|동영상 끝|Fin del vídeo
+Samples/s|サンプル／秒|采样点/秒|샘플/초|Muestras/s
+Model|モデル|模型|모델|Modelo
+Body pose|身体姿勢|身体姿态|신체 자세|Postura corporal
+Body + fingers|身体と指|身体与手指|신체와 손가락|Cuerpo y dedos
+Analyze pose|姿勢を解析|分析姿态|자세 분석|Analizar postura
+Signals|時系列指標|时序指标|시계열 신호|Señales
+Zoom in|拡大|放大|확대|Ampliar
+Zoom out|縮小|缩小|축소|Reducir
+Full view|全体表示|完整视图|전체 보기|Vista completa
+Add signal|指標を追加|添加指标|신호 추가|Añadir señal
+Click to seek. Drag an amber line to set its threshold.|クリックで再生位置を移動。黄色の線をドラッグして閾値を設定。|点击跳转播放位置。拖动琥珀色线设定阈值。|클릭하여 재생 위치를 이동하고 황색 선을 드래그하여 임계값을 설정하세요.|Haz clic para saltar a un instante. Arrastra una línea ámbar para ajustar su umbral.
+Combined detections|条件を組み合わせた検出|组合检测结果|결합 검출 결과|Detecciones combinadas
+Export CSV|CSV を出力|导出 CSV|CSV 내보내기|Exportar CSV
+Export EAF|EAF を出力|导出 EAF|EAF 내보내기|Exportar EAF
+Match per label|ラベル内の条件|标签内匹配规则|라벨별 조건|Coincidencia por etiqueta
+Any signal (OR)|いずれかの指標（OR）|任意指标（OR）|하나 이상 (OR)|Cualquier señal (OR)
+All signals (AND)|すべての指標（AND）|所有指标（AND）|모든 신호 (AND)|Todas las señales (AND)
+Min. confidence|信頼度の下限|最低置信度|최소 신뢰도|Confianza mínima
+Min. duration (s)|最小継続（秒）|最短时长（秒）|최소 지속 시간 (초)|Duración mínima (s)
+Join gaps up to (s)|結合する間隔の上限（秒）|最大合并间隔（秒）|합칠 최대 간격 (초)|Unir pausas de hasta (s)
+Combined detections and reference timeline|検出と参照のタイムライン|检测与参考时间轴|검출 및 참조 타임라인|Cronología de detecciones y referencia
+Gesture|ジェスチャー|手势|제스처|Gesto
+Self-touch|セルフタッチ|自我触摸|자기 접촉|Autocontacto
+Home|ホーム|静息|기본 위치|Reposo
+Home position|ホームポジション|静息位置|기본 위치|Posición de reposo
+Reference|参照|参考|참조|Referencia
+Detect|検出|检测|검출|Detec.
+Ref|参照|参考|참조|Ref.
+Open reference EAF|参照 EAF を開く|打开参考 EAF|참조 EAF 열기|Abrir EAF de referencia
+Reference tier|参照ティア|参考层|참조 계층|Nivel de referencia
+Choose a tier|ティアを選択|选择层|계층 선택|Elegir un nivel
+Reference label|参照ラベル|参考标签|참조 라벨|Etiqueta de referencia
+All labels|すべてのラベル|所有标签|모든 라벨|Todas las etiquetas
+Offset (s)|補正（秒）|偏移（秒）|오프셋 (초)|Desfase (s)
+Time detected|検出時間の割合|检测时间占比|검출 시간 비율|Proporción detectada
+Events/min|件／分|事件/分钟|건/분|Eventos/min
+Events|検出件数|事件数|검출 건수|Eventos
+Detected time|検出時間|检测时长|검출 시간|Tiempo detectado
+Stats appear after analysis.|解析後に統計が表示されます。|分析后显示统计信息。|분석 후 통계가 표시됩니다.|Las estadísticas aparecen tras el análisis.
+Stats appear in the analyzed time range.|解析済み範囲の統計が表示されます。|统计仅显示已分析时段。|분석된 시간 범위의 통계를 표시합니다.|Las estadísticas se muestran en el intervalo analizado.
+Stats for visible analyzed time · {range}|表示・解析範囲の統計 · {range}|可见分析时段统计 · {range}|화면에 보이는 분석 구간의 통계 · {range}|Estadísticas del intervalo analizado visible · {range}
+Time overlap · Precision {precision} · Recall {recall}|時間の重なり · 適合率 {precision} · 再現率 {recall}|时间重叠 · 精确率 {precision} · 召回率 {recall}|시간 겹침 · 정밀도 {precision} · 재현율 {recall}|Solapamiento temporal · Precisión {precision} · Sensibilidad {recall}
+Detected intervals|検出区間|检测区间|검출 구간|Intervalos detectados
+Remove|削除|移除|제거|Quitar
+Select a person|対象人物を選択|选择人物|인물 선택|Seleccionar persona
+Person|対象人物|人物|인물|Persona
+Choose a person|人物を選択|选择人物|인물 선택|Elegir persona
+Person #{id} ({count} samples)|人物 #{id}（{count} サンプル）|人物 #{id}（{count} 个样本）|인물 #{id} (샘플 {count}개)|Persona #{id} ({count} muestras)
+Sync offset (s)|同期補正（秒）|同步偏移（秒）|동기화 오프셋 (초)|Desfase de sincronía (s)
+Click a person box after analysis|解析後に人物の枠をクリック|分析后点击人物框|분석 후 인물 상자를 클릭하세요.|Haz clic en el recuadro tras el análisis.
+Cannot play this file. Try an H.264 MP4.|再生できません。H.264 の MP4 をお試しください。|无法播放该文件。请使用 H.264 MP4。|재생할 수 없습니다. H.264 MP4를 사용해 보세요.|No se puede reproducir. Prueba con un MP4 H.264.
+Check the time range and sample rate.|解析範囲とサンプル頻度を確認してください。|请检查时间范围和采样频率。|시간 범위와 샘플링 속도를 확인하세요.|Revisa el intervalo y la frecuencia de muestreo.
+No person tracks in this range.|この範囲に追跡された人物がいません。|此范围内没有人物轨迹。|이 범위에 추적된 인물이 없습니다.|No hay personas rastreadas en este intervalo.
+Select a person · pose {device}|人物を選択 · 姿勢 {device}|选择人物 · 姿态 {device}|인물 선택 · 자세 {device}|Elige una persona · postura {device}
+Hands {device}|手 {device}|手部 {device}|손 {device}|Manos {device}
+{count} video analyses failed.|{count} 件の動画解析に失敗しました。|{count} 个视频分析失败。|동영상 {count}개 분석 실패.|Falló el análisis de {count} vídeos.
+Analysis complete|解析完了|分析完成|분석 완료|Análisis completado
+{count} loaded from project cache|{count} 件をプロジェクトから読み込み|从项目缓存加载了 {count} 项|프로젝트 캐시에서 {count}개 불러옴|{count} cargados de la caché del proyecto
+{count} body analyses reused|身体姿勢の結果 {count} 件を再利用|复用了 {count} 项身体分析|신체 분석 {count}개 재사용|{count} análisis corporales reutilizados
+Queued|待機中|排队中|대기 중|En cola
+Pose|姿勢|姿态|자세|Postura
+Hands|手|手部|손|Manos
+Video|動画|视频|동영상|Vídeo
+Joint|部位|部位|관절|Articulación
+Metric|指標|指标|측정값|Métrica
+Pass when|通過条件|通过条件|통과 조건|Aceptar cuando
+At or above|以上|大于或等于|이상|Igual o superior
+At or below|以下|小于或等于|이하|Igual o inferior
+Between (two lines)|範囲内（2本線）|范围内（两条线）|범위 내 (두 선)|Entre dos límites
+Threshold|閾値|阈值|임계값|Umbral
+Lower bound|下限|下限|하한|Límite inferior
+Upper bound|上限|上限|상한|Límite superior
+Label|ラベル|标签|라벨|Etiqueta
+Join gaps (s)|短い間隔を結合（秒）|合并短间隔（秒）|짧은 간격 합치기 (초)|Unir pausas (s)
+Include missing samples|欠損も結合する|合并时包括缺失样本|누락 샘플 포함|Incluir muestras ausentes
+Remove signal|指標を削除|移除指标|신호 제거|Quitar señal
+Choose a video|動画を選択|选择视频|동영상 선택|Elegir vídeo
+No detected events|検出区間がありません|没有检测事件|검출된 이벤트 없음|No hay eventos detectados
+No valid samples here|この範囲に有効なサンプルがありません|此范围内没有有效样本|이 범위에 유효한 샘플이 없습니다.|No hay muestras válidas aquí
+Analyze a video and choose a person|動画を解析して人物を選択|分析视频并选择人物|동영상을 분석하고 인물을 선택하세요.|Analiza un vídeo y elige una persona
+Importing {name}…|{name} を読み込み中…|正在导入 {name}…|{name} 가져오는 중…|Importando {name}…
+Choose a time range, then analyze pose.|時間範囲を決めて姿勢を解析してください。|选择时间范围后分析姿态。|시간 범위를 선택한 뒤 자세를 분석하세요.|Elige un intervalo y analiza la postura.
+Choose a video to begin.|動画を選択してください。|请选择视频。|동영상을 선택하세요.|Elige un vídeo para comenzar.
+Could not read this EAF file.|EAF を読み込めません。|无法读取此 EAF 文件。|이 EAF 파일을 읽을 수 없습니다.|No se pudo leer este archivo EAF.
+Choose a supported video (up to 20 GB).|対応する動画形式を選んでください（最大 20 GB）。|请选择支持的视频（最多 20 GB）。|지원되는 동영상을 선택하세요 (최대 20 GB).|Elige un vídeo compatible de hasta 20 GB.
+Video upload interrupted.|動画の転送が中断されました。|视频上传已中断。|동영상 업로드가 중단되었습니다.|Se interrumpió la carga del vídeo.
+Choose an existing project folder.|既存のプロジェクトフォルダを選択してください。|请选择现有项目文件夹。|기존 프로젝트 폴더를 선택하세요.|Elige una carpeta de proyecto existente.
+Could not read video metadata.|動画情報を読み込めません。|无法读取视频元数据。|동영상 정보를 읽을 수 없습니다.|No se pudieron leer los datos del vídeo.
+The analysis range is outside the video.|解析範囲が動画の外にあります。|分析范围超出视频范围。|분석 범위가 동영상 범위를 벗어났습니다.|El intervalo de análisis queda fuera del vídeo.
+No frames in this range.|この範囲にフレームがありません。|此范围内没有视频帧。|이 범위에 프레임이 없습니다.|No hay fotogramas en este intervalo.
+Install FFmpeg and make it available on PATH.|FFmpeg をインストールし、PATH に追加してください。|请安装 FFmpeg 并将其加入 PATH。|FFmpeg를 설치하고 PATH에 추가하세요.|Instala FFmpeg y añádelo a la variable PATH.
+Left|左|左|왼쪽|Izq.
+Right|右|右|오른쪽|Der.
+Left shoulder|左肩|左肩|왼쪽 어깨|Hombro izquierdo
+Right shoulder|右肩|右肩|오른쪽 어깨|Hombro derecho
+Left elbow|左肘|左肘|왼쪽 팔꿈치|Codo izquierdo
+Right elbow|右肘|右肘|오른쪽 팔꿈치|Codo derecho
+Left wrist|左手首|左腕|왼쪽 손목|Muñeca izquierda
+Right wrist|右手首|右腕|오른쪽 손목|Muñeca derecha
+Nose|鼻|鼻|코|Nariz
+Hand wrist|手モデルの手首|手部腕点|손 모델 손목|Muñeca del modelo de mano
+Thumb base|親指付け根|拇指根部|엄지 밑동|Base del pulgar
+Thumb MCP|親指 MCP|拇指 MCP|엄지 MCP|Pulgar MCP
+Thumb IP|親指 IP|拇指 IP|엄지 IP|Pulgar IP
+Thumb tip|親指先端|拇指尖|엄지 끝|Punta del pulgar
+Index|人差し指|食指|검지|Índice
+Middle|中指|中指|중지|Medio
+Ring|薬指|无名指|약지|Anular
+Pinky|小指|小指|새끼손가락|Meñique
+tip|先端|指尖|끝|punta
+X (frame fraction)|X（画面比）|X（画面比例）|X (화면 비율)|X (fracción del cuadro)
+Y (frame fraction)|Y（画面比）|Y（画面比例）|Y (화면 비율)|Y (fracción del cuadro)
+Body-relative X|X（身体基準）|身体相对 X|신체 기준 X|X relativo al cuerpo
+Body-relative height|高さ（身体基準）|身体相对高度|신체 기준 높이|Altura relativa al cuerpo
+Distance (px)|移動量（px）|位移（px）|이동 거리 (px)|Distancia (px)
+X velocity (px/s)|X 速度（px/s）|X 速度（px/s）|X 속도 (px/s)|Velocidad X (px/s)
+Y velocity (px/s)|Y 速度（px/s）|Y 速度（px/s）|Y 속도 (px/s)|Velocidad Y (px/s)
+Speed (px/s)|速さ（px/s）|速率（px/s）|이동 속력 (px/s)|Rapidez (px/s)
+Body-relative speed (shoulder widths/s)|身体基準の速さ（肩幅／秒）|身体相对速率（肩宽/秒）|신체 기준 속력 (어깨너비/초)|Rapidez relativa (anchos de hombros/s)
+Distance to nose (shoulder widths)|鼻までの距離（肩幅）|到鼻子的距离（肩宽）|코까지의 거리 (어깨너비)|Distancia a la nariz (anchos de hombros)
+Pose keypoint confidence|姿勢点の信頼度|姿态点置信度|자세 키포인트 신뢰도|Confianza del punto corporal
+Thumb–index distance (palm lengths)|親指と人差し指の距離（手のひら長）|拇指与食指的距离（掌长）|엄지–검지 거리 (손바닥 길이)|Distancia pulgar–índice (largos de palma)
+Finger extension (palm lengths)|指の伸び（手のひら長）|手指伸展（掌长）|손가락 펴짐 (손바닥 길이)|Extensión del dedo (largos de palma)
+Finger bend (degrees)|指の曲がり（度）|手指弯曲（度）|손가락 굽힘 (도)|Flexión del dedo (grados)
+`.trim().split('\n');
+const dictionary = new Map(messages.map(line => {
+  const [source, ...translations] = line.split('|');
+  return [source, translations];
+}));
+const languages = ['ja', 'zh', 'ko', 'es'];
+let language = localStorage.getItem('panda-language') || 'en';
+if (!languages.includes(language)) language = 'en';
+const sources = new WeakMap();
+const text = node => node.nodeValue?.trim();
+
+export const getLanguage = () => language;
+
+export function tr(source, parameters = {}) {
+  const translated = dictionary.get(source)?.[languages.indexOf(language)] || source;
+  return translated.replace(/\{(\w+)\}/g, (token, name) => parameters[name] ?? token);
+}
+
+export function jointLabel(source) {
+  if (dictionary.has(source)) return tr(source);
+  const [side, ...parts] = source.split(' ');
+  const rest = parts.join(' ');
+  if (dictionary.has(rest)) return tr(side) + ' ' + tr(rest);
+  return [tr(side), ...parts.map(part => tr(part))].join(' ');
+}
+
+export function localize(root) {
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  let node;
+  while ((node = walker.nextNode())) {
+    const current = text(node);
+    const source = sources.get(node) || current;
+    if (!dictionary.has(source)) continue;
+    sources.set(node, source);
+    node.nodeValue = node.nodeValue.replace(current, tr(source));
+  }
+  for (const element of root.querySelectorAll('[aria-label],[placeholder],[title]')) {
+    const stored = sources.get(element) || {};
+    for (const attribute of ['aria-label', 'placeholder', 'title']) {
+      const source = stored[attribute] || element.getAttribute(attribute);
+      if (!dictionary.has(source)) continue;
+      stored[attribute] = source;
+      element.setAttribute(attribute, tr(source));
+    }
+    sources.set(element, stored);
+  }
+}
+
+export function setLanguage(value) {
+  language = languages.includes(value) ? value : 'en';
+  document.documentElement.lang = language === 'zh' ? 'zh-Hans' : language;
+  localStorage.setItem('panda-language', language);
+  localize(document.body);
+}

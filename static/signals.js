@@ -1,0 +1,234 @@
+const poseJoints = ['Left shoulder', 'Right shoulder', 'Left elbow', 'Right elbow', 'Left wrist', 'Right wrist', 'Nose'];
+const handJoints = ['Hand wrist', 'Thumb base', 'Thumb MCP', 'Thumb IP', 'Thumb tip',
+  ...['Index', 'Middle', 'Ring', 'Pinky'].flatMap(finger =>
+    ['MCP', 'PIP', 'DIP', 'tip'].map(part => finger + ' ' + part))];
+export const joints = [...poseJoints, ...['Left', 'Right'].flatMap(side => handJoints.map(joint => side + ' ' + joint))];
+export const labels = {'gesture': 'Gesture', 'self-touch': 'Self-touch', 'home-position': 'Home position'};
+export const labelColors = {'gesture': '#55e9bc', 'self-touch': '#f9af78', 'home-position': '#7fc6ff'};
+export const measures = {
+  x: 'X (px)', y: 'Y (px)', nx: 'X (frame fraction)', ny: 'Y (frame fraction)',
+  bx: 'Body-relative X', by: 'Body-relative height',
+  dx: 'ΔX (px)', dy: 'ΔY (px)', distance: 'Distance (px)',
+  vx: 'X velocity (px/s)', vy: 'Y velocity (px/s)', speed: 'Speed (px/s)',
+  bodySpeed: 'Body-relative speed (shoulder widths/s)', faceDistance: 'Distance to nose (shoulder widths)',
+  confidence: 'Pose keypoint confidence',
+  pinch: 'Thumb–index distance (palm lengths)', extension: 'Finger extension (palm lengths)',
+  flexion: 'Finger bend (degrees)',
+};
+
+function handMeasure(hand, index, measure) {
+  if (!hand) return NaN;
+  const distance = (i, j) => Math.hypot(hand[i][0] - hand[j][0], hand[i][1] - hand[j][1]);
+  const palm = distance(0, 9);
+  if (palm < 3) return NaN;
+  if (measure === 'pinch') return distance(4, 8) / palm;
+  if (index < 1) return NaN;
+  const tip = Math.ceil(index / 4) * 4;
+  if (measure === 'extension') return distance(tip, tip - 3) / palm;
+  const a = hand[tip - 3], b = hand[tip - 2], c = hand[tip];
+  const dx = a[0] - b[0], dy = a[1] - b[1], ex = c[0] - b[0], ey = c[1] - b[1];
+  const length = Math.hypot(dx, dy) * Math.hypot(ex, ey);
+  if (!length) return NaN;
+  return 180 - Math.acos(Math.max(-1, Math.min(1, (dx * ex + dy * ey) / length))) * 180 / Math.PI;
+}
+
+export function series(view, joint, measure, confidence) {
+  const {frames, width, height, step} = view.data;
+  let previous;
+  const handIndex = joint >= poseJoints.length ? joint - poseJoints.length : -1;
+  const side = handIndex >= 0 ? Math.floor(handIndex / 21) : joint - 4;
+  return frames.map(([localTime, tracks]) => {
+    const time = localTime + view.offset;
+    const track = tracks[view.track];
+    const points = track?.[1] ?? [];
+    const hand = track?.[2]?.[side];
+    const point = handIndex < 0 ? points[joint] : hand?.[handIndex % 21];
+    const visible = p => p && p[2] >= confidence;
+    let value = NaN;
+    const current = {time};
+    if (['pinch', 'extension', 'flexion'].includes(measure)) {
+      return [time, handMeasure(hand, handIndex % 21, measure)];
+    }
+    if (measure === 'confidence' && handIndex < 0 && point) value = point[2];
+    if (handIndex < 0 ? visible(point) : point) {
+      const [x, y] = point;
+      Object.assign(current, {x, y});
+      if (visible(points[0]) && visible(points[1])) {
+        const [left, right] = points;
+        const scale = Math.hypot(left[0] - right[0], left[1] - right[1]);
+        if (scale >= 5) {
+          current.bx = (x - (left[0] + right[0]) / 2) / scale;
+          current.by = ((left[1] + right[1]) / 2 - y) / scale;
+          if (visible(points[6])) current.faceDistance = Math.hypot(x - points[6][0], y - points[6][1]) / scale;
+        }
+      }
+      const dt = previous ? time - previous.time : 0;
+      const dx = x - previous?.x;
+      const dy = y - previous?.y;
+      const difference = dt > 0 && dt <= step * 1.5 ? {
+        dx, dy, distance: Math.hypot(dx, dy), vx: dx / dt, vy: dy / dt,
+        speed: Math.hypot(dx, dy) / dt,
+        bodySpeed: Math.hypot(current.bx - previous?.bx, current.by - previous?.by) / dt,
+      } : {};
+      if (measure !== 'confidence') {
+        value = {...current, nx: x / width, ny: y / height, ...difference}[measure];
+      }
+    }
+    previous = current;
+    return [time, Number.isFinite(value) ? value : NaN];
+  });
+}
+
+export function indexAt(samples, time) {
+  let low = 0, high = samples.length;
+  while (low < high) {
+    const mid = (low + high) >>> 1;
+    if (samples[mid][0] <= time) low = mid + 1;
+    else high = mid;
+  }
+  return low - 1;
+}
+
+export function validThreshold({threshold, upper, op}) {
+  return Number.isFinite(threshold) && (op !== 'between' || Number.isFinite(upper) && upper >= threshold);
+}
+
+export function detect(rules, duration, all, minimum, gap, bridgeMissing = false) {
+  if (!rules.length || rules.some(rule => !rule.samples || !validThreshold(rule))) return [];
+  const boundaries = new Set([0, duration]);
+  for (const {samples, start, end, step} of rules) {
+    if (start > 0 && start < duration) boundaries.add(start);
+    for (let i = 0; i < samples.length; i++) {
+      const time = samples[i][0];
+      const until = Math.min(samples[i + 1]?.[0] ?? end, end, time + step * 1.5);
+      if (time > 0 && time < duration) boundaries.add(time);
+      if (until > 0 && until < duration) boundaries.add(until);
+    }
+  }
+  const sorted = [...boundaries].sort((a, b) => a - b);
+  const intervals = [];
+  let missing = false;
+  for (let i = 0; i + 1 < sorted.length; i++) {
+    const start = sorted[i], end = sorted[i + 1], time = (start + end) / 2;
+    const flags = rules.map(({samples, threshold, upper, op, start: first, end: limit, step, joined}) => {
+      if (joined) {
+        const index = indexAt(joined, time);
+        if (index >= 0 && time < joined[index][1]) return true;
+      }
+      const sample = samples[indexAt(samples, time)];
+      if (!sample || time < first || time >= limit ||
+          time >= sample[0] + step * 1.5 || !Number.isFinite(sample[1])) {
+        return null;
+      }
+      if (op === 'between') return sample[1] >= threshold && sample[1] <= upper;
+      return op === '>=' ? sample[1] >= threshold : sample[1] <= threshold;
+    });
+    const pass = all ? flags.every(flag => flag === true) : flags.includes(true);
+    const unknown = flags.includes(null) && (all ? !flags.includes(false) : !pass);
+    const last = intervals.at(-1);
+    if (pass) {
+      if (last && !missing && start - last.end <= gap + 1e-9) last.end = end;
+      else intervals.push({start, end});
+      missing = false;
+    } else if (unknown && !bridgeMissing) {
+      missing = true;
+    }
+  }
+  return intervals.filter(({start, end}) => end - start + 1e-9 >= minimum);
+}
+
+export function classify(rules, duration, all, minimum, gap) {
+  const groups = ['self-touch', 'gesture', 'home-position'].map(label => [
+    label, detect(rules.filter(rule => rule.label === label), duration, all, minimum, gap)
+      .map(({start, end}) => [start, end]),
+  ]);
+  const boundaries = [...new Set(groups.flatMap(([, ranges]) => ranges.flat()))].sort((a, b) => a - b);
+  const result = [];
+  for (let i = 0; i + 1 < boundaries.length; i++) {
+    const start = boundaries[i], end = boundaries[i + 1];
+    const middle = (start + end) / 2;
+    const label = groups.find(([, ranges]) => middle < (ranges[indexAt(ranges, middle)]?.[1] ?? 0))?.[0];
+    if (!label) continue;
+    const last = result.at(-1);
+    if (last?.label === label && last.end === start) last.end = end;
+    else result.push({start, end, label});
+  }
+  return result;
+}
+
+export function parseEaf(xml) {
+  const doc = new DOMParser().parseFromString(xml, 'application/xml');
+  if (doc.documentElement.tagName !== 'ANNOTATION_DOCUMENT') throw Error('Could not read this EAF file.');
+  const times = new Map([...doc.querySelectorAll('TIME_SLOT[TIME_VALUE]')].map(node =>
+    [node.getAttribute('TIME_SLOT_ID'), Number(node.getAttribute('TIME_VALUE')) / 1000]));
+  const annotations = new Map([...doc.querySelectorAll('[ANNOTATION_ID]')].map(node =>
+    [node.getAttribute('ANNOTATION_ID'), node]));
+  return [...doc.querySelectorAll('TIER')].map(tier => {
+    const intervals = [];
+    for (const annotation of tier.querySelectorAll('[ANNOTATION_ID]')) {
+      let source = annotation;
+      const visited = new Set();
+      while (source?.hasAttribute('ANNOTATION_REF') && !visited.has(source)) {
+        visited.add(source);
+        source = annotations.get(source.getAttribute('ANNOTATION_REF'));
+      }
+      const start = times.get(source?.getAttribute('TIME_SLOT_REF1'));
+      const end = times.get(source?.getAttribute('TIME_SLOT_REF2'));
+      if (Number.isFinite(start) && end > start) {
+        intervals.push({start, end, label: annotation.querySelector('ANNOTATION_VALUE')?.textContent ?? ''});
+      }
+    }
+    return {name: tier.getAttribute('TIER_ID'), intervals};
+  }).filter(tier => tier.intervals.length);
+}
+
+function attribute(value) {
+  return String(value).replace(/[&<>"']/g, c => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;',
+  }[c]));
+}
+
+export function exportEaf(intervals, views) {
+  const bounds = intervals.map(({start, end, label}) =>
+    [Math.round(start * 1000), Math.round(end * 1000), label || 'gesture']).filter(([a, b]) => b > a);
+  const times = [...new Set(bounds.flatMap(([a, b]) => [a, b]))].sort((a, b) => a - b);
+  const ids = new Map(times.map((time, i) => [time, 'ts' + (i + 1)]));
+  const media = views.map(view => {
+    // ELAN adds TIME_ORIGIN to the annotation clock to get local media time.
+    return `<MEDIA_DESCRIPTOR MEDIA_URL="${attribute(view.uri)}" MIME_TYPE="${attribute(view.mime || 'video/mp4')}" TIME_ORIGIN="${Math.round(-view.offset * 1000)}"/>`;
+  }).join('\n');
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<ANNOTATION_DOCUMENT AUTHOR="" DATE="${new Date().toISOString()}" FORMAT="3.0" VERSION="3.0"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xsi:noNamespaceSchemaLocation="http://www.mpi.nl/tools/elan/EAFv3.0.xsd">
+  <HEADER MEDIA_FILE="" TIME_UNITS="milliseconds">${media}</HEADER>
+  <TIME_ORDER>${times.map(time => `<TIME_SLOT TIME_SLOT_ID="${ids.get(time)}" TIME_VALUE="${time}"/>`).join('')}</TIME_ORDER>
+  <TIER TIER_ID="hand_activity" LINGUISTIC_TYPE_REF="hand_activity">
+    ${bounds.map(([a, b, label], i) => `<ANNOTATION><ALIGNABLE_ANNOTATION ANNOTATION_ID="a${i + 1}" TIME_SLOT_REF1="${ids.get(a)}" TIME_SLOT_REF2="${ids.get(b)}"><ANNOTATION_VALUE>${attribute(label)}</ANNOTATION_VALUE></ALIGNABLE_ANNOTATION></ANNOTATION>`).join('\n')}
+  </TIER>
+  <LINGUISTIC_TYPE GRAPHIC_REFERENCES="false" LINGUISTIC_TYPE_ID="hand_activity" TIME_ALIGNABLE="true"/>
+</ANNOTATION_DOCUMENT>`;
+}
+
+export function overlap(predicted, reference, from, to) {
+  const merge = intervals => {
+    const union = [];
+    for (const {start, end} of [...intervals].sort((a, b) => a.start - b.start)) {
+      const a = Math.max(start, from), b = Math.min(end, to);
+      if (a >= b) continue;
+      const last = union.at(-1);
+      if (last && a <= last.end) last.end = Math.max(last.end, b);
+      else union.push({start: a, end: b});
+    }
+    return union;
+  };
+  const a = merge(predicted), b = merge(reference);
+  const length = ranges => ranges.reduce((sum, range) => sum + range.end - range.start, 0);
+  let common = 0;
+  for (let i = 0, j = 0; i < a.length && j < b.length;) {
+    common += Math.max(0, Math.min(a[i].end, b[j].end) - Math.max(a[i].start, b[j].start));
+    if (a[i].end < b[j].end) i++;
+    else j++;
+  }
+  return [length(a) ? common / length(a) : NaN, length(b) ? common / length(b) : NaN];
+}

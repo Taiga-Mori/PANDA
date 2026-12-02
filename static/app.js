@@ -601,6 +601,35 @@ function zoomPlot(rule, canvas, clientX, clientY, horizontalFactor, verticalFact
   schedule();
 }
 
+// macOS does not reliably attach Shift/Option to trackpad pinch events, so track the keys directly.
+const heldKeys = {shift:false, alt:false};
+const trackModifiers = event => {
+  heldKeys.shift = event.shiftKey || (event.type === 'keydown' && event.key === 'Shift');
+  heldKeys.alt = event.altKey || (event.type === 'keydown' && event.key === 'Alt');
+};
+window.addEventListener('keydown', trackModifiers, true);
+window.addEventListener('keyup', trackModifiers, true);
+window.addEventListener('blur', () => { heldKeys.shift = heldKeys.alt = false; });
+
+// Drag the plot like grabbing paper: horizontal moves time, vertical moves values.
+function panPlot(rule, canvas, pan, clientX, clientY) {
+  const width = canvas.clientWidth - 64;
+  const [start, end] = pan.range;
+  const span = end - start;
+  if (duration && width > 0 && span < duration - 1e-6) {
+    const nextStart = Math.max(0, Math.min(duration - span, start - (clientX - pan.x) / width * span));
+    windowRange = [nextStart, nextStart + span];
+  }
+  const axis = pan.axis, dy = clientY - pan.y;
+  if (axis && (pan.vertical || Math.abs(dy) > 6)) {
+    pan.vertical = true;
+    const height = axis.hi - axis.lo;
+    const shift = dy / (axis.bottom - axis.top) * height * (axis.inverted ? -1 : 1);
+    rule.yWindow = {lo: axis.lo + shift, hi: axis.hi + shift};
+  }
+  schedule();
+}
+
 function attachPlot(canvas, rule) {
   let suppressSeek = false;
   const point = event => {
@@ -627,7 +656,7 @@ function attachPlot(canvas, rule) {
   // Two-finger touch pinch: the finger direction picks the axis.
   // Mostly horizontal fingers zoom time, mostly vertical fingers zoom values, diagonal zooms both.
   const touches = new Map();
-  let pinch = null, gestureActive = false;
+  let pinch = null, gestureActive = false, pan = null;
   const pinchState = () => {
     const [a, b] = [...touches.values()];
     const dx = Math.abs(a.x - b.x), dy = Math.abs(a.y - b.y);
@@ -646,7 +675,8 @@ function attachPlot(canvas, rule) {
   // Trackpads and mouse wheels report only a zoom amount, never a direction.
   // Plain pinch zooms both axes, Shift zooms time only, Option/Alt zooms values only.
   const modifierZoom = (event, factor) => {
-    const [horizontal, vertical] = event.shiftKey ? [factor, 1] : event.altKey ? [1, factor] : [factor, factor];
+    const shift = event.shiftKey || heldKeys.shift, alt = event.altKey || heldKeys.alt;
+    const [horizontal, vertical] = shift && !alt ? [factor, 1] : alt && !shift ? [1, factor] : [factor, factor];
     zoomPlot(rule, canvas, event.clientX, event.clientY, horizontal, vertical);
   };
   canvas.onpointerdown = event => {
@@ -657,6 +687,7 @@ function attachPlot(canvas, rule) {
           rule.drag = null;
           schedule();
         }
+        pan = null;
         suppressSeek = true;
         const state = pinchState();
         pinch = {...state, axes: pinchAxes(state)};
@@ -675,6 +706,11 @@ function attachPlot(canvas, rule) {
       canvas.setPointerCapture(event.pointerId);
       canvas.style.cursor = 'ns-resize';
       event.preventDefault();
+    } else {
+      pan = {pointer: event.pointerId, x: event.clientX, y: event.clientY, range: range(),
+        axis: rule?.axis && Number.isFinite(rule.axis.lo) ? {...rule.axis} : null, moved: false, vertical: false};
+      try { canvas.setPointerCapture(event.pointerId); } catch {}
+      event.preventDefault();
     }
   };
   canvas.onpointermove = event => {
@@ -692,6 +728,13 @@ function attachPlot(canvas, rule) {
         return;
       }
     }
+    if (pan?.pointer === event.pointerId) {
+      if (!pan.moved && Math.hypot(event.clientX - pan.x, event.clientY - pan.y) < 4) return;
+      pan.moved = true;
+      canvas.style.cursor = 'grabbing';
+      panPlot(rule, canvas, pan, event.clientX, event.clientY);
+      return;
+    }
     const [x, y] = point(event);
     if (rule?.drag?.pointer === event.pointerId) {
       const {lo, hi, top, bottom, field, inverted} = rule.drag;
@@ -705,7 +748,7 @@ function attachPlot(canvas, rule) {
       rule[field].value = value;
       schedule();
     } else {
-      canvas.style.cursor = nearLine([x, y]) ? 'ns-resize' : 'crosshair';
+      canvas.style.cursor = nearLine([x, y]) ? 'ns-resize' : 'grab';
     }
   };
   canvas.onpointerup = event => {
@@ -716,9 +759,20 @@ function attachPlot(canvas, rule) {
       rule.drag = null;
       canvas.releasePointerCapture(event.pointerId);
       schedule();
-    } else if (!wasPinching) seekAt(point(event)[0]);
+      return;
+    }
+    const panned = pan?.pointer === event.pointerId && pan.moved;
+    if (pan?.pointer === event.pointerId) {
+      pan = null;
+      canvas.style.cursor = 'grab';
+      try { canvas.releasePointerCapture(event.pointerId); } catch {}
+    }
+    if (!wasPinching && !panned) seekAt(point(event)[0]);
   };
-  canvas.onpointercancel = releaseTouch;
+  canvas.onpointercancel = event => {
+    releaseTouch(event);
+    if (pan?.pointer === event.pointerId) pan = null;
+  };
   canvas.onlostpointercapture = event => {
     if (rule?.drag?.pointer === event.pointerId) {
       rule.drag = null;

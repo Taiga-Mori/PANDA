@@ -64,7 +64,7 @@ output { font-variant-numeric: tabular-nums; }
 .plot-guide, #statsRange { margin: 8px 0 10px; color: var(--muted); font-size: .88rem; }
 .reference { margin: 13px 0 2px; }
 .reference select { max-width: 100%; }
-.plot { display: block; width: 100%; height: 144px; border: 1px solid var(--line); background: #0e1826; border-radius: 7px; cursor: crosshair; touch-action: none; }
+.plot { display: block; width: 100%; height: 144px; border: 1px solid var(--line); background: #0e1826; border-radius: 7px; cursor: grab; touch-action: none; }
 #combined { height: 94px; }
 .legend { margin-top: 10px; font-size: .92rem; }
 .legend span::before { content: ''; display: inline-block; width: 10px; height: 7px; margin-right: 6px; border-radius: 2px; background: var(--green); }
@@ -115,7 +115,7 @@ dialog::backdrop { background: #070d17b0; }
   .analysis label { flex-wrap: wrap; }
 }
 .selection-controls { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 3px 8px; margin: -8px 0 12px; }
-#timeSelection { display: block; width: 100%; height: 20px; grid-column: 1 / -1; cursor: crosshair; touch-action: none; }
+#timeSelection { display: block; width: 100%; height: 20px; grid-column: 1 / -1; cursor: grab; touch-action: none; }
 #selectionTime { color: #c3b6fc; font-size: .86rem; }
 #clearSelection { min-height: 28px; padding: 3px 7px; font-size: .85rem; }
 #language { max-width: 125px; }

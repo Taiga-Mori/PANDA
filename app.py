@@ -10,6 +10,8 @@ import mimetypes
 from pathlib import Path
 import re
 import shutil
+import subprocess
+import sys
 from threading import Lock, Thread
 from urllib.parse import parse_qs, unquote, urlsplit
 from urllib.request import urlretrieve
@@ -53,6 +55,25 @@ def cache_filename(kind, video, start, end, rate, key):
     name = name[:48]
     limit = "end" if end is None else f"{cache_token(end)}s"
     return f"{kind}-{name}-{cache_token(start)}s-{limit}-{cache_token(rate)}sps-{key[:12]}.json"
+
+
+def choose_folder(start, prompt):
+    """Show the macOS Finder folder picker on the machine running PANDA.
+
+    Returns the chosen folder, None when cancelled. Values are passed as arguments,
+    never interpolated into the AppleScript source.
+    """
+    script = ["on run argv", "activate",
+              "set chosen to choose folder with prompt (item 2 of argv) "
+              "default location (POSIX file (item 1 of argv))",
+              "return POSIX path of chosen", "end run"]
+    command = ["osascript"] + [part for line in script for part in ("-e", line)] + [start, prompt]
+    result = subprocess.run(command, capture_output=True, text=True)
+    if result.returncode != 0:
+        if "-128" in result.stderr:  # user cancelled
+            return None
+        raise ValueError(result.stderr.strip() or "Could not open the folder picker.")
+    return str(Path(result.stdout.strip()).resolve())
 
 
 def write_cache(path, result):
@@ -273,6 +294,18 @@ def run(args):
                         raise ValueError("Invalid shutdown request.")
                     self.json_response({"stopping": True})
                     Thread(target=self.server.shutdown, daemon=True).start()
+                elif self.path == "/api/choose-folder":
+                    if not 0 < size <= 4096:
+                        raise ValueError("Invalid folder request.")
+                    options = json.loads(self.rfile.read(size))
+                    if sys.platform != "darwin" or not shutil.which("osascript"):
+                        self.json_response({"unsupported": True})
+                    else:
+                        start = Path(options.get("path") or Path.home()).expanduser()
+                        if not start.is_dir():
+                            start = Path.home()
+                        prompt = str(options.get("prompt") or "Choose a project folder")[:200]
+                        self.json_response({"path": choose_folder(str(start), prompt)})
                 elif self.path == "/api/signals":
                     if not 0 < size <= 256 * 1024:
                         raise ValueError("Invalid signal settings.")

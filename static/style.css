@@ -59,6 +59,11 @@ output { font-variant-numeric: tabular-nums; }
 #status { color: var(--muted); }
 .workspace { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.18fr); gap: 16px; align-items: start; }
 .workspace > :first-child { position: sticky; top: 12px; }
+/* Keep each panel's controls inside it: wrap instead of overflowing into the next panel,
+   and paint the Signals panel above anything that still spills over from the sticky Videos panel. */
+.workspace > :last-child { position: relative; }
+.section-head > .actions { min-width: 0; justify-content: flex-end; }
+.actions > * { max-width: 100%; }
 .views { grid-template-columns: repeat(auto-fit, minmax(min(100%, 205px), 1fr)); }
 .button { position: relative; }
 .button input[type=file] { position: absolute; width: 1px; height: 1px; opacity: 0; }
@@ -105,7 +110,7 @@ dialog { width: min(570px, calc(100% - 24px)); padding: 16px; color: inherit; ba
 dialog::backdrop { background: #070d17b0; }
 .processing-dialog { width: min(680px, calc(100% - 24px)); }
 .panel-title { display: flex; align-items: center; gap: 8px; }
-button.help { display: inline-grid; place-items: center; width: 26px; height: 26px; min-width: 26px; padding: 0; border-radius: 50%; font-weight: 700; line-height: 1; }
+button.help { display: inline-grid; place-items: center; flex: none; width: 28px; height: 28px; min-width: 28px; min-height: 28px; aspect-ratio: 1; padding: 0; border-radius: 50%; font-weight: 700; line-height: 1; }
 .masthead button.help { margin-left: 2px; }
 .help-dialog { width: min(720px, calc(100% - 24px)); max-height: min(86vh, 900px); }
 #helpBody { line-height: 1.55; }

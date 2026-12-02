@@ -1451,9 +1451,26 @@ async function browseFolder(path) {
     if (id === folderRequest) $('folderError').textContent = tr(error.message);
   }
 }
-$('project').onclick = () => {
-  $('projectDialog').showModal();
-  browseFolder(project);
+// Choose the project folder with the Finder folder picker (macOS); other systems fall back
+// to the in-page folder browser.
+$('project').onclick = async () => {
+  $('project').disabled = true;
+  try {
+    const chosen = await request('/api/choose-folder', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({path: project, prompt: tr('Choose where to save analysis results')}),
+    });
+    if (chosen.unsupported) {
+      $('projectDialog').showModal();
+      browseFolder(project);
+    } else if (chosen.path) {
+      setProject(chosen.path);
+    }
+  } catch (error) {
+    status(error.message);
+  } finally {
+    $('project').disabled = false;
+  }
 };
 $('shutdown').onclick = async () => {
   if (!window.confirm(tr('Stop PANDA?'))) return;
@@ -1473,15 +1490,18 @@ $('shutdown').onclick = async () => {
 $('closeProject').onclick = () => $('projectDialog').close();
 $('goFolder').onclick = () => browseFolder($('folderPath').value);
 $('folderPath').onkeydown = event => { if (event.key === 'Enter') $('goFolder').click(); };
-$('pickFolder').onclick = () => {
+function setProject(folder) {
   saveRules();
   flushRules();
-  const changed = project !== browsedFolder;
-  project = browsedFolder;
+  const changed = project !== folder;
+  project = folder;
   localStorage.setItem('panda-project', project);
   showProject();
-  $('projectDialog').close();
   if (changed) loadRules();
+}
+$('pickFolder').onclick = () => {
+  setProject(browsedFolder);
+  $('projectDialog').close();
 };
 
 $('files').onchange = async event => {
@@ -1493,7 +1513,7 @@ $('files').onchange = async event => {
       addView(await request('/api/upload', {
         method: 'POST', headers: {'X-Filename': encodeURIComponent(file.name)}, body: file,
       }));
-      status('Choose a time range, then analyze pose.');
+      status('');
     } catch (error) { status(error.message); }
   }
 };
@@ -1664,7 +1684,7 @@ request('/api/videos').then(catalog => {
   $('catalog').hidden = $('addCatalog').hidden = false;
   $('addCatalog').onclick = () => {
     const file = catalog.find(item => item.id === $('catalog').value);
-    if (file) { addView(file); status('Choose a time range, then analyze pose.'); }
+    if (file) addView(file);
   };
 }).catch(error => status(error.message));
 $('language').value = getLanguage();
@@ -1692,5 +1712,4 @@ setLanguage(getLanguage());
 showProject();
 attachPlot($('combined'));
 attachRangeSelection();
-status('Choose a video to begin.');
 loadRules();

@@ -32,7 +32,7 @@ python -m pip install -r requirements.txt
 python app.py
 ```
 
-Abre [http://127.0.0.1:8765](http://127.0.0.1:8765). Usa `--videos /ruta/a/videos` para listar vídeos que ya están en el servidor. Los modelos predeterminados se descargan al usarlos por primera vez.
+Abre [http://127.0.0.1:8765](http://127.0.0.1:8765). Los modelos predeterminados se descargan al usarlos por primera vez.
 
 ## Uso
 

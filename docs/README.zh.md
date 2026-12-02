@@ -32,7 +32,7 @@ python -m pip install -r requirements.txt
 python app.py
 ```
 
-打开 [http://127.0.0.1:8765](http://127.0.0.1:8765)。使用 `--videos /path/to/videos` 可列出服务器已有的视频。默认模型文件在首次使用时下载。
+打开 [http://127.0.0.1:8765](http://127.0.0.1:8765)。默认模型文件在首次使用时下载。
 
 ## 使用方法
 

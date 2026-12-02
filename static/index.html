@@ -35,8 +35,6 @@
     <section class="panel" aria-labelledby="video-title">
       <div class="section-head"><div class="panel-title"><button class="help" data-help="videos" aria-label="Help" title="Help">?</button><h2 id="video-title">Videos</h2></div>
         <div class="actions">
-          <select id="catalog" aria-label="Local video library" hidden></select>
-          <button id="addCatalog" hidden>Add</button>
           <label class="button">Open videos<input id="files" type="file" multiple accept="video/*,.mkv"></label>
         </div>
       </div>
@@ -156,6 +154,7 @@
   <p class="plot-guide">Click one point or drag between two points.</p>
   <div id="pointDiagrams"></div>
   <div class="actions">
+    <label id="pointVideoLabel" hidden>Video <select id="pointVideo"></select></label>
     <label>Joint <select id="firstPoint"></select></label>
     <label>Second point <select id="secondPoint"></select></label>
     <label>Metric <select id="pointMetric"></select></label>

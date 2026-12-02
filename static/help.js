@@ -76,7 +76,8 @@ const topics = {
     title: {en: 'Videos', ja: '動画パネル', zh: '视频面板', ko: '동영상 패널', es: 'Panel Vídeos'},
     body: {
       en: `<h3>Open and sync</h3><ul>
-<li><b>Open videos</b> or pick one from the local library and press <b>Add</b>. Several camera angles can be used together.</li>
+<li><b>Open videos</b> to add one or more videos (several camera angles can be used together). <b>×</b> removes a video.</li>
+<li><b>Close-up</b> zooms the video onto the whole area the selected person moves in; press it again to show the full frame.</li>
 <li>All videos are assumed to be synchronized; the first one provides the sound.</li></ul>
 <h3>Analyze</h3><ul>
 <li>Set <b>Start</b>, <b>End</b> (empty = video end), <b>Samples/s</b> and the <b>Model</b> (body, or body + fingers), then press <b>Analyze pose</b>. Results are cached in the project, so analyzing again is instant.</li>
@@ -90,7 +91,8 @@ const topics = {
 <li><b>Play</b>, <b>Play range</b>, <b>◀ ▶</b> frame steps and the seek bar.</li>
 <li>Drag on the strip under the seek bar to select a time range; <b>Clear range</b> removes it.</li></ul>`,
       ja: `<h3>開く・同期する</h3><ul>
-<li><b>動画を開く</b>か、ローカルライブラリから選んで<b>追加</b>します。複数のカメラアングルを一緒に使えます。</li>
+<li><b>動画を開く</b>で動画を追加します（複数のカメラアングルを一緒に使えます）。<b>×</b>で動画を外します。</li>
+<li><b>クローズアップ</b>を押すと、選択中の人物が動く範囲全体に合わせて動画を拡大します。もう一度押すと全体表示に戻ります。</li>
 <li>すべての動画は同期済みとして扱います。音声は最初の動画のものを使います。</li></ul>
 <h3>解析</h3><ul>
 <li><b>開始</b>、<b>終了</b>（空欄＝動画の最後）、<b>サンプル／秒</b>、<b>モデル</b>（身体姿勢／身体と指）を決めて<b>姿勢を解析</b>を押します。結果はプロジェクトに保存されるので、2回目以降はすぐ読み込まれます。</li>
@@ -104,7 +106,8 @@ const topics = {
 <li><b>再生</b>、<b>範囲再生</b>、<b>◀ ▶</b>（1フレーム移動）、シークバー。</li>
 <li>シークバー下の帯をドラッグすると時間範囲を選択できます。<b>範囲を解除</b>で消せます。</li></ul>`,
       zh: `<h3>打开与同步</h3><ul>
-<li>点击<b>打开视频</b>，或从本地视频库选择后点击<b>添加</b>。可以同时使用多个机位。</li>
+<li>点击<b>打开视频</b>添加一个或多个视频（可同时使用多个机位）。<b>×</b>移除视频。</li>
+<li><b>特写</b>会把视频放大到所选人物的整个活动范围；再按一次恢复全画面。</li>
 <li>所有视频均视为已同步，声音使用第一个视频。</li></ul>
 <h3>分析</h3><ul>
 <li>设置<b>开始</b>、<b>结束</b>（留空＝视频结尾）、<b>采样点/秒</b>和<b>模型</b>（身体姿态／身体与手指），然后点击<b>分析姿态</b>。结果缓存在项目中，再次分析会立即加载。</li>
@@ -118,7 +121,8 @@ const topics = {
 <li><b>播放</b>、<b>播放选定范围</b>、<b>◀ ▶</b>逐帧和进度条。</li>
 <li>在进度条下方的条带上拖动可选择时间范围，<b>清除范围</b>可取消。</li></ul>`,
       ko: `<h3>열기·동기화</h3><ul>
-<li><b>동영상 열기</b>를 누르거나 로컬 라이브러리에서 골라 <b>추가</b>합니다. 여러 카메라 각도를 함께 쓸 수 있습니다.</li>
+<li><b>동영상 열기</b>로 동영상을 추가합니다(여러 카메라 각도를 함께 쓸 수 있습니다). <b>×</b>로 동영상을 뺍니다.</li>
+<li><b>클로즈업</b>을 누르면 선택한 인물이 움직이는 범위 전체에 맞춰 동영상을 확대합니다. 다시 누르면 전체 화면으로 돌아갑니다.</li>
 <li>모든 동영상은 동기화된 것으로 처리하며, 소리는 첫 번째 동영상을 사용합니다.</li></ul>
 <h3>분석</h3><ul>
 <li><b>시작</b>, <b>종료</b>(비우면 동영상 끝), <b>샘플/초</b>, <b>모델</b>(신체 자세／신체와 손가락)을 정하고 <b>자세 분석</b>을 누릅니다. 결과는 프로젝트에 저장되어 다시 분석하면 바로 불러옵니다.</li>
@@ -132,7 +136,8 @@ const topics = {
 <li><b>재생</b>, <b>구간 재생</b>, <b>◀ ▶</b> 프레임 이동, 탐색 막대.</li>
 <li>탐색 막대 아래 띠를 드래그하면 시간 범위를 선택하고, <b>범위 지우기</b>로 지웁니다.</li></ul>`,
       es: `<h3>Abrir y sincronizar</h3><ul>
-<li>Pulsa <b>Abrir vídeos</b> o elige uno de la biblioteca local y pulsa <b>Añadir</b>. Puedes usar varios ángulos de cámara a la vez.</li>
+<li>Pulsa <b>Abrir vídeos</b> para añadir uno o varios vídeos (puedes usar varios ángulos de cámara a la vez). <b>×</b> quita un vídeo.</li>
+<li><b>Primer plano</b> amplía el vídeo a toda la zona por la que se mueve la persona elegida; púlsalo otra vez para ver el fotograma completo.</li>
 <li>Todos los vídeos se consideran sincronizados; el sonido es el del primero.</li></ul>
 <h3>Analizar</h3><ul>
 <li>Fija <b>Inicio</b>, <b>Fin</b> (vacío = final del vídeo), <b>Muestras/s</b> y el <b>Modelo</b> (cuerpo, o cuerpo + dedos) y pulsa <b>Analizar postura</b>. Los resultados se guardan en el proyecto, así que repetir el análisis es instantáneo.</li>
@@ -152,7 +157,9 @@ const topics = {
     body: {
       en: `<h3>Signals</h3><ul>
 <li><b>Add signal</b>: click one keypoint, or drag between two keypoints for a distance or offset, then choose the metric. <b>Auto</b> suggests signals.</li>
-<li>Each card has a number (shown at its left) and sets the video, keypoints, metric, pass condition (at or above, at or below, between), threshold and <b>Join gaps</b>.</li>
+<li>Each card shows its number, video, keypoints and metric; to use different ones, add a new signal (choose the video in the Add signal dialog when there are several). On the card you set the threshold and <b>Join gaps</b>; <b>×</b> removes it.</li>
+<li>Each signal has one threshold. <b>Double-click above the line</b> to pass at or above it, <b>below the line</b> to pass at or below it. For a range, add the same signal twice (one above, one below) and combine them with AND in the formula.</li>
+<li>Drag a card's header up or down to reorder, or press <kbd>Option</kbd>+<kbd>↑</kbd>/<kbd>↓</kbd> on the selected card.</li>
 <li>Which signals are used, and how they combine, is set by the <b>Formula</b> in the Detections panel using these numbers. A new signal is added to an empty formula automatically.</li>
 <li>Clicking a card makes it active and highlights its keypoints on the video.</li></ul>
 <h3>Reading the plot</h3><ul>
@@ -166,7 +173,9 @@ const topics = {
 <li><b>Export settings</b> saves signals, thresholds and detection/processing settings as JSON. <b>Load settings</b> or drop the JSON anywhere to reuse it.</li></ul>`,
       ja: `<h3>指標</h3><ul>
 <li><b>指標を追加</b>：キーポイントを1つクリックするか、2点間をドラッグして（距離や位置の差）、指標の種類を選びます。<b>自動</b>で指標の候補を提案します。</li>
-<li>各カードには番号（左端）が付き、動画、キーポイント、指標の種類、通過条件（以上・以下・範囲内）、閾値、<b>短い間隔を結合</b>を設定します。</li>
+<li>各カードには番号・動画・キーポイント・指標の種類が表示されます。別のものを使うときは新しく指標を追加します（動画が複数あるときは追加画面で動画を選びます）。カードでは閾値と<b>短い間隔を結合</b>を設定し、<b>×</b>で削除します。</li>
+<li>閾値は1本です。グラフで<b>線より上をダブルクリック</b>すると「以上」、<b>下をダブルクリック</b>すると「以下」で判定します。範囲で判定したいときは、同じ指標を2枚（以上と以下）追加して、式で AND にします。</li>
+<li>カードの見出しを上下にドラッグするか、選択中のカードで <kbd>Option</kbd>+<kbd>↑</kbd>/<kbd>↓</kbd> を押すと並べ替えられます。</li>
 <li>どの指標をどう組み合わせて検出するかは、この番号を使って検出結果パネルの<b>式</b>で決めます。式が空のときに追加した指標は、自動で式に入ります。</li>
 <li>カードをクリックするとアクティブになり、そのキーポイントが動画上で強調表示されます。</li></ul>
 <h3>グラフの見方</h3><ul>
@@ -180,7 +189,9 @@ const topics = {
 <li><b>設定を書き出す</b>で、指標・閾値・検出と処理の設定をJSONに保存します。<b>設定を読み込む</b>か、JSONを画面にドロップすると再利用できます。</li></ul>`,
       zh: `<h3>指标</h3><ul>
 <li><b>添加指标</b>：点击一个关键点，或在两个关键点之间拖动（距离或位置差），然后选择指标类型。<b>自动</b>会推荐指标。</li>
-<li>每张卡片带有编号（左侧），并设置视频、关键点、指标类型、通过条件（不低于、不高于、介于）、阈值和<b>合并短间隔</b>。</li>
+<li>每张卡片显示编号、视频、关键点和指标类型；要使用其他组合请新增指标（有多个视频时在添加窗口中选择视频）。卡片上可设置阈值和<b>合并短间隔</b>，<b>×</b>删除卡片。</li>
+<li>每个指标只有一个阈值。在图上<b>线的上方双击</b>表示“不低于”，<b>下方双击</b>表示“不高于”。若要判断范围，可添加同一指标两次（一个不低于、一个不高于），在公式中用 AND 组合。</li>
+<li>上下拖动卡片标题可调整顺序，或在选中的卡片上按 <kbd>Option</kbd>+<kbd>↑</kbd>/<kbd>↓</kbd>。</li>
 <li>使用哪些指标、如何组合，由检测结果面板中的<b>公式</b>用这些编号决定。公式为空时新增的指标会自动加入公式。</li>
 <li>点击卡片使其成为当前指标，其关键点会在视频上高亮。</li></ul>
 <h3>读图</h3><ul>
@@ -194,7 +205,9 @@ const topics = {
 <li><b>导出设置</b>将指标、阈值以及检测和处理设置保存为 JSON。用<b>加载设置</b>或把 JSON 拖到页面即可复用。</li></ul>`,
       ko: `<h3>신호</h3><ul>
 <li><b>신호 추가</b>: 키포인트 하나를 클릭하거나 두 키포인트 사이를 드래그(거리·위치 차)한 뒤 지표를 고릅니다. <b>자동</b>은 신호를 제안합니다.</li>
-<li>각 카드에는 번호(왼쪽)가 붙고, 동영상, 키포인트, 지표, 통과 조건(이상·이하·사이), 임계값, <b>짧은 간격 합치기</b>를 정합니다.</li>
+<li>각 카드에는 번호, 동영상, 키포인트, 지표가 표시됩니다. 다른 조합을 쓰려면 신호를 새로 추가합니다(동영상이 여러 개면 추가 창에서 동영상을 고릅니다). 카드에서는 임계값과 <b>짧은 간격 합치기</b>를 정하고, <b>×</b>로 삭제합니다.</li>
+<li>임계값은 하나입니다. 그래프에서 <b>선 위를 더블클릭</b>하면 ‘이상’, <b>아래를 더블클릭</b>하면 ‘이하’로 판정합니다. 범위로 판정하려면 같은 신호를 두 번(이상, 이하) 추가하고 수식에서 AND로 묶습니다.</li>
+<li>카드 머리글을 위아래로 드래그하거나 선택한 카드에서 <kbd>Option</kbd>+<kbd>↑</kbd>/<kbd>↓</kbd>를 누르면 순서가 바뀝니다.</li>
 <li>어떤 신호를 어떻게 조합해 검출할지는 이 번호로 검출 결과 패널의 <b>수식</b>에서 정합니다. 수식이 비어 있을 때 추가한 신호는 자동으로 수식에 들어갑니다.</li>
 <li>카드를 클릭하면 활성화되어 해당 키포인트가 동영상에 강조됩니다.</li></ul>
 <h3>그래프 보기</h3><ul>
@@ -208,7 +221,9 @@ const topics = {
 <li><b>설정 내보내기</b>는 신호, 임계값, 검출·처리 설정을 JSON으로 저장합니다. <b>설정 불러오기</b>나 JSON을 화면에 놓으면 다시 쓸 수 있습니다.</li></ul>`,
       es: `<h3>Señales</h3><ul>
 <li><b>Añadir señal</b>: haz clic en un punto clave o arrastra entre dos (distancia o desplazamiento) y elige la métrica. <b>Auto</b> sugiere señales.</li>
-<li>Cada tarjeta tiene un número (a la izquierda) y fija el vídeo, los puntos, la métrica, la condición (mayor o igual, menor o igual, entre), el umbral y <b>Unir pausas</b>.</li>
+<li>Cada tarjeta muestra su número, vídeo, puntos clave y métrica; para usar otros, añade una señal nueva (elige el vídeo en el diálogo de añadir si hay varios). En la tarjeta fijas el umbral y <b>Unir pausas</b>; <b>×</b> la elimina.</li>
+<li>Cada señal tiene un solo umbral. <b>Haz doble clic encima de la línea</b> para cumplir por encima o igual, <b>debajo</b> para por debajo o igual. Para un rango, añade la misma señal dos veces (una encima, otra debajo) y combínalas con AND en la fórmula.</li>
+<li>Arrastra la cabecera de una tarjeta hacia arriba o abajo para reordenarla, o pulsa <kbd>Opción</kbd>+<kbd>↑</kbd>/<kbd>↓</kbd> en la tarjeta seleccionada.</li>
 <li>Qué señales se usan y cómo se combinan se define con la <b>Fórmula</b> del panel Detecciones usando esos números. Una señal nueva se añade sola si la fórmula está vacía.</li>
 <li>Al hacer clic en una tarjeta se activa y sus puntos se resaltan en el vídeo.</li></ul>
 <h3>Cómo leer el gráfico</h3><ul>

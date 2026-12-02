@@ -1,4 +1,4 @@
-import {joints, measures, metricOptions, series, indexAt, detect, validThreshold, parseEaf, exportEaf, overlap, invertDisplay, trackJumps, parseFormula, formulaSignals, matchLabels,
+import {joints, measures, series, indexAt, detect, validThreshold, parseEaf, exportEaf, overlap, invertDisplay, trackJumps, parseFormula, formulaSignals, matchLabels,
   trackJumpLimits, preprocessView, preprocessDefaults} from './signals.js';
 import {tr, jointLabel, localize, getLanguage, setLanguage} from './i18n.js';
 
@@ -9,7 +9,6 @@ const $ = id => document.getElementById(id);
 const poseLinks = [[6,0],[6,1],[0,1],[0,2],[2,4],[1,3],[3,5]];
 const views = [];
 const rules = [];
-let catalogEntries = [];
 let tiers = [], intervals = [], reference = [], windowRange = null, duration = 0;
 let timeSelection = null, rangeDrag = null, playbackRange = null, playbackKind = null;
 let busy = false, pendingUpdate = 0;
@@ -112,8 +111,10 @@ function addView(file) {
   const card = document.createElement('article');
   card.className = 'view';
   card.innerHTML = `
-    <div class="view-head"><strong></strong><button type="button">Remove</button></div>
-    <div class="picture"><video playsinline preload="metadata"></video><canvas aria-label="Select a person"></canvas></div>
+    <div class="view-head"><strong></strong><span class="view-tools">
+      <button type="button" class="closeup" aria-pressed="false" disabled>Close-up</button>
+      <button type="button" class="remove" aria-label="Remove video" title="Remove video">×</button></span></div>
+    <div class="picture"><div class="stage"><video playsinline preload="metadata"></video><canvas aria-label="Select a person"></canvas></div></div>
     <div class="view-controls"><label>Person<select><option value="">Choose a person</option></select></label></div>
     <div class="view-state"></div>
     <div class="track-check" hidden><span class="track-count"></span>
@@ -126,7 +127,7 @@ function addView(file) {
   card.querySelector('strong').textContent = file.name;
   canvas.title = 'Click a person box after analysis';
   video.src = file.url;
-  video.addEventListener('loadedmetadata', () => { refreshVideos(); sync(true); });
+  video.addEventListener('loadedmetadata', () => { refreshVideos(); sync(true); applyCloseUp(view); });
   video.addEventListener('error', () => {
     personStatus(view, 'Cannot play this file. Try an H.264 MP4.');
   });
@@ -137,7 +138,11 @@ function addView(file) {
   select.onchange = () => { view.track = select.value; refresh(); };
   card.querySelector('.prev-switch').onclick = () => goToSwitch(view, -1);
   card.querySelector('.next-switch').onclick = () => goToSwitch(view, 1);
-  card.querySelector('button').onclick = () => {
+  card.querySelector('.closeup').onclick = () => {
+    view.closeUp = !view.closeUp;
+    applyCloseUp(view);
+  };
+  card.querySelector('.remove').onclick = () => {
     if (busy) return;
     const previousMaster = views[0];
     pause();
@@ -180,11 +185,11 @@ function refreshVideos() {
   $('playSelection').disabled = !duration || !timeSelection;
   $('previousFrame').disabled = $('nextFrame').disabled = !duration;
   $('analyze').disabled = busy || !views.length;
-  $('files').disabled = $('addCatalog').disabled = $('project').disabled = $('modelMode').disabled = busy;
+  $('files').disabled = $('project').disabled = $('modelMode').disabled = busy;
   views.forEach((view, i) => {
     view.video.muted = i !== 0;
     view.offset = 0; // all videos are assumed to be recorded in sync
-    view.card.querySelector('button').disabled = busy;
+    view.card.querySelector('.remove').disabled = busy;
   });
   paint();
 }
@@ -820,63 +825,51 @@ function setActiveRule(rule) {
 function addRule(joint, options = {}, update = true) {
   const card = document.createElement('div');
   card.className = 'signal';
+  // Video, keypoints and metric are fixed for a card; add a new signal to use others.
+  const head = document.createElement('div');
+  head.className = 'signal-head';
+  head.title = 'Drag to reorder (Option+↑/↓)';
+  const title = document.createElement('span');
+  title.className = 'signal-title';
+  const remove = document.createElement('button');
+  remove.type = 'button';
+  remove.className = 'remove';
+  remove.setAttribute('aria-label', 'Remove signal');
+  remove.title = 'Remove signal';
+  remove.textContent = '×';
   const row = document.createElement('div');
   row.className = 'rule';
-  row.innerHTML = `<label>Video<select class="angle"></select></label>
-    <label>Joint<select class="joint"></select></label>
-    <div class="pair-name" hidden></div>
-    <label class="metric-label">Metric<select class="metric"></select></label>
-    <label class="operator-label">Pass when<select class="operator"><option value=">=">At or above</option><option value="<=">At or below</option><option value="between">Between (two lines)</option></select></label>
-    <label class="threshold-label"><span>Threshold</span><input class="threshold" type="number" step="any"></label>
-    <label class="upper-label" hidden>Upper bound<input class="upper" type="number" step="any"></label>
-    <label class="signal-gap-label">Join gaps (s)<input class="signalGap" type="number" value="0" min="0" step=".05"></label>
-    <button class="remove" aria-label="Remove signal">×</button>`;
+  row.innerHTML = `<label class="threshold-label">Threshold<input class="threshold" type="number" step="any"></label>
+    <label class="signal-gap-label">Join gaps (s)<input class="signalGap" type="number" value="0" min="0" step=".05"></label>`;
   const canvas = document.createElement('canvas');
   canvas.className = 'plot';
-  const rule = {canvas, card, other: options.other ?? null, video: options.video || null,
+  const rule = {canvas, card, title, other: options.other ?? null, video: options.video || null,
     videoName: options.videoName || null,
-    videoIndex: Number.isInteger(options.videoIndex) ? options.videoIndex : null};
+    videoIndex: Number.isInteger(options.videoIndex) ? options.videoIndex : null,
+    joint: {value: String(joint)}, metric: {value: options.metric ?? 'bodySpeed'},
+    operator: {value: options.operator === '<=' ? '<=' : '>='}};
   attachPlot(canvas, rule);
-  for (const name of ['angle', 'joint', 'metric', 'operator', 'threshold', 'upper', 'signalGap']) {
-    rule[name] = row.querySelector('.' + name);
-  }
-  optionList(rule.joint, joints.map((name, i) => [i, jointLabel(name)]), joint);
-  optionList(rule.metric, Object.entries(measures).map(([key, label]) => [key, tr(label)]), 'bodySpeed');
+  rule.threshold = row.querySelector('.threshold');
+  rule.signalGap = row.querySelector('.signalGap');
   rule.threshold.value = options.threshold ?? .5;
-  rule.upper.value = options.upper ?? '';
-  rule.operator.value = options.operator ?? '>=';
   rule.signalGap.value = options.signalGap ?? 0;
   rule.id = typeof options.id === 'string' && !rules.some(item => item.id === options.id) ? options.id : newRuleId();
   rule.number = document.createElement('span');
   rule.number.className = 'signal-number';
-  rule.metric.value = options.metric ?? 'bodySpeed';
-  rule.angle.onchange = () => {
-    const index = views.findIndex(view => view.id === rule.angle.value);
-    const selected = views[index];
-    rule.video = selected?.uri || null;
-    rule.videoName = selected?.name || null;
-    rule.videoIndex = index >= 0 ? index : null;
-    refresh();
-  };
-  rule.operator.onchange = () => {
-    if (rule.operator.value === 'between' && !rule.upper.value) {
-      const lower = rule.threshold.valueAsNumber || 0;
-      rule.upper.value = Number((lower + Math.max(.1, Math.abs(lower))).toPrecision(5));
-    }
-    refresh();
-  };
   row.oninput = schedule;
-  row.querySelector('.remove').onclick = () => {
+  remove.onclick = () => {
     rules.splice(rules.indexOf(rule), 1);
     card.remove();
     formula = formula.filter(piece => piece.signal !== rule.id);
     if (activeRule === rule) activeRule = null;
     refresh();
   };
+  attachReorder(head, rule);
   card.addEventListener('pointerdown', () => setActiveRule(rule), true);
   card.addEventListener('focusin', () => setActiveRule(rule));
   rules.push(rule);
-  card.append(rule.number, row, canvas);
+  head.append(rule.number, title, remove);
+  card.append(head, row, canvas);
   $('rules').append(card);
   localize(card);
   if (update) {
@@ -887,13 +880,94 @@ function addRule(joint, options = {}, update = true) {
   return rule;
 }
 
+function signalName(rule) {
+  const points = jointLabel(joints[rule.joint.value]) + (rule.other === null ? '' : ' ↔ ' + jointLabel(joints[rule.other]));
+  return [views.length > 1 ? rule.videoName : null, points, tr(measures[rule.metric.value])].filter(Boolean).join(' · ');
+}
+
+// Reorder signal cards by dragging their header, or with Option+↑/↓ on the active card.
+function moveRule(rule, index) {
+  const from = rules.indexOf(rule);
+  index = Math.max(0, Math.min(rules.length - 1, index));
+  if (from < 0 || index === from) return;
+  rules.splice(from, 1);
+  rules.splice(index, 0, rule);
+  $('rules').insertBefore(rule.card, rules[index + 1]?.card || null);
+  refresh();
+}
+
+function attachReorder(head, rule) {
+  head.addEventListener('pointerdown', event => {
+    if (event.button !== 0 || event.target.closest('button')) return;
+    event.preventDefault();
+    const pointer = event.pointerId;
+    rule.card.classList.add('reordering');
+    const move = moveEvent => {
+      if (moveEvent.pointerId !== pointer) return;
+      const others = rules.filter(item => item !== rule);
+      let index = others.findIndex(item => {
+        const rect = item.card.getBoundingClientRect();
+        return moveEvent.clientY < rect.top + rect.height / 2;
+      });
+      if (index < 0) index = others.length;
+      moveRule(rule, index);
+    };
+    const stop = upEvent => {
+      if (upEvent.pointerId !== pointer) return;
+      rule.card.classList.remove('reordering');
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', stop);
+      window.removeEventListener('pointercancel', stop);
+    };
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', stop);
+    window.addEventListener('pointercancel', stop);
+  });
+}
+
 function schedule() {
   if (pendingUpdate) cancelAnimationFrame(pendingUpdate);
   pendingUpdate = requestAnimationFrame(() => { pendingUpdate = 0; refresh(); });
 }
 
+// Close-up: zoom the video onto the whole area the selected person's box covers.
+function closeUpBox(view) {
+  if (view.boxKey?.[0] === view.data && view.boxKey?.[1] === view.track) return view.box;
+  let box = null;
+  for (const [, people] of view.data?.frames || []) {
+    const person = view.track && people[view.track];
+    if (!person) continue;
+    const [x1, y1, x2, y2] = person[0];
+    box = box ? [Math.min(box[0], x1), Math.min(box[1], y1), Math.max(box[2], x2), Math.max(box[3], y2)] : [x1, y1, x2, y2];
+  }
+  view.boxKey = [view.data, view.track];
+  view.box = box;
+  return box;
+}
+
+function applyCloseUp(view) {
+  const stage = view.card.querySelector('.stage'), button = view.card.querySelector('.closeup');
+  const box = closeUpBox(view);
+  button.disabled = !box;
+  button.setAttribute('aria-pressed', String(Boolean(view.closeUp && box)));
+  const sourceWidth = view.data?.width || view.video.videoWidth, sourceHeight = view.data?.height || view.video.videoHeight;
+  const width = view.video.clientWidth, height = view.video.clientHeight;
+  if (!view.closeUp || !box || !width || !height || !sourceWidth || !sourceHeight) {
+    stage.style.transform = '';
+    return;
+  }
+  const scale = width / sourceWidth;
+  const pad = .04 * Math.max(box[2] - box[0], box[3] - box[1]);
+  const [x1, y1, x2, y2] = [box[0] - pad, box[1] - pad, box[2] + pad, box[3] + pad].map(value => value * scale);
+  const zoom = Math.max(1, Math.min(8, width / (x2 - x1), height / (y2 - y1)));
+  const tx = Math.max(width - zoom * width, Math.min(0, width / 2 - zoom * (x1 + x2) / 2));
+  const ty = Math.max(height - zoom * height, Math.min(0, height / 2 - zoom * (y1 + y2) / 2));
+  stage.style.transform = `translate(${tx}px, ${ty}px) scale(${zoom})`;
+}
+
 function refresh() {
   views.forEach(updateSwitches);
+  views.forEach(applyCloseUp);
   const conditions = rules.map(rule => {
     let view = views.find(item => item.uri === rule.video);
     if (!view && views.length) {
@@ -909,30 +983,8 @@ function refresh() {
       rule.videoName = view.name;
       rule.videoIndex = views.indexOf(view);
     }
-    const angles = [['', tr('Choose a video')], ...views.map(view => [view.id, view.name])];
-    const signature = angles.map(angle => angle[0]).join(',');
-    if (rule.angleKey !== signature) {
-      optionList(rule.angle, angles, view?.id || '');
-      rule.angleKey = signature;
-    }
-    const handMode = Boolean(view?.data?.hand_device) || $('modelMode').value === 'hands' ||
-      +rule.joint.value >= 7 || rule.other >= 7;
-    const jointEntries = joints.slice(0, handMode ? joints.length : 7).map((name, i) => [i, jointLabel(name)]);
-    if (rule.handMode !== handMode) {
-      optionList(rule.joint, jointEntries, rule.joint.value);
-      rule.handMode = handMode;
-    }
     const joint = Number(rule.joint.value);
-    const pair = rule.card.querySelector('.pair-name');
-    pair.hidden = rule.other === null;
-    rule.joint.closest('label').hidden = !pair.hidden;
-    if (!pair.hidden) pair.textContent = jointLabel(joints[joint]) + ' ↔ ' + jointLabel(joints[rule.other]);
-    const metricEntries = metricOptions(joint, handMode, rule.other);
-    const metricsKey = metricEntries.map(([key]) => key).join(',');
-    if (rule.metricsKey !== metricsKey) {
-      optionList(rule.metric, metricEntries.map(([key, label]) => [key, tr(label)]), rule.metric.value);
-      rule.metricsKey = metricsKey;
-    }
+    rule.title.textContent = signalName(rule);
     const metric = rule.metric.value;
     const key = [view?.data, view?.track, view?.offset, joint, metric, rule.other,
       processing.confidence, processing.interpolate];
@@ -942,13 +994,10 @@ function refresh() {
       rule.seriesKey = key;
     }
     const op = rule.operator.value;
-    rule.upper.closest('label').hidden = op !== 'between';
-    rule.threshold.closest('label').querySelector('span').textContent = tr(op === 'between' ? 'Lower bound' : 'Threshold');
     const condition = {samples: rule.samples, start: view?.data?.start + view?.offset,
       end: view?.data?.end + view?.offset, step: view?.data?.step,
-      threshold: rule.threshold.valueAsNumber, upper: rule.upper.valueAsNumber, op, id: rule.id};
+      threshold: rule.threshold.valueAsNumber, upper: NaN, op, id: rule.id};
     const valid = validThreshold(condition);
-    rule.upper.setAttribute('aria-invalid', op === 'between' && !valid);
     const signalGap = Math.max(0, rule.signalGap.valueAsNumber || 0);
     if (signalGap && valid && rule.samples) {
       condition.joined = detect([condition], duration, false, 0, signalGap, true)
@@ -1013,7 +1062,7 @@ function signalSettings() {
     rules: rules.map(rule => ({joint:+rule.joint.value, other:rule.other, video:rule.video,
       videoName:rule.videoName, videoIndex:rule.videoIndex,
       metric:rule.metric.value, operator:rule.operator.value, threshold:rule.threshold.value,
-      upper:rule.upper.value, signalGap:rule.signalGap.value, id:rule.id})),
+      signalGap:rule.signalGap.value, id:rule.id})),
     formula: cleanFormula(formula), labels: cleanLabels(eventLabels)};
 }
 
@@ -1053,14 +1102,21 @@ function applySignalSettings(saved) {
   processing = cleanProcessing(saved?.processing);
   paintProcessing();
   const added = [];
+  const splits = new Map(); // old "between" signal id -> its new "at or below" partner
   for (const source of saved?.rules ?? []) {
     if (Number.isInteger(source.joint) && joints[source.joint] &&
         (source.other == null || Number.isInteger(source.other) && joints[source.other])) {
-      added.push({source, rule: addRule(source.joint, source, false)});
+      // A two-line "between" signal becomes two cards: at or above the lower line, at or below the upper.
+      const between = source.operator === 'between' && String(source.upper ?? '').trim() !== '' && Number.isFinite(Number(source.upper));
+      const rule = addRule(source.joint, {...source, operator: between || source.operator === 'between' ? '>=' : source.operator}, false);
+      added.push({source, rule});
+      if (between) splits.set(rule.id, addRule(source.joint, {...source, id: undefined, operator: '<=', threshold: source.upper}, false));
     }
   }
-  const count = added.length;
+  const count = rules.length;
   formula = Array.isArray(saved?.formula) ? cleanFormula(saved.formula) : legacyFormula(saved, added);
+  formula = formula.flatMap(piece => isSignalPiece(piece) && splits.has(piece.signal)
+    ? ['(', piece, 'AND', {signal: splits.get(piece.signal).id}, ')'] : [piece]);
   eventLabels = cleanLabels(saved?.labels);
   labelsUsed = new Set();
   eventsKey = '';
@@ -1288,12 +1344,7 @@ function attachPlot(canvas, rule) {
       const {lo, hi, top, bottom, field, inverted} = rule.drag;
       const position = Math.max(0, Math.min(1, inverted
         ? (y - top) / (bottom - top) : (bottom - y) / (bottom - top)));
-      let value = Number((lo + (hi - lo) * position).toPrecision(5));
-      if (rule.operator.value === 'between') {
-        const other = (field === 'upper' ? rule.threshold : rule.upper).valueAsNumber;
-        if (Number.isFinite(other)) value = field === 'upper' ? Math.max(other, value) : Math.min(other, value);
-      }
-      rule[field].value = value;
+      rule[field].value = Number((lo + (hi - lo) * position).toPrecision(5));
       schedule();
     } else {
       canvas.style.cursor = nearLine([x, y]) ? 'ns-resize' : 'grab';
@@ -1320,6 +1371,14 @@ function attachPlot(canvas, rule) {
   canvas.onpointercancel = event => {
     releaseTouch(event);
     if (pan?.pointer === event.pointerId) pan = null;
+  };
+  // Double-click above the threshold line to pass at or above it, below to pass at or below.
+  canvas.ondblclick = event => {
+    const line = rule?.axis?.lines?.threshold;
+    if (!Number.isFinite(line)) return;
+    const visuallyAbove = point(event)[1] < line;
+    rule.operator.value = visuallyAbove !== rule.axis.inverted ? '>=' : '<=';
+    schedule();
   };
   canvas.onlostpointercapture = event => {
     if (rule?.drag?.pointer === event.pointerId) {
@@ -1379,12 +1438,10 @@ function chart(canvas, rule) {
   ctx.clip();
   if (rule) {
     const threshold = rule.threshold.valueAsNumber;
-    const between = rule.operator.value === 'between';
-    const upper = between ? rule.upper.valueAsNumber : NaN;
     const samples = rule.samples || [];
     const first = Math.max(0, indexAt(samples, start));
     const stop = Math.min(samples.length, indexAt(samples, end) + 2);
-    const thresholds = [threshold, upper].filter(Number.isFinite);
+    const thresholds = [threshold].filter(Number.isFinite);
     let lo = thresholds.length ? Math.min(...thresholds) : NaN;
     let hi = thresholds.length ? Math.max(...thresholds) : NaN;
     let hasData = false;
@@ -1408,14 +1465,12 @@ function chart(canvas, rule) {
     const y = value => inverted
       ? top + (value - lo) / (hi - lo) * (bottom - top)
       : bottom - (value - lo) / (hi - lo) * (bottom - top);
-    const lines = {threshold: y(threshold), upper: y(upper)};
+    const lines = {threshold: y(threshold)};
     rule.axis = {left, right, top, bottom, lo, hi, lines, inverted};
-    if (validThreshold({threshold, upper, op: rule.operator.value})) {
+    if (validThreshold({threshold, upper: NaN, op: rule.operator.value})) {
       ctx.fillStyle = '#55e9bc1c';
       const above = rule.operator.value === '>=';
-      const [shadeTop, shadeBottom] = between
-        ? [Math.min(lines.threshold, lines.upper), Math.max(lines.threshold, lines.upper)]
-        : above !== inverted ? [top, lines.threshold] : [lines.threshold, bottom];
+      const [shadeTop, shadeBottom] = above !== inverted ? [top, lines.threshold] : [lines.threshold, bottom];
       ctx.fillRect(left, shadeTop, right - left, shadeBottom - shadeTop);
     }
     ctx.fillStyle = '#29394e';
@@ -1833,8 +1888,17 @@ for (const [name, id] of Object.entries(processingFields)) {
     paintProcessing();
   });
 }
-$('addRule').onclick = () => openPointPicker(
-  $('pointDialog'), $('modelMode').value === 'hands' || views.some(view => view.data?.hand_device), addRule);
+$('addRule').onclick = () => {
+  // A card's video is fixed, so it is chosen here when there is more than one video.
+  optionList($('pointVideo'), views.map(view => [view.id, view.name]), $('pointVideo').value || views[0]?.id);
+  $('pointVideoLabel').hidden = views.length < 2;
+  openPointPicker($('pointDialog'), $('modelMode').value === 'hands' || views.some(view => view.data?.hand_device),
+    (joint, options) => {
+      const view = views.find(item => item.id === $('pointVideo').value) || views[0];
+      addRule(joint, {...options, video: view?.uri || null, videoName: view?.name || null,
+        videoIndex: view ? views.indexOf(view) : null});
+    });
+};
 $('closePoints').onclick = () => $('pointDialog').close();
 $('autoSignals').onclick = () => {
   if (!timeSelection) return;
@@ -1885,6 +1949,14 @@ for (const id of ['minimum','gap','labelFilter','referenceOffset','modelMode']) 
 document.addEventListener('keydown', event => {
   if (event.isComposing) return;
   const target = event.target;
+  // Option+↑/↓ moves the active signal card.
+  if (event.altKey && !event.metaKey && !event.ctrlKey && (event.key === 'ArrowUp' || event.key === 'ArrowDown') &&
+      activeRule && rules.includes(activeRule) && !(target instanceof Element && target.closest('textarea, input[type=text]'))) {
+    event.preventDefault();
+    moveRule(activeRule, rules.indexOf(activeRule) + (event.key === 'ArrowUp' ? -1 : 1));
+    activeRule.card.scrollIntoView({block: 'nearest'});
+    return;
+  }
   if (target instanceof Element && target.closest('input, select, textarea, [contenteditable=true]')) return;
   if (event.code === 'Space' && (event.metaKey || event.ctrlKey)) {
     event.preventDefault();
@@ -1933,17 +2005,7 @@ document.addEventListener('drop', event => {
   }
   importSignalSettings(files[0]).catch(error => status(error.message));
 });
-window.addEventListener('resize', paint);
-request('/api/videos').then(catalog => {
-  if (!catalog.length) return;
-  catalogEntries = catalog;
-  optionList($('catalog'), [['', tr('Local video library')], ...catalog.map(file => [file.id, file.name])], '');
-  $('catalog').hidden = $('addCatalog').hidden = false;
-  $('addCatalog').onclick = () => {
-    const file = catalog.find(item => item.id === $('catalog').value);
-    if (file) addView(file);
-  };
-}).catch(error => status(error.message));
+window.addEventListener('resize', () => { views.forEach(applyCloseUp); paint(); });
 $('language').value = getLanguage();
 $('language').onchange = () => {
   setLanguage($('language').value);
@@ -1955,14 +2017,10 @@ $('language').onchange = () => {
     personOptions(view);
     if (view.message) personStatus(view, view.message);
   }
-  if (catalogEntries.length) {
-    optionList($('catalog'), [['', tr('Local video library')], ...catalogEntries.map(file => [file.id, file.name])], $('catalog').value);
-  }
   const currentTier = $('tier').value, currentLabel = $('labelFilter').value;
   optionList($('tier'), [['', tr('Choose a tier')], ...tiers.map(tier => [tier.name, tier.name])], currentTier);
   $('tier').onchange();
   $('labelFilter').value = currentLabel;
-  for (const rule of rules) rule.angleKey = rule.metricsKey = rule.handMode = undefined;
   refresh();
 };
 setLanguage(getLanguage());

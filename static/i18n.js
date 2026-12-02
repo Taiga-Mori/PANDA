@@ -155,6 +155,9 @@ Lower bound|下限|下限|하한|Límite inferior
 Upper bound|上限|上限|상한|Límite superior
 Join gaps (s)|短い間隔を結合（秒）|合并短间隔（秒）|짧은 간격 합치기 (초)|Unir pausas (s)
 Remove signal|指標を削除|移除指标|신호 제거|Quitar señal
+Remove video|動画を削除|移除视频|동영상 제거|Quitar vídeo
+Close-up|クローズアップ|特写|클로즈업|Primer plano
+Drag to reorder (Option+↑/↓)|ドラッグで並べ替え（Option+↑/↓）|拖动以调整顺序（Option+↑/↓）|드래그해 순서 변경 (Option+↑/↓)|Arrastra para reordenar (Opción+↑/↓)
 Choose a video|動画を選択|选择视频|동영상 선택|Elegir vídeo
 No detected events|検出区間がありません|没有检测事件|검출된 이벤트 없음|No hay eventos detectados
 No valid samples here|この範囲に有効なサンプルがありません|此范围内没有有效样本|이 범위에 유효한 샘플이 없습니다.|No hay muestras válidas aquí

@@ -104,6 +104,15 @@ output { font-variant-numeric: tabular-nums; }
 dialog { width: min(570px, calc(100% - 24px)); padding: 16px; color: inherit; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
 dialog::backdrop { background: #070d17b0; }
 .processing-dialog { width: min(680px, calc(100% - 24px)); }
+.panel-title { display: flex; align-items: center; gap: 8px; }
+button.help { display: inline-grid; place-items: center; width: 26px; height: 26px; min-width: 26px; padding: 0; border-radius: 50%; font-weight: 700; line-height: 1; }
+.masthead button.help { margin-left: 2px; }
+.help-dialog { width: min(720px, calc(100% - 24px)); max-height: min(86vh, 900px); }
+#helpBody { line-height: 1.55; }
+#helpBody h3 { margin: 14px 0 4px; font-size: 1rem; color: var(--green); }
+#helpBody ul, #helpBody ol { margin: 0; padding-left: 1.3em; }
+#helpBody li { margin: 3px 0; }
+#helpBody kbd { padding: 1px 5px; border: 1px solid var(--line); border-radius: 4px; background: #0e1826; font: .85em ui-monospace, monospace; }
 .processing-dialog h3 { margin: 14px 0 2px; font-size: 1rem; }
 .processing-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 8px 14px; }
 .processing-grid label { display: flex; flex-direction: column; gap: 3px; }

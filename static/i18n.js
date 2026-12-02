@@ -15,6 +15,10 @@ Go|移動|前往|이동|Ir
 Use this folder|このフォルダを使う|使用此文件夹|이 폴더 사용|Usar esta carpeta
 Parent folder|親フォルダ|上级文件夹|상위 폴더|Carpeta superior
 Videos|動画|视频|동영상|Vídeos
+Detections|検出結果|检测结果|검출 결과|Detecciones
+Gesture|ジェスチャー|手势|제스처|Gesto
+Help|ヘルプ|帮助|도움말|Ayuda
+Gesture detections and reference timeline|ジェスチャー検出と参照のタイムライン|手势检测与参考时间轴|제스처 검출과 참조 타임라인|Detecciones del gesto y línea de referencia
 Local video library|サーバー上の動画|本地视频库|로컬 동영상 목록|Biblioteca local de vídeos
 Add|追加|添加|추가|Añadir
 Open videos|動画を開く|打开视频|동영상 열기|Abrir vídeos
@@ -45,7 +49,7 @@ Model|モデル|模型|모델|Modelo
 Body pose|身体姿勢|身体姿态|신체 자세|Postura corporal
 Body + fingers|身体と指|身体与手指|신체와 손가락|Cuerpo y dedos
 Analyze pose|姿勢を解析|分析姿态|자세 분석|Analizar postura
-Signals|時系列指標|时序指标|시계열 신호|Señales
+Signals|信号|信号|신호|Señales
 Zoom in|拡大|放大|확대|Ampliar
 Zoom out|縮小|缩小|축소|Reducir
 Full view|全体表示|完整视图|전체 보기|Vista completa

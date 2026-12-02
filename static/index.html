@@ -14,6 +14,7 @@
   <button id="shutdown" class="shutdown" type="button" title="Stop PANDA">Exit</button>
   <select id="language" aria-label="Language"><option value="en">English</option><option value="ja">日本語</option>
     <option value="zh">简体中文</option><option value="ko">한국어</option><option value="es">Español</option></select>
+  <button class="help" data-help="overview" aria-label="Help" title="Help">?</button>
 </header>
 <div id="signalDrop" class="drop-overlay" role="status" hidden>
   <div>Drop signal settings JSON to load</div>
@@ -32,7 +33,7 @@
   </div>
   <div class="workspace">
     <section class="panel" aria-labelledby="video-title">
-      <div class="section-head"><h2 id="video-title">Videos</h2>
+      <div class="section-head"><div class="panel-title"><button class="help" data-help="videos" aria-label="Help" title="Help">?</button><h2 id="video-title">Videos</h2></div>
         <div class="actions">
           <select id="catalog" aria-label="Local video library" hidden></select>
           <button id="addCatalog" hidden>Add</button>
@@ -51,7 +52,7 @@
       </div>
       <div class="selection-controls">
         <canvas id="timeSelection" aria-label="Drag to highlight a time range"></canvas>
-        <output id="selectionTime">Drag to highlight a time range</output>
+        <output id="selectionTime"></output>
         <button id="clearSelection" aria-keyshortcuts="Delete Backspace" title="Clear range (Delete)" disabled>Clear range</button>
       </div>
       <div class="analysis">
@@ -65,10 +66,8 @@
       <p id="status" role="status"></p>
     </section>
     <section class="panel timeline" aria-labelledby="timeline-title">
-      <div class="section-head"><h2 id="timeline-title">Signals</h2>
+      <div class="section-head"><div class="panel-title"><button class="help" data-help="signals" aria-label="Help" title="Help">?</button><h2 id="timeline-title">Signals</h2></div>
         <div class="actions">
-          <button id="zoomIn" aria-label="Zoom in">＋</button>
-          <button id="zoomOut" aria-label="Zoom out">−</button>
           <button id="fit">Full view</button>
           <button id="addRule">Add signal</button>
           <button id="autoSignals" disabled>Auto</button>
@@ -77,8 +76,6 @@
           <button id="exportSignals" disabled>Export settings</button>
         </div>
       </div>
-      <p class="plot-guide">Click to seek. Drag to pan. Drag an amber line to set its threshold. Pinch horizontally to zoom time, vertically to zoom values, diagonally for both (trackpad: Shift = time only, Option = values only).</p>
-      <p class="plot-guide">Drop a signal settings JSON anywhere to reuse metrics and thresholds.</p>
       <div id="rules"></div>
       <p id="emptySignals" class="plot-guide">Choose keypoints to add your first signal.</p>
       <p id="autoStatus" role="status"></p>
@@ -86,7 +83,7 @@
   </div>
   <section class="panel" aria-labelledby="results-title">
     <div class="section-head">
-      <h2 id="results-title">Target gesture detections</h2>
+      <div class="panel-title"><button class="help" data-help="detections" aria-label="Help" title="Help">?</button><h2 id="results-title">Detections</h2></div>
       <div class="actions">
         <button id="previousEvent" disabled>◀ Previous event</button>
         <button id="playEvent" disabled>Play event</button>
@@ -102,8 +99,8 @@
     </div>
     <div class="results">
       <div>
-        <canvas id="combined" class="plot" aria-label="Target gesture detections and reference timeline"></canvas>
-        <div class="legend"><span class="prediction">Target gesture</span><span class="annotation">Reference</span><output id="score"></output></div>
+        <canvas id="combined" class="plot" aria-label="Gesture detections and reference timeline"></canvas>
+        <div class="legend"><span class="prediction">Gesture</span><span class="annotation">Reference</span><output id="score"></output></div>
         <div class="reference">
           <label class="button">Open reference EAF<input id="reference" type="file" accept=".eaf"></label>
           <select id="tier" aria-label="Reference tier" disabled><option value="">Choose a tier</option></select>
@@ -118,12 +115,16 @@
           <div><dt>Events</dt><dd id="intervalCount">—</dd></div>
           <div><dt>Detected time</dt><dd id="detectedTime">—</dd></div>
         </dl>
-        <p id="statsRange">Stats appear after analysis.</p>
+        <p id="statsRange"></p>
         <div id="intervals" aria-label="Detected intervals"></div>
       </div>
     </div>
   </section>
 </main>
+<dialog id="helpDialog" class="help-dialog" aria-labelledby="helpTitle">
+  <div class="section-head"><h2 id="helpTitle"></h2><button id="closeHelp" aria-label="Close">×</button></div>
+  <div id="helpBody"></div>
+</dialog>
 <dialog id="processingDialog" class="processing-dialog" aria-labelledby="processingTitle">
   <div class="section-head"><h2 id="processingTitle">Processing settings</h2><button id="closeProcessing" aria-label="Close">×</button></div>
   <h3>Person ID post-processing</h3>

@@ -251,7 +251,7 @@ def run(args):
                     self.json_response(state)
                 elif route.startswith("/video/") and key in media:
                     self.send_file(media[key], allow_range=True)
-                elif route in {"/", "/style.css", "/app.js", "/signals.js", "/i18n.js", "/point-picker.js",
+                elif route in {"/", "/style.css", "/app.js", "/signals.js", "/i18n.js", "/point-picker.js", "/help.js",
                                "/panda-app-icon.png"}:
                     self.send_file(ROOT / "static" / (key or "index.html"))
                 else:

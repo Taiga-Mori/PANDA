@@ -3,6 +3,7 @@ import {joints, measures, metricOptions, series, indexAt, detect, validThreshold
 import {tr, jointLabel, localize, getLanguage, setLanguage} from './i18n.js';
 
 import {openPointPicker, suggestSignals} from './point-picker.js';
+import {showHelp} from './help.js';
 
 const $ = id => document.getElementById(id);
 const poseLinks = [[6,0],[6,1],[0,1],[0,2],[2,4],[1,3],[3,5]];
@@ -738,7 +739,7 @@ function refresh() {
   $('detectedTime').textContent = span > 0 ? detected.toFixed(2) + ' s' : '—';
   $('statsRange').textContent = span > 0
     ? tr('Stats for visible analyzed time · {range}', {range: `${timeLabel(spanStart)}–${timeLabel(spanEnd)}`})
-    : tr('Stats appear in the analyzed time range.');
+    : '';
   if (selectedTier() && span > 0) {
     const [precision, recall] = overlap(intervals, reference, spanStart, spanEnd);
     $('score').textContent = tr('Time overlap · Precision {precision} · Recall {recall}', {precision: percent(precision), recall: percent(recall)});
@@ -1260,7 +1261,7 @@ function paintSelection() {
     ctx.fillRect(now() / duration * (width - 1), 1, 1, height - 2);
   }
   $('selectionTime').textContent = timeSelection
-    ? timeSelection.map(timeLabel).join(' – ') : tr('Drag to highlight a time range');
+    ? timeSelection.map(timeLabel).join(' – ') : '';
   $('clearSelection').disabled = !timeSelection;
   $('playSelection').disabled = !duration || !timeSelection;
   $('autoSignals').disabled = !savingReady || busy || !timeSelection || !views.some(view => view.data && view.track);
@@ -1413,16 +1414,6 @@ function stepFrame(direction) {
   seek(now() + direction * step);
 }
 
-function zoom(factor) {
-  const [a, b] = range();
-  const pivot = Math.max(a, Math.min(b, now()));
-  const span = Math.min(duration, Math.max(.25, (b - a) * factor));
-  if (!span) return;
-  const start = Math.max(0, Math.min(duration - span, pivot - span / 2));
-  windowRange = [start, start + span];
-  refresh();
-}
-
 function download(name, text, type) {
   const url = URL.createObjectURL(new Blob([text], {type}));
   const link = document.createElement('a');
@@ -1533,14 +1524,16 @@ $('playEvent').onclick = () => {
 $('previousFrame').onclick = () => stepFrame(-1);
 $('nextFrame').onclick = () => stepFrame(1);
 $('seek').oninput = () => seek(number('seek'));
-$('zoomIn').onclick = () => zoom(.5);
-$('zoomOut').onclick = () => zoom(2);
 $('fit').onclick = () => {
   windowRange = null;
   rules.forEach(rule => { rule.yWindow = null; });
   refresh();
 };
 $('analyze').onclick = analyze;
+for (const button of document.querySelectorAll('button.help')) {
+  button.onclick = () => showHelp($('helpDialog'), button.dataset.help, getLanguage());
+}
+$('closeHelp').onclick = () => $('helpDialog').close();
 $('openProcessing').onclick = () => {
   $('processingDialog').showModal();
   paintProcessing();
@@ -1677,6 +1670,7 @@ request('/api/videos').then(catalog => {
 $('language').value = getLanguage();
 $('language').onchange = () => {
   setLanguage($('language').value);
+  if ($('helpDialog').open) showHelp($('helpDialog'), $('helpDialog').dataset.topic, getLanguage());
   $('status').textContent = statusMessage();
   showProject();
   if ($('projectDialog').open) browseFolder($('folderPath').value);

@@ -276,9 +276,10 @@ function attribute(value) {
   }[c]));
 }
 
+// Each interval's label (when set) becomes its annotation value; otherwise the tier name is used.
 export function exportEaf(intervals, views, tier = 'target_gesture') {
-  const bounds = intervals.map(({start, end}) =>
-    [Math.round(start * 1000), Math.round(end * 1000)]).filter(([a, b]) => b > a);
+  const bounds = intervals.map(({start, end, label}) =>
+    [Math.round(start * 1000), Math.round(end * 1000), String(label || '').trim() || tier]).filter(([a, b]) => b > a);
   const times = [...new Set(bounds.flatMap(([a, b]) => [a, b]))].sort((a, b) => a - b);
   const ids = new Map(times.map((time, i) => [time, 'ts' + (i + 1)]));
   const media = views.map(view => {
@@ -292,7 +293,7 @@ export function exportEaf(intervals, views, tier = 'target_gesture') {
   <HEADER MEDIA_FILE="" TIME_UNITS="milliseconds">${media}</HEADER>
   <TIME_ORDER>${times.map(time => `<TIME_SLOT TIME_SLOT_ID="${ids.get(time)}" TIME_VALUE="${time}"/>`).join('')}</TIME_ORDER>
   <TIER TIER_ID="${attribute(tier)}" LINGUISTIC_TYPE_REF="target_gesture">
-    ${bounds.map(([a, b], i) => `<ANNOTATION><ALIGNABLE_ANNOTATION ANNOTATION_ID="a${i + 1}" TIME_SLOT_REF1="${ids.get(a)}" TIME_SLOT_REF2="${ids.get(b)}"><ANNOTATION_VALUE>${attribute(tier)}</ANNOTATION_VALUE></ALIGNABLE_ANNOTATION></ANNOTATION>`).join('\n')}
+    ${bounds.map(([a, b, value], i) => `<ANNOTATION><ALIGNABLE_ANNOTATION ANNOTATION_ID="a${i + 1}" TIME_SLOT_REF1="${ids.get(a)}" TIME_SLOT_REF2="${ids.get(b)}"><ANNOTATION_VALUE>${attribute(value)}</ANNOTATION_VALUE></ALIGNABLE_ANNOTATION></ANNOTATION>`).join('\n')}
   </TIER>
   <LINGUISTIC_TYPE GRAPHIC_REFERENCES="false" LINGUISTIC_TYPE_ID="target_gesture" TIME_ALIGNABLE="true"/>
 </ANNOTATION_DOCUMENT>`;
@@ -434,4 +435,25 @@ export function preprocessView(view, {confidence = preprocessDefaults.confidence
     return [frame[0], {...frame[1], [track]: person}, ...frame.slice(2)];
   });
   return {...view, data: {...view.data, frames: cleaned}, filledSamples: changed};
+}
+
+// Carry user labels over to freshly detected intervals: each saved label goes to the current
+// interval it overlaps most (at least half of the shorter one). Returns the labels per interval
+// and which saved entries were used.
+export function matchLabels(intervals, saved) {
+  const labels = intervals.map(() => '');
+  const used = new Set();
+  const pairs = [];
+  saved.forEach((entry, s) => intervals.forEach((interval, i) => {
+    const common = Math.min(entry.end, interval.end) - Math.max(entry.start, interval.start);
+    const shorter = Math.min(entry.end - entry.start, interval.end - interval.start);
+    if (common > 0 && shorter > 0 && common >= shorter * .5) pairs.push([common, s, i]);
+  }));
+  pairs.sort((a, b) => b[0] - a[0]);
+  for (const [, s, i] of pairs) {
+    if (used.has(s) || labels[i]) continue;
+    labels[i] = saved[s].label;
+    used.add(s);
+  }
+  return {labels, used};
 }

@@ -1,4 +1,4 @@
-import {joints, measures, metricOptions, series, indexAt, detect, validThreshold, parseEaf, exportEaf, overlap, invertDisplay, trackJumps, parseFormula, formulaSignals,
+import {joints, measures, metricOptions, series, indexAt, detect, validThreshold, parseEaf, exportEaf, overlap, invertDisplay, trackJumps, parseFormula, formulaSignals, matchLabels,
   trackJumpLimits, preprocessView, preprocessDefaults} from './signals.js';
 import {tr, jointLabel, localize, getLanguage, setLanguage} from './i18n.js';
 
@@ -543,6 +543,79 @@ function legacyFormula(saved, added) {
   return pieces;
 }
 
+// ---- Event list: labels and playback sync ----
+// Saved labels are {start, end, label}; they follow the detected interval they overlap most,
+// so small threshold changes keep them. Unmatched labels are kept for when the event returns.
+let eventLabels = [], labelsUsed = new Set(), eventsKey = '', eventPosition = '';
+const cleanLabels = list => Array.isArray(list) ? list.filter(item => item && Number.isFinite(item.start) &&
+  Number.isFinite(item.end) && typeof item.label === 'string' && item.label.trim())
+  .map(({start, end, label}) => ({start, end, label})) : [];
+
+function storeLabels() {
+  const kept = eventLabels.filter((_, index) => !labelsUsed.has(index));
+  const current = intervals.filter(interval => interval.label?.trim())
+    .map(({start, end, label}) => ({start, end, label}));
+  eventLabels = [...kept, ...current];
+  labelsUsed = new Set(current.map((_, index) => kept.length + index));
+  saveRules();
+}
+
+function renderEvents() {
+  const key = JSON.stringify([intervals.map(({start, end}) => [start, end]), getLanguage(), $('phenomenon').value]);
+  if (key === eventsKey) return;
+  eventsKey = key;
+  eventPosition = '';
+  const rows = intervals.map((interval, index) => {
+    const row = document.createElement('div');
+    row.className = 'event-row';
+    const time = document.createElement('button');
+    time.type = 'button';
+    time.className = 'segment';
+    time.textContent = `${timeLabel(interval.start)} – ${timeLabel(interval.end)}`;
+    time.onclick = () => seek(interval.start);
+    const label = document.createElement('input');
+    label.className = 'event-label';
+    label.type = 'text';
+    label.maxLength = 200;
+    label.value = interval.label || '';
+    label.placeholder = $('phenomenon').value.trim() || tr('Gesture label');
+    label.setAttribute('aria-label', tr('Gesture label') + ' ' + (index + 1));
+    label.oninput = () => { interval.label = label.value; storeLabels(); };
+    label.onkeydown = event => { if (event.key === 'Enter' || event.key === 'Escape') label.blur(); };
+    row.append(time, label);
+    return row;
+  });
+  $('intervals').replaceChildren(...(rows.length ? rows : [tr('No detected events')]),
+    Object.assign(document.createElement('div'), {className: 'now-marker', hidden: true}));
+}
+
+// Highlight the event under the playhead and keep it (or the gap between two events) centred.
+function syncEventList(time, active) {
+  const list = $('intervals');
+  const rows = [...list.querySelectorAll('.event-row')];
+  rows.forEach((row, index) => row.classList.toggle('active', index === active));
+  const marker = list.querySelector('.now-marker');
+  if (!rows.length || !marker) return;
+  let focusY;
+  if (active >= 0) {
+    marker.hidden = true;
+    focusY = rows[active].offsetTop + rows[active].offsetHeight / 2;
+  } else {
+    let gap = intervals.findIndex(({start}) => start > time);
+    if (gap < 0) gap = rows.length;
+    const last = rows.at(-1);
+    focusY = gap === 0 ? rows[0].offsetTop - 3
+      : gap >= rows.length ? last.offsetTop + last.offsetHeight + 3
+      : (rows[gap - 1].offsetTop + rows[gap - 1].offsetHeight + rows[gap].offsetTop) / 2;
+    marker.style.top = focusY + 'px';
+    marker.hidden = false;
+  }
+  const position = active >= 0 ? 'event' + active : 'gap' + focusY;
+  if (position === eventPosition) return;
+  eventPosition = position;
+  if (!list.contains(document.activeElement)) list.scrollTop = focusY - list.clientHeight / 2;
+}
+
 // ---- Formula editor: drag pieces from the palette into the formula (or click to append). ----
 const operatorPieces = ['AND', 'OR', '(', ')'];
 const formulaErrors = {
@@ -900,6 +973,9 @@ function refresh() {
   const effective = conditions.filter(condition => used.has(condition.id));
   intervals = parsed.tree ? detect(effective, duration, parsed.tree,
     Math.max(0, number('minimum') || 0), Math.max(0, number('gap') || 0)) : [];
+  const matched = matchLabels(intervals, eventLabels);
+  intervals.forEach((interval, index) => { interval.label = matched.labels[index]; });
+  labelsUsed = matched.used;
   renderFormula(parsed.error);
   const offset = number('referenceOffset') || 0;
   reference = (selectedTier()?.intervals || [])
@@ -911,17 +987,7 @@ function refresh() {
   for (const rule of rules) {
     rule.canvas.setAttribute('aria-label', jointLabel(joints[rule.joint.value]) + (rule.other === null ? '' : ' ↔ ' + jointLabel(joints[rule.other])) + ' — ' + tr(measures[rule.metric.value]));
   }
-  const fragment = document.createDocumentFragment();
-  for (const interval of intervals) {
-    const button = document.createElement('button');
-    button.className = 'segment';
-    button.textContent = `${timeLabel(interval.start)} – ${timeLabel(interval.end)}`;
-    button.style.borderLeftColor = '#55e9bc';
-    button.onclick = () => seek(interval.start);
-    fragment.append(button);
-  }
-  if (!intervals.length) fragment.append(tr('No detected events'));
-  $('intervals').replaceChildren(fragment);
+  renderEvents();
   const [from, to] = range();
   const spanStart = ready ? Math.max(0, from, ...effective.map(rule => Math.max(rule.start, rule.samples[0][0]))) : 0;
   const spanEnd = ready ? Math.min(duration, to, ...effective.map(rule => rule.end)) : 0;
@@ -959,7 +1025,7 @@ function signalSettings() {
       videoName:rule.videoName, videoIndex:rule.videoIndex,
       metric:rule.metric.value, operator:rule.operator.value, threshold:rule.threshold.value,
       upper:rule.upper.value, signalGap:rule.signalGap.value, id:rule.id})),
-    formula: cleanFormula(formula)};
+    formula: cleanFormula(formula), labels: cleanLabels(eventLabels)};
 }
 
 function saveRules() {
@@ -1006,6 +1072,9 @@ function applySignalSettings(saved) {
   }
   const count = added.length;
   formula = Array.isArray(saved?.formula) ? cleanFormula(saved.formula) : legacyFormula(saved, added);
+  eventLabels = cleanLabels(saved?.labels);
+  labelsUsed = new Set();
+  eventsKey = '';
   refresh();
   return count;
 }
@@ -1550,8 +1619,7 @@ function paint() {
   $('previousEvent').disabled = previousEventIndex(time) < 0;
   $('nextEvent').disabled = nextEventIndex(time) < 0;
   const activeEvent = eventIndexAt(time);
-  [...$('intervals').querySelectorAll('.segment')].forEach((button, index) =>
-    button.classList.toggle('active', index === activeEvent));
+  syncEventList(time, activeEvent);
   const eventPlaying = master()?.paused === false && activeEvent >= 0;
   views.forEach(view => view.card.classList.toggle('detected-event-playing', eventPlaying));
   for (const view of views) {
@@ -1815,14 +1883,15 @@ $('importSignals').onchange = async event => {
 $('csv').onclick = () => {
   const {tier,stem} = exportNames();
   const cell = '"' + tier.replaceAll('"','""') + '"';
-  download(stem + '.csv', 'start_s,end_s,tier\n' +
-    intervals.map(({start,end}) => `${start.toFixed(3)},${end.toFixed(3)},${cell}\n`).join(''), 'text/csv');
+  const quote = text => '"' + String(text || '').replaceAll('"','""') + '"';
+  download(stem + '.csv', 'start_s,end_s,tier,label\n' +
+    intervals.map(({start,end,label}) => `${start.toFixed(3)},${end.toFixed(3)},${cell},${quote(label?.trim())}\n`).join(''), 'text/csv');
 };
 $('eaf').onclick = () => {
   const {tier,stem} = exportNames();
   download(stem + '.eaf', exportEaf(intervals, views, tier), 'application/xml');
 };
-$('phenomenon').oninput = saveRules;
+$('phenomenon').oninput = () => { saveRules(); schedule(); };
 for (const id of ['minimum','gap','labelFilter','referenceOffset','modelMode']) $(id).oninput = schedule;
 document.addEventListener('keydown', event => {
   if (event.isComposing) return;

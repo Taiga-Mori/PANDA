@@ -232,11 +232,12 @@ const topics = {
 <li><b>Formula</b>: drag pieces (signal numbers, AND, OR, parentheses) from the row above into the formula box, or click a piece to add it at the end. Pieces can be used any number of times. Drag a piece within the formula to move it, or out of the box to remove it (or focus it and press Delete). AND is applied before OR, as in arithmetic: <code>1 AND 2 OR 3</code> means <code>(1 AND 2) OR 3</code>. Only signals in the formula are used. A red mark shows where the formula is incomplete.</li>
 <li><b>Min. duration</b>: shorter intervals are dropped. <b>Join gaps up to</b>: intervals separated by a shorter gap are merged.</li></ul>
 <h3>Events</h3><ul>
-<li><b>◀ Previous event</b>, <b>Play event</b>, <b>Next event ▶</b>, or click an interval in the list to jump to it.</li>
+<li><b>◀ Previous event</b>, <b>Play event</b>, <b>Next event ▶</b>, or click an interval's time in the list to jump to it. The list follows playback: the event under the playhead is highlighted and kept in the middle, and between events a red line marks the current position.</li>
+<li>Type a <b>label</b> next to each event (for example the gesture type). Labels are saved with the project and stay with an event when thresholds change slightly.</li>
 <li>Stats are for the analyzed time visible in the plots: share of time detected, events per minute, number of events and detected time.</li></ul>
 <h3>Reference and export</h3><ul>
 <li><b>Open reference EAF</b>, choose a tier and label, and set the offset if the annotation is shifted. Precision and recall of time overlap are shown.</li>
-<li><b>Export CSV</b> / <b>Export EAF</b> save the detected intervals. The gesture name at the top is used as the tier and label.</li></ul>`,
+<li><b>Export CSV</b> / <b>Export EAF</b> save the detected intervals. The CSV has a <code>label</code> column; in the EAF each event's label is the annotation value (the gesture name at the top is used when the label is empty, and as the tier name).</li></ul>`,
       ja: `<h3>タイムライン</h3><ul>
 <li><b>検出</b>の行：指標から検出したジェスチャーの区間。<b>参照</b>の行：参照EAFの区間。</li>
 <li>信号のグラフと同じように、クリック・ドラッグ・ピンチで移動や拡大ができます。</li></ul>
@@ -244,11 +245,12 @@ const topics = {
 <li><b>式</b>：上の列のピース（指標の番号、AND、OR、括弧）を式の欄へドラッグするか、クリックして末尾に追加します。同じピースは何度でも使えます。式の中のピースはドラッグで並べ替え、欄の外へドラッグすると外せます（選んで Delete キーでも可）。数式と同じく AND が OR より先に結び付きます（<code>1 AND 2 OR 3</code> は <code>(1 AND 2) OR 3</code>）。式に入っている指標だけが検出に使われます。式が不完全な箇所は赤く表示されます。</li>
 <li><b>最小継続</b>：これより短い区間は除外します。<b>結合する間隔の上限</b>：これより短い隙間で分かれた区間を1つにまとめます。</li></ul>
 <h3>イベント</h3><ul>
-<li><b>◀ 前のイベント</b>、<b>イベントを再生</b>、<b>次のイベント ▶</b>、または一覧の区間をクリックして移動します。</li>
+<li><b>◀ 前のイベント</b>、<b>イベントを再生</b>、<b>次のイベント ▶</b>、または一覧の時刻をクリックして移動します。一覧は再生位置に合わせて動き、再生中のイベントが強調されて中央に表示されます。イベントの間にいるときは、現在位置を赤い線で示します。</li>
+<li>各イベントの横に<b>ラベル</b>（ジェスチャーの種類など）を入力できます。ラベルはプロジェクトに保存され、閾値を少し変えても同じイベントに残ります。</li>
 <li>統計は、グラフに表示中の解析済み時間についての値です（検出時間の割合、1分あたりの回数、回数、検出時間）。</li></ul>
 <h3>参照と書き出し</h3><ul>
 <li><b>参照 EAF を開く</b>でティアとラベルを選び、注釈がずれていればオフセットを設定します。時間の重なりによる適合率と再現率が表示されます。</li>
-<li><b>CSV を出力</b>／<b>EAF を出力</b>で検出区間を保存します。上部のジェスチャー名がティア名とラベルになります。</li></ul>`,
+<li><b>CSV を出力</b>／<b>EAF を出力</b>で検出区間を保存します。CSV には <code>label</code> 列が入り、EAF では各イベントのラベルが注釈の値になります（ラベルが空のときは上部のジェスチャー名。ティア名にもジェスチャー名を使います）。</li></ul>`,
       zh: `<h3>时间轴</h3><ul>
 <li><b>检测</b>行：根据指标检测到的手势区间。<b>参考</b>行：参考 EAF 中的区间。</li>
 <li>可以像信号图一样点击、拖动和捏合来跳转、平移和缩放。</li></ul>
@@ -256,11 +258,12 @@ const topics = {
 <li><b>公式</b>：把上方一行中的拼块（指标编号、AND、OR、括号）拖到公式框中，或点击拼块添加到末尾。同一拼块可重复使用。在公式内拖动可调整位置，拖出框外即可移除（或选中后按 Delete）。与算术相同，AND 优先于 OR：<code>1 AND 2 OR 3</code> 表示 <code>(1 AND 2) OR 3</code>。只有公式中的指标会用于检测。公式不完整的位置会以红色标出。</li>
 <li><b>最短时长</b>：更短的区间会被丢弃。<b>最大合并间隔</b>：间隔更短的区间会被合并。</li></ul>
 <h3>事件</h3><ul>
-<li><b>◀ 上一个事件</b>、<b>播放事件</b>、<b>下一个事件 ▶</b>，或点击列表中的区间跳转。</li>
+<li><b>◀ 上一个事件</b>、<b>播放事件</b>、<b>下一个事件 ▶</b>，或点击列表中的时间跳转。列表跟随播放：当前事件高亮并保持在中间，处于事件之间时用红线标出当前位置。</li>
+<li>可在每个事件旁输入<b>标签</b>（例如手势类型）。标签随项目保存，阈值略有变化时仍保留在同一事件上。</li>
 <li>统计针对图中可见的已分析时间：检测时间占比、每分钟事件数、事件数和检测时长。</li></ul>
 <h3>参考与导出</h3><ul>
 <li><b>打开参考 EAF</b>，选择层和标签；若标注有偏移可设置偏移量。会显示基于时间重叠的精确率和召回率。</li>
-<li><b>导出 CSV</b>／<b>导出 EAF</b> 保存检测区间。顶部的手势名称用作层名和标签。</li></ul>`,
+<li><b>导出 CSV</b>／<b>导出 EAF</b> 保存检测区间。CSV 含 <code>label</code> 列；EAF 中每个事件的标签作为注释值（标签为空时使用顶部的手势名称，层名也使用手势名称）。</li></ul>`,
       ko: `<h3>타임라인</h3><ul>
 <li><b>검출</b> 행: 신호로 검출한 제스처 구간. <b>참조</b> 행: 참조 EAF의 구간.</li>
 <li>신호 그래프처럼 클릭·드래그·핀치로 이동하고 확대할 수 있습니다.</li></ul>
@@ -268,11 +271,12 @@ const topics = {
 <li><b>수식</b>: 위 줄의 조각(신호 번호, AND, OR, 괄호)을 수식 칸으로 드래그하거나 클릭해 끝에 추가합니다. 같은 조각은 몇 번이든 쓸 수 있습니다. 수식 안에서 드래그하면 위치가 바뀌고, 칸 밖으로 끌어내면 빠집니다(선택 후 Delete 키도 가능). 산술과 같이 AND가 OR보다 먼저 적용됩니다(<code>1 AND 2 OR 3</code> = <code>(1 AND 2) OR 3</code>). 수식에 들어 있는 신호만 검출에 쓰입니다. 수식이 불완전한 곳은 빨갛게 표시됩니다.</li>
 <li><b>최소 지속 시간</b>: 더 짧은 구간은 버립니다. <b>합칠 최대 간격</b>: 더 짧은 틈으로 나뉜 구간을 합칩니다.</li></ul>
 <h3>이벤트</h3><ul>
-<li><b>◀ 이전 이벤트</b>, <b>이벤트 재생</b>, <b>다음 이벤트 ▶</b>, 또는 목록의 구간을 클릭해 이동합니다.</li>
+<li><b>◀ 이전 이벤트</b>, <b>이벤트 재생</b>, <b>다음 이벤트 ▶</b>, 또는 목록의 시각을 클릭해 이동합니다. 목록은 재생을 따라가며 재생 중인 이벤트를 강조해 가운데에 둡니다. 이벤트 사이에서는 현재 위치를 빨간 선으로 표시합니다.</li>
+<li>각 이벤트 옆에 <b>라벨</b>(제스처 종류 등)을 입력할 수 있습니다. 라벨은 프로젝트에 저장되며 임계값을 조금 바꿔도 같은 이벤트에 남습니다.</li>
 <li>통계는 그래프에 보이는 분석된 시간 기준입니다: 검출 시간 비율, 분당 이벤트 수, 이벤트 수, 검출 시간.</li></ul>
 <h3>참조와 내보내기</h3><ul>
 <li><b>참조 EAF 열기</b>로 티어와 라벨을 고르고, 주석이 어긋나 있으면 오프셋을 설정합니다. 시간 겹침 기준 정밀도와 재현율이 표시됩니다.</li>
-<li><b>CSV 내보내기</b>／<b>EAF 내보내기</b>로 검출 구간을 저장합니다. 위쪽 제스처 이름이 티어 이름과 라벨이 됩니다.</li></ul>`,
+<li><b>CSV 내보내기</b>／<b>EAF 내보내기</b>로 검출 구간을 저장합니다. CSV에는 <code>label</code> 열이 들어가고, EAF에서는 각 이벤트의 라벨이 주석 값이 됩니다(라벨이 비어 있으면 위쪽 제스처 이름. 티어 이름도 제스처 이름입니다).</li></ul>`,
       es: `<h3>Línea de tiempo</h3><ul>
 <li>Fila <b>Detec.</b>: intervalos del gesto detectados con las señales. Fila <b>Ref.</b>: intervalos de un EAF de referencia.</li>
 <li>Haz clic, arrastra o pellizca como en los gráficos de señales para saltar, desplazar y ampliar.</li></ul>
@@ -280,11 +284,12 @@ const topics = {
 <li><b>Fórmula</b>: arrastra piezas (números de señal, AND, OR, paréntesis) de la fila superior al cuadro de la fórmula, o haz clic en una pieza para añadirla al final. Cada pieza se puede usar tantas veces como quieras. Arrastra una pieza dentro de la fórmula para moverla o fuera del cuadro para quitarla (o selecciónala y pulsa Supr). AND se aplica antes que OR, como en aritmética: <code>1 AND 2 OR 3</code> significa <code>(1 AND 2) OR 3</code>. Solo se usan las señales de la fórmula. Una marca roja indica dónde la fórmula está incompleta.</li>
 <li><b>Duración mínima</b>: se descartan los intervalos más cortos. <b>Unir pausas de hasta</b>: se unen los intervalos separados por huecos más cortos.</li></ul>
 <h3>Eventos</h3><ul>
-<li><b>◀ Evento anterior</b>, <b>Reproducir evento</b>, <b>Evento siguiente ▶</b>, o haz clic en un intervalo de la lista.</li>
+<li><b>◀ Evento anterior</b>, <b>Reproducir evento</b>, <b>Evento siguiente ▶</b>, o haz clic en la hora de un intervalo de la lista. La lista sigue la reproducción: el evento actual se resalta y queda en el centro, y entre eventos una línea roja marca la posición actual.</li>
+<li>Escribe una <b>etiqueta</b> junto a cada evento (por ejemplo, el tipo de gesto). Las etiquetas se guardan con el proyecto y siguen al evento si los umbrales cambian un poco.</li>
 <li>Las estadísticas se refieren al tiempo analizado visible en los gráficos: proporción detectada, eventos por minuto, número de eventos y tiempo detectado.</li></ul>
 <h3>Referencia y exportación</h3><ul>
 <li><b>Abrir EAF de referencia</b>, elige capa y etiqueta y ajusta el desfase si la anotación está desplazada. Se muestran la precisión y la exhaustividad por solapamiento temporal.</li>
-<li><b>Exportar CSV</b> / <b>Exportar EAF</b> guardan los intervalos detectados. El nombre del gesto de arriba se usa como capa y etiqueta.</li></ul>`,
+<li><b>Exportar CSV</b> / <b>Exportar EAF</b> guardan los intervalos detectados. El CSV tiene una columna <code>label</code>; en el EAF la etiqueta de cada evento es el valor de la anotación (si está vacía se usa el nombre del gesto de arriba, que también es el nombre de la capa).</li></ul>`,
     },
   },
 };

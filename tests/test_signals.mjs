@@ -116,3 +116,15 @@ console.log('signal metrics and binary detection: ok');
   assert.deepEqual(round(signals.detect([missing], .6, S('m'), 0, .5)), [[0, .1], [.2, .3]]);
   console.log('signal formulas: ok');
 }
+
+{
+  const eaf = signals.exportEaf([{start: 0, end: 1, label: 'wave'}, {start: 2, end: 3, label: ''}],
+    [{uri: 'file:///v.mp4', offset: 0}], 'R_gesture');
+  assert(eaf.includes('<ANNOTATION_VALUE>wave</ANNOTATION_VALUE>'));
+  assert(eaf.includes('<ANNOTATION_VALUE>R_gesture</ANNOTATION_VALUE>'));
+  const saved = [{start: 1, end: 2, label: 'beat'}, {start: 5, end: 6, label: 'point'}, {start: 9, end: 9.1, label: 'gone'}];
+  const {labels, used} = signals.matchLabels([{start: 1.1, end: 2.2}, {start: 4.9, end: 5.8}, {start: 7, end: 8}], saved);
+  assert.deepEqual(labels, ['beat', 'point', '']);
+  assert.deepEqual([...used].sort(), [0, 1]);
+  console.log('event labels: ok');
+}

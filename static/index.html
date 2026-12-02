@@ -85,35 +85,17 @@
     <div class="section-head">
       <div class="panel-title"><button class="help" data-help="detections" aria-label="Help" title="Help">?</button><h2 id="results-title">Detections</h2></div>
       <div class="actions">
-        <button id="previousEvent" disabled>◀ Previous event</button>
-        <button id="playEvent" disabled>Play event</button>
-        <button id="nextEvent" disabled>Next event ▶</button>
         <button id="csv" disabled>Export CSV</button>
         <button id="eaf" disabled>Export EAF</button>
       </div>
     </div>
-    <div class="formula-box">
-      <div class="formula-head"><span class="formula-label">Formula</span><button id="clearFormula" type="button" disabled>Clear</button></div>
-      <div id="formulaPalette" class="pieces palette" aria-label="Formula pieces"></div>
-      <div id="formula" class="pieces formula" aria-label="Formula"></div>
-      <p id="formulaError" role="status"></p>
-    </div>
-    <div class="settings-grid">
-      <label>Min. duration (s)<input id="minimum" type="number" min="0" step=".05" value=".2"></label>
-      <label>Join gaps up to (s)<input id="gap" type="number" min="0" step=".05" value=".15"></label>
-    </div>
-    <div class="results">
-      <div>
-        <canvas id="combined" class="plot" aria-label="Gesture detections and reference timeline"></canvas>
-        <div class="legend"><span class="prediction">Gesture</span><span class="annotation">Reference</span><output id="score"></output></div>
-        <div class="reference">
-          <label class="button">Open reference EAF<input id="reference" type="file" accept=".eaf"></label>
-          <select id="tier" aria-label="Reference tier" disabled><option value="">Choose a tier</option></select>
-          <select id="labelFilter" aria-label="Reference label" disabled><option value="">All labels</option></select>
-          <label>Offset (s)<input id="referenceOffset" type="number" step=".001" value="0"></label>
+    <div class="detections-layout">
+      <div class="events-column">
+        <div class="event-nav">
+          <button id="previousEvent" disabled>◀ Previous event</button>
+          <button id="playEvent" disabled>Play event</button>
+          <button id="nextEvent" disabled>Next event ▶</button>
         </div>
-      </div>
-      <div class="summary">
         <dl class="stats">
           <div><dt>Time detected</dt><dd id="share">—</dd></div>
           <div><dt>Events/min</dt><dd id="frequency">—</dd></div>
@@ -122,6 +104,26 @@
         </dl>
         <p id="statsRange"></p>
         <div id="intervals" aria-label="Detected intervals"></div>
+      </div>
+      <div class="detect-column">
+        <div class="formula-box">
+          <div class="formula-head"><span class="formula-label">Formula</span><button id="clearFormula" type="button" disabled>Clear</button></div>
+          <div id="formulaPalette" class="pieces palette" aria-label="Formula pieces"></div>
+          <div id="formula" class="pieces formula" aria-label="Formula"></div>
+          <p id="formulaError" role="status"></p>
+        </div>
+        <div class="settings-grid">
+          <label>Min. duration (s)<input id="minimum" type="number" min="0" step=".05" value=".2"></label>
+          <label>Join gaps up to (s)<input id="gap" type="number" min="0" step=".05" value=".15"></label>
+        </div>
+        <canvas id="combined" class="plot" aria-label="Gesture detections and reference timeline"></canvas>
+        <div class="legend"><span class="prediction">Gesture</span><span class="annotation">Reference</span><output id="score"></output></div>
+        <div class="reference">
+          <label class="button">Open reference EAF<input id="reference" type="file" accept=".eaf"></label>
+          <select id="tier" aria-label="Reference tier" disabled><option value="">Choose a tier</option></select>
+          <select id="labelFilter" aria-label="Reference label" disabled><option value="">All labels</option></select>
+          <label>Offset (s)<input id="referenceOffset" type="number" step=".001" value="0"></label>
+        </div>
       </div>
     </div>
   </section>

@@ -17,6 +17,7 @@ Parent folder|親フォルダ|上级文件夹|상위 폴더|Carpeta superior
 Videos|動画|视频|동영상|Vídeos
 Detections|検出結果|检测结果|검출 결과|Detecciones
 Formula|式|公式|수식|Fórmula
+Gesture label|ジェスチャーのラベル|手势标签|제스처 라벨|Etiqueta del gesto
 Formula pieces|式のピース|公式拼块|수식 조각|Piezas de la fórmula
 Clear|クリア|清除|지우기|Borrar
 Drag pieces here|ここにピースをドラッグ|将拼块拖到这里|여기로 조각을 끌어 오세요|Arrastra piezas aquí

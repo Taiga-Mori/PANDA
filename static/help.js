@@ -77,7 +77,7 @@ const topics = {
     body: {
       en: `<h3>Open and sync</h3><ul>
 <li><b>Open videos</b> or pick one from the local library and press <b>Add</b>. Several camera angles can be used together.</li>
-<li>The first video is the time reference. Use <b>Sync offset</b> on the others to align them.</li></ul>
+<li>All videos are assumed to be synchronized; the first one provides the sound.</li></ul>
 <h3>Analyze</h3><ul>
 <li>Set <b>Start</b>, <b>End</b> (empty = video end), <b>Samples/s</b> and the <b>Model</b> (body, or body + fingers), then press <b>Analyze pose</b>. Results are cached in the project, so analyzing again is instant.</li>
 <li>Choose the person to follow from the list, or click a person box on the video.</li>
@@ -91,7 +91,7 @@ const topics = {
 <li>Drag on the strip under the seek bar to select a time range; <b>Clear range</b> removes it.</li></ul>`,
       ja: `<h3>開く・同期する</h3><ul>
 <li><b>動画を開く</b>か、ローカルライブラリから選んで<b>追加</b>します。複数のカメラアングルを一緒に使えます。</li>
-<li>最初の動画が時間の基準です。他の動画は<b>同期補正</b>で位置を合わせます。</li></ul>
+<li>すべての動画は同期済みとして扱います。音声は最初の動画のものを使います。</li></ul>
 <h3>解析</h3><ul>
 <li><b>開始</b>、<b>終了</b>（空欄＝動画の最後）、<b>サンプル／秒</b>、<b>モデル</b>（身体姿勢／身体と指）を決めて<b>姿勢を解析</b>を押します。結果はプロジェクトに保存されるので、2回目以降はすぐ読み込まれます。</li>
 <li>追跡する人物をリストから選ぶか、動画上の人物の枠をクリックします。</li>
@@ -105,7 +105,7 @@ const topics = {
 <li>シークバー下の帯をドラッグすると時間範囲を選択できます。<b>範囲を解除</b>で消せます。</li></ul>`,
       zh: `<h3>打开与同步</h3><ul>
 <li>点击<b>打开视频</b>，或从本地视频库选择后点击<b>添加</b>。可以同时使用多个机位。</li>
-<li>第一个视频是时间基准，其他视频用<b>同步偏移</b>对齐。</li></ul>
+<li>所有视频均视为已同步，声音使用第一个视频。</li></ul>
 <h3>分析</h3><ul>
 <li>设置<b>开始</b>、<b>结束</b>（留空＝视频结尾）、<b>采样点/秒</b>和<b>模型</b>（身体姿态／身体与手指），然后点击<b>分析姿态</b>。结果缓存在项目中，再次分析会立即加载。</li>
 <li>从列表中选择要跟踪的人物，或点击视频中的人物框。</li>
@@ -119,7 +119,7 @@ const topics = {
 <li>在进度条下方的条带上拖动可选择时间范围，<b>清除范围</b>可取消。</li></ul>`,
       ko: `<h3>열기·동기화</h3><ul>
 <li><b>동영상 열기</b>를 누르거나 로컬 라이브러리에서 골라 <b>추가</b>합니다. 여러 카메라 각도를 함께 쓸 수 있습니다.</li>
-<li>첫 번째 동영상이 시간 기준입니다. 나머지는 <b>동기화 오프셋</b>으로 맞춥니다.</li></ul>
+<li>모든 동영상은 동기화된 것으로 처리하며, 소리는 첫 번째 동영상을 사용합니다.</li></ul>
 <h3>분석</h3><ul>
 <li><b>시작</b>, <b>종료</b>(비우면 동영상 끝), <b>샘플/초</b>, <b>모델</b>(신체 자세／신체와 손가락)을 정하고 <b>자세 분석</b>을 누릅니다. 결과는 프로젝트에 저장되어 다시 분석하면 바로 불러옵니다.</li>
 <li>추적할 인물을 목록에서 고르거나 동영상의 인물 박스를 클릭합니다.</li>
@@ -133,7 +133,7 @@ const topics = {
 <li>탐색 막대 아래 띠를 드래그하면 시간 범위를 선택하고, <b>범위 지우기</b>로 지웁니다.</li></ul>`,
       es: `<h3>Abrir y sincronizar</h3><ul>
 <li>Pulsa <b>Abrir vídeos</b> o elige uno de la biblioteca local y pulsa <b>Añadir</b>. Puedes usar varios ángulos de cámara a la vez.</li>
-<li>El primer vídeo es la referencia de tiempo. Alinea los demás con <b>Desfase de sincronía</b>.</li></ul>
+<li>Todos los vídeos se consideran sincronizados; el sonido es el del primero.</li></ul>
 <h3>Analizar</h3><ul>
 <li>Fija <b>Inicio</b>, <b>Fin</b> (vacío = final del vídeo), <b>Muestras/s</b> y el <b>Modelo</b> (cuerpo, o cuerpo + dedos) y pulsa <b>Analizar postura</b>. Los resultados se guardan en el proyecto, así que repetir el análisis es instantáneo.</li>
 <li>Elige la persona a seguir en la lista o haz clic en su recuadro en el vídeo.</li>

@@ -114,8 +114,7 @@ function addView(file) {
   card.innerHTML = `
     <div class="view-head"><strong></strong><button type="button">Remove</button></div>
     <div class="picture"><video playsinline preload="metadata"></video><canvas aria-label="Select a person"></canvas></div>
-    <div class="view-controls"><label>Person<select><option value="">Choose a person</option></select></label>
-    <label>Sync offset (s)<input type="number" step=".001" value="0"></label></div>
+    <div class="view-controls"><label>Person<select><option value="">Choose a person</option></select></label></div>
     <div class="view-state"></div>
     <div class="track-check" hidden><span class="track-count"></span>
       <button type="button" class="prev-switch" title="Previous possible ID switch">◀</button>
@@ -123,7 +122,6 @@ function addView(file) {
   const video = card.querySelector('video');
   const canvas = card.querySelector('canvas');
   const select = card.querySelector('select');
-  const offset = card.querySelector('input');
   const view = {...file, card, video, canvas, select, offset: 0, track: '', data: null};
   card.querySelector('strong').textContent = file.name;
   canvas.title = 'Click a person box after analysis';
@@ -139,11 +137,6 @@ function addView(file) {
   select.onchange = () => { view.track = select.value; refresh(); };
   card.querySelector('.prev-switch').onclick = () => goToSwitch(view, -1);
   card.querySelector('.next-switch').onclick = () => goToSwitch(view, 1);
-  offset.oninput = () => {
-    view.offset = offset.valueAsNumber || 0;
-    sync(true);
-    refresh();
-  };
   card.querySelector('button').onclick = () => {
     if (busy) return;
     const previousMaster = views[0];
@@ -190,11 +183,7 @@ function refreshVideos() {
   $('files').disabled = $('addCatalog').disabled = $('project').disabled = $('modelMode').disabled = busy;
   views.forEach((view, i) => {
     view.video.muted = i !== 0;
-    const input = view.card.querySelector('input');
-    input.disabled = i === 0 || busy;
-    // The first video is the time reference, so only the others show a sync offset.
-    input.closest('label').hidden = i === 0;
-    if (i === 0) view.offset = input.value = 0;
+    view.offset = 0; // all videos are assumed to be recorded in sync
     view.card.querySelector('button').disabled = busy;
   });
   paint();

@@ -52,7 +52,7 @@ Full view|全体表示|完整视图|전체 보기|Vista completa
 Add signal|指標を追加|添加指标|신호 추가|Añadir señal
 Load settings|設定を読み込む|加载设置|설정 불러오기|Cargar ajustes
 Export settings|設定を書き出す|导出设置|설정 내보내기|Exportar ajustes
-Click to seek. Drag an amber line to set its threshold.|クリックで再生位置を移動。黄色の線をドラッグして閾値を設定。|点击跳转播放位置。拖动琥珀色线设定阈值。|클릭하여 재생 위치를 이동하고 황색 선을 드래그하여 임계값을 설정하세요.|Haz clic para saltar a un instante. Arrastra una línea ámbar para ajustar su umbral.
+Click to seek. Drag an amber line to set its threshold. Pinch horizontally to zoom time, vertically to zoom values, diagonally for both (trackpad: Shift = time only, Option = values only).|クリックで再生位置を移動。黄色の線をドラッグして閾値を設定。横方向のピンチで時間軸、縦方向で値の軸、斜めで両軸を拡大・縮小（トラックパッド: Shiftで時間軸のみ、Optionで値の軸のみ）。|点击跳转播放位置。拖动琥珀色线设定阈值。横向捏合缩放时间轴，纵向缩放数值轴，斜向同时缩放两轴（触控板：Shift 仅时间轴，Option 仅数值轴）。|클릭하여 재생 위치를 이동하고 황색 선을 드래그하여 임계값을 설정하세요. 가로로 핀치하면 시간축, 세로로 핀치하면 값 축, 대각선이면 두 축을 확대·축소합니다(트랙패드: Shift는 시간축만, Option은 값 축만).|Haz clic para saltar. Arrastra la línea ámbar para ajustar el umbral. Pellizca en horizontal para el tiempo, en vertical para los valores y en diagonal para ambos (trackpad: Mayús = solo tiempo, Opción = solo valores).
 Drop a signal settings JSON anywhere to reuse metrics and thresholds.|指標設定JSONを画面にドロップすると、指標と閾値を再利用できます。|将信号设置 JSON 拖到页面任意位置即可复用指标和阈值。|신호 설정 JSON을 화면에 놓으면 지표와 임계값을 재사용할 수 있습니다.|Suelta un JSON de ajustes de señales para reutilizar métricas y umbrales.
 Drop signal settings JSON to load|指標設定JSONをドロップして読み込む|拖放信号设置 JSON 以加载|신호 설정 JSON을 놓아 불러오기|Suelta el JSON de ajustes para cargarlo
 Target gesture detections|対象ジェスチャーの検出|目标手势检测|대상 제스처 검출|Detecciones del gesto objetivo

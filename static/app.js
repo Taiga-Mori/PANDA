@@ -1,4 +1,4 @@
-import {joints, measures, metricOptions, series, indexAt, detect, validThreshold, parseEaf, exportEaf, overlap} from './signals.js';
+import {joints, measures, metricOptions, series, indexAt, detect, validThreshold, parseEaf, exportEaf, overlap, invertDisplay} from './signals.js';
 import {tr, jointLabel, localize, getLanguage, setLanguage} from './i18n.js';
 
 import {openPointPicker, suggestSignals} from './point-picker.js';
@@ -396,6 +396,7 @@ function refresh() {
     const metric = rule.metric.value;
     const key = [view?.data, view?.track, view?.offset, joint, metric, rule.other];
     if (!rule.seriesKey || key.some((value, i) => value !== rule.seriesKey[i])) {
+      rule.yWindow = null;
       rule.samples = view?.data && view.track ? series(view, joint, metric, rule.other) : null;
       rule.seriesKey = key;
     }
@@ -573,7 +574,35 @@ function range() {
   return windowRange || [0, duration || 1];
 }
 
+function zoomPlot(rule, canvas, clientX, clientY, horizontalFactor, verticalFactor) {
+  if (!duration) return;
+  const rect = canvas.getBoundingClientRect();
+  clientX = Number.isFinite(clientX) ? clientX : rect.left + canvas.clientWidth / 2;
+  clientY = Number.isFinite(clientY) ? clientY : rect.top + canvas.clientHeight / 2;
+  const left = 52, right = canvas.clientWidth - 12;
+  const horizontalPosition = Math.max(0, Math.min(1, (clientX - rect.left - left) / (right - left)));
+  const [start, end] = range();
+  const oldSpan = end - start;
+  const span = Math.min(duration, Math.max(1 / 60, oldSpan * Math.max(.2, Math.min(5, horizontalFactor))));
+  const pivot = start + horizontalPosition * oldSpan;
+  const nextStart = Math.max(0, Math.min(duration - span, pivot - horizontalPosition * span));
+  windowRange = span >= duration - 1e-6 ? null : [nextStart, nextStart + span];
+
+  const axis = rule?.axis;
+  if (axis && Number.isFinite(axis.lo) && Number.isFinite(axis.hi)) {
+    const verticalPosition = Math.max(0, Math.min(1, (clientY - rect.top - axis.top) / (axis.bottom - axis.top)));
+    const fractionFromLow = axis.inverted ? verticalPosition : 1 - verticalPosition;
+    const oldHeight = axis.hi - axis.lo;
+    const height = Math.max(1e-9, Math.min(1e12, oldHeight * Math.max(.2, Math.min(5, verticalFactor))));
+    const value = axis.lo + fractionFromLow * oldHeight;
+    const lo = value - fractionFromLow * height;
+    rule.yWindow = {lo, hi:lo + height};
+  }
+  schedule();
+}
+
 function attachPlot(canvas, rule) {
+  let suppressSeek = false;
   const point = event => {
     const rect = canvas.getBoundingClientRect();
     return [event.clientX - rect.left - canvas.clientLeft, event.clientY - rect.top - canvas.clientTop];
@@ -595,7 +624,50 @@ function attachPlot(canvas, rule) {
     const fraction = Math.max(0, Math.min(1, (x - 52) / (canvas.clientWidth - 64)));
     seek(start + fraction * (end - start));
   };
+  // Two-finger touch pinch: the finger direction picks the axis.
+  // Mostly horizontal fingers zoom time, mostly vertical fingers zoom values, diagonal zooms both.
+  const touches = new Map();
+  let pinch = null, gestureActive = false;
+  const pinchState = () => {
+    const [a, b] = [...touches.values()];
+    const dx = Math.abs(a.x - b.x), dy = Math.abs(a.y - b.y);
+    return {dx, dy, distance: Math.hypot(dx, dy), x: (a.x + b.x) / 2, y: (a.y + b.y) / 2};
+  };
+  const pinchAxes = ({dx, dy}) => {
+    const angle = Math.atan2(dy, dx) * 180 / Math.PI;
+    return angle < 30 ? 'x' : angle > 60 ? 'y' : 'xy';
+  };
+  const releaseTouch = event => {
+    if (!touches.delete(event.pointerId)) return false;
+    if (touches.size < 2) pinch = null;
+    if (!touches.size && suppressSeek) setTimeout(() => { if (!touches.size && !gestureActive) suppressSeek = false; }, 100);
+    return true;
+  };
+  // Trackpads and mouse wheels report only a zoom amount, never a direction.
+  // Plain pinch zooms both axes, Shift zooms time only, Option/Alt zooms values only.
+  const modifierZoom = (event, factor) => {
+    const [horizontal, vertical] = event.shiftKey ? [factor, 1] : event.altKey ? [1, factor] : [factor, factor];
+    zoomPlot(rule, canvas, event.clientX, event.clientY, horizontal, vertical);
+  };
   canvas.onpointerdown = event => {
+    if (event.pointerType === 'touch') {
+      touches.set(event.pointerId, {x: event.clientX, y: event.clientY});
+      if (touches.size === 2) {
+        if (rule?.drag) {
+          rule.drag = null;
+          schedule();
+        }
+        suppressSeek = true;
+        const state = pinchState();
+        pinch = {...state, axes: pinchAxes(state)};
+        for (const id of touches.keys()) {
+          try { canvas.setPointerCapture(id); } catch {}
+        }
+        event.preventDefault();
+        return;
+      }
+      if (touches.size > 2) return;
+    }
     if (event.button !== 0) return;
     const field = nearLine(point(event));
     if (field) {
@@ -606,10 +678,25 @@ function attachPlot(canvas, rule) {
     }
   };
   canvas.onpointermove = event => {
+    if (touches.has(event.pointerId)) {
+      touches.set(event.pointerId, {x: event.clientX, y: event.clientY});
+      if (pinch && touches.size >= 2) {
+        const state = pinchState();
+        if (state.distance > 4 && pinch.distance > 4) {
+          const factor = pinch.distance / state.distance;
+          zoomPlot(rule, canvas, state.x, state.y,
+            pinch.axes.includes('x') ? factor : 1, pinch.axes.includes('y') ? factor : 1);
+        }
+        Object.assign(pinch, state);
+        event.preventDefault();
+        return;
+      }
+    }
     const [x, y] = point(event);
     if (rule?.drag?.pointer === event.pointerId) {
-      const {lo, hi, top, bottom, field} = rule.drag;
-      const position = Math.max(0, Math.min(1, (bottom - y) / (bottom - top)));
+      const {lo, hi, top, bottom, field, inverted} = rule.drag;
+      const position = Math.max(0, Math.min(1, inverted
+        ? (y - top) / (bottom - top) : (bottom - y) / (bottom - top)));
       let value = Number((lo + (hi - lo) * position).toPrecision(5));
       if (rule.operator.value === 'between') {
         const other = (field === 'upper' ? rule.threshold : rule.upper).valueAsNumber;
@@ -622,19 +709,50 @@ function attachPlot(canvas, rule) {
     }
   };
   canvas.onpointerup = event => {
+    const wasPinching = suppressSeek;
+    releaseTouch(event);
     if (event.button !== 0) return;
     if (rule?.drag?.pointer === event.pointerId) {
       rule.drag = null;
       canvas.releasePointerCapture(event.pointerId);
       schedule();
-    } else seekAt(point(event)[0]);
+    } else if (!wasPinching) seekAt(point(event)[0]);
   };
-  canvas.onlostpointercapture = () => {
-    if (rule?.drag) {
+  canvas.onpointercancel = releaseTouch;
+  canvas.onlostpointercapture = event => {
+    if (rule?.drag?.pointer === event.pointerId) {
       rule.drag = null;
       schedule();
     }
   };
+  canvas.addEventListener('wheel', event => {
+    if (!event.ctrlKey) return;
+    event.preventDefault();
+    if (gestureActive || touches.size >= 2) return;
+    const delta = event.deltaY || event.deltaX;
+    modifierZoom(event, Math.exp(Math.max(-1.25, Math.min(1.25, delta * .012))));
+  }, {passive:false});
+  // Safari reports trackpad pinches as gesture events instead of ctrl+wheel.
+  let gestureScale = 1;
+  canvas.addEventListener('gesturestart', event => {
+    event.preventDefault();
+    gestureActive = true;
+    gestureScale = event.scale || 1;
+    suppressSeek = true;
+  }, {passive:false});
+  canvas.addEventListener('gesturechange', event => {
+    event.preventDefault();
+    const scale = event.scale || 1;
+    const factor = gestureScale / scale;
+    gestureScale = scale;
+    if (touches.size >= 2) return; // a touch-screen pinch is already handled with direction
+    modifierZoom(event, factor);
+  }, {passive:false});
+  canvas.addEventListener('gestureend', event => {
+    event.preventDefault();
+    gestureActive = false;
+    setTimeout(() => { if (!touches.size && !gestureActive) suppressSeek = false; }, 100);
+  }, {passive:false});
 }
 
 function chart(canvas, rule) {
@@ -677,16 +795,25 @@ function chart(canvas, rule) {
     }
     if (!Number.isFinite(lo)) { lo = 0; hi = 1; }
     const padding = (hi - lo || Math.max(.1, Math.abs(hi) / 2)) * .10;
-    lo = rule.drag?.lo ?? lo - padding;
-    hi = rule.drag?.hi ?? hi + padding;
-    const y = value => bottom - (value - lo) / (hi - lo) * (bottom - top);
+    lo -= padding;
+    hi += padding;
+    if (rule.yWindow && Number.isFinite(rule.yWindow.lo) && Number.isFinite(rule.yWindow.hi)) {
+      ({lo, hi} = rule.yWindow);
+    } else if (rule.drag) {
+      ({lo, hi} = rule.drag);
+    }
+    const inverted = invertDisplay(rule.metric.value);
+    const y = value => inverted
+      ? top + (value - lo) / (hi - lo) * (bottom - top)
+      : bottom - (value - lo) / (hi - lo) * (bottom - top);
     const lines = {threshold: y(threshold), upper: y(upper)};
-    rule.axis = {left, right, top, bottom, lo, hi, lines};
+    rule.axis = {left, right, top, bottom, lo, hi, lines, inverted};
     if (validThreshold({threshold, upper, op: rule.operator.value})) {
       ctx.fillStyle = '#55e9bc1c';
       const above = rule.operator.value === '>=';
-      const shadeTop = between ? lines.upper : (above ? top : lines.threshold);
-      const shadeBottom = between || above ? lines.threshold : bottom;
+      const [shadeTop, shadeBottom] = between
+        ? [Math.min(lines.threshold, lines.upper), Math.max(lines.threshold, lines.upper)]
+        : above !== inverted ? [top, lines.threshold] : [lines.threshold, bottom];
       ctx.fillRect(left, shadeTop, right - left, shadeBottom - shadeTop);
     }
     ctx.fillStyle = '#29394e';
@@ -856,19 +983,27 @@ function goToEvent(index) {
   seek(intervals[index].start);
 }
 
+function setButtonText(id, label) {
+  const button = $(id);
+  const text = tr(label);
+  if (button.textContent !== text) button.textContent = text;
+}
+
 function paint() {
   const time = now();
   $('seek').value = time;
   $('clock').value = `${timeLabel(time)} / ${timeLabel(duration)}`;
-  $('play').textContent = tr(master()?.paused === false ? 'Pause' : 'Play');
-  $('playSelection').textContent = tr(master()?.paused === false && playbackKind === 'selection' ? 'Pause range' : 'Play range');
-  $('playEvent').textContent = tr(master()?.paused === false && playbackKind === 'event' ? 'Pause event' : 'Play event');
+  setButtonText('play', master()?.paused === false ? 'Pause' : 'Play');
+  setButtonText('playSelection', master()?.paused === false && playbackKind === 'selection' ? 'Pause range' : 'Play range');
+  setButtonText('playEvent', master()?.paused === false && playbackKind === 'event' ? 'Pause event' : 'Play event');
   $('playEvent').disabled = !intervals.length;
   $('previousEvent').disabled = previousEventIndex(time) < 0;
   $('nextEvent').disabled = nextEventIndex(time) < 0;
   const activeEvent = eventIndexAt(time);
   [...$('intervals').querySelectorAll('.segment')].forEach((button, index) =>
     button.classList.toggle('active', index === activeEvent));
+  const eventPlaying = master()?.paused === false && activeEvent >= 0;
+  views.forEach(view => view.card.classList.toggle('detected-event-playing', eventPlaying));
   views.forEach(paintVideo);
   rules.forEach(rule => chart(rule.canvas, rule));
   chart($('combined'));
@@ -1044,7 +1179,11 @@ $('nextFrame').onclick = () => stepFrame(1);
 $('seek').oninput = () => seek(number('seek'));
 $('zoomIn').onclick = () => zoom(.5);
 $('zoomOut').onclick = () => zoom(2);
-$('fit').onclick = () => { windowRange = null; refresh(); };
+$('fit').onclick = () => {
+  windowRange = null;
+  rules.forEach(rule => { rule.yWindow = null; });
+  refresh();
+};
 $('analyze').onclick = analyze;
 $('addRule').onclick = () => openPointPicker(
   $('pointDialog'), $('modelMode').value === 'hands' || views.some(view => view.data?.hand_device), addRule);
@@ -1071,6 +1210,7 @@ $('exportSignals').onclick = () => {
   data.updatedAt = Date.now();
   download(stem + '-signal-settings.json', JSON.stringify(data, null, 2) + '\n', 'application/json');
 };
+$('loadSignals').onclick = () => $('importSignals').click();
 $('importSignals').onchange = async event => {
   const file = event.target.files[0];
   event.target.value = '';

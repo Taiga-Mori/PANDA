@@ -19,6 +19,9 @@ export const measures = {
   pairY: 'Vertical separation (px)',
 };
 
+const invertedDisplayMeasures = new Set(['y', 'ny', 'dy', 'vy', 'pairY']);
+export const invertDisplay = measure => invertedDisplayMeasures.has(measure);
+
 export function metricOptions(joint, handMode, other = null) {
   return Object.entries(measures).filter(([metric]) => {
     if (metric.startsWith('pair')) return other !== null;

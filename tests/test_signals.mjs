@@ -18,6 +18,12 @@ const view = {offset: 0, track: '1', data: {width: 100, height: 100, step: .1,
 assert(signals.metricOptions(7, true).some(([metric]) => metric === 'openness'));
 assert.equal(signals.metricOptions(8, true).some(([metric]) => metric === 'openness'), false);
 assert(Number.isFinite(signals.series(view, 7, 'openness')[0][1]));
+assert.equal(signals.invertDisplay('y'), true);
+assert.equal(signals.invertDisplay('ny'), true);
+assert.equal(signals.invertDisplay('dy'), true);
+assert.equal(signals.invertDisplay('vy'), true);
+assert.equal(signals.invertDisplay('pairY'), true);
+assert.equal(signals.invertDisplay('by'), false);
 
 points[4] = [23, 34, .01];
 assert.equal(signals.series(view, 4, 'x')[0][1], 23);

@@ -36,7 +36,7 @@ Abre [http://127.0.0.1:8765](http://127.0.0.1:8765). Usa `--videos /ruta/a/video
 
 ## Uso
 
-1. Elige una carpeta de proyecto del servidor. PANDA guarda los resultados en `.gesture-cache/`. Puedes reutilizarlos después de reiniciar si coinciden el contenido del vídeo, el modelo, el intervalo y la frecuencia de muestreo.
+1. Elige una carpeta de proyecto del servidor. PANDA guarda los resultados en `<carpeta>.panda/`. Puedes reutilizarlos después de reiniciar si coinciden el contenido del vídeo, el modelo, el intervalo y la frecuencia de muestreo.
 2. Abre uno o más vídeos. El primero fija el reloj y el audio. Configura el desfase de los vídeos secundarios. Elige un modo de análisis y selecciona una persona en cada vista.
 3. Arrastra en la barra bajo los vídeos para resaltar el mismo intervalo en todas las gráficas. Haz clic en una gráfica para saltar a ese instante. Introduce un umbral o arrastra la línea ámbar. El modo de dos límites incluye ambos extremos.
 4. Activa las señales que definen el gesto objetivo y combínalas con AND u OR. Puedes unir pausas breves antes y después de combinar las señales.
@@ -46,6 +46,6 @@ Abre [http://127.0.0.1:8765](http://127.0.0.1:8765). Usa `--videos /ruta/a/video
 
 Un proyecto nuevo comienza sin señales. Abre el diagrama y haz clic en un punto para añadir coordenadas, desplazamiento o velocidad. Arrastra entre dos puntos para añadir distancia o separación horizontal o vertical. También puedes elegir los puntos con menús. El modo con dedos muestra los puntos de las manos.
 
-Selecciona un intervalo de ejemplo y pulsa **Auto**. PANDA compara el intervalo con los momentos adyacentes y añade hasta cuatro candidatos con umbrales iniciales. Marca **Usar para detectar** para activarlos. **Gesto objetivo** define la columna `tier` del CSV, el nivel del EAF y el nombre del archivo. Los ajustes se guardan en `.gesture-cache/signal-settings.json` dentro del proyecto.
+Selecciona un intervalo de ejemplo y pulsa **Auto**. PANDA compara el intervalo con los momentos adyacentes y añade hasta cuatro candidatos con umbrales iniciales. Marca **Usar para detectar** para activarlos. **Gesto objetivo** define la columna `tier` del CSV, el nivel del EAF y el nombre del archivo. Los ajustes se guardan en `.panda/signal-settings.json` dentro del proyecto.
 
 El análisis corporal usa YOLO26n Pose y ByteTrack y corrige después fragmentaciones e intercambios de ID mediante posición, tamaño, movimiento y postura. El modo con dedos calcula apertura de la mano, extensión y flexión de cada dedo y distancia entre el pulgar y el índice.

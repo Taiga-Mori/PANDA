@@ -18,6 +18,7 @@ from urllib.request import urlretrieve
 from uuid import uuid4
 
 from hands import enrich, ensure_hand_weights
+from project_store import open_store
 from pose import (default_max_gap, extract, resolve_device, stabilize_tracks, tracking_params,
                   video_info)
 
@@ -95,10 +96,7 @@ def run(args):
     cache_lock = Lock()
 
     def settings_file(project):
-        workspace = Path(project).expanduser().resolve()
-        if not workspace.is_dir():
-            raise ValueError("Choose an existing project folder.")
-        return workspace / ".gesture-cache" / "signal-settings.json"
+        return open_store(project) / "signal-settings.json"
     worker = ThreadPoolExecutor(max_workers=1)
 
     def register(path):
@@ -305,7 +303,9 @@ def run(args):
                         if not start.is_dir():
                             start = Path.home()
                         prompt = str(options.get("prompt") or "Choose a project folder")[:200]
-                        self.json_response({"path": choose_folder(str(start), prompt)})
+                        chosen = choose_folder(str(start), prompt)
+                        # The project is its .panda folder (created with the panda icon if needed).
+                        self.json_response({"path": str(open_store(chosen)) if chosen else None})
                 elif self.path == "/api/signals":
                     if not 0 < size <= 256 * 1024:
                         raise ValueError("Invalid signal settings.")
@@ -355,11 +355,11 @@ def run(args):
                     defaults = tracking_params(None, rate)
                     custom = any(abs(tracking[name] - defaults[name]) > 1e-9 for name in tracking)
                     project = options.get("project")
-                    workspace = Path(project).expanduser().resolve() if project else ROOT
-                    if not workspace.is_dir():
-                        raise ValueError("Choose an existing project folder.")
-                    folder = workspace / ".gesture-cache" if project else WORK / "cache"
-                    folder.mkdir(exist_ok=True)
+                    if project:
+                        folder = open_store(project)
+                    else:
+                        folder = WORK / "cache"
+                        folder.mkdir(parents=True, exist_ok=True)
                     model = Path(args.model).resolve()
                     with cache_lock:
                         if model == DEFAULT_MODEL and not model.is_file():

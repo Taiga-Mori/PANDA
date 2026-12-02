@@ -84,19 +84,35 @@ console.log('signal metrics and binary detection: ok');
 }
 
 {
-  // Groups: (a AND b) OR c
+  // Formula: (a AND b) OR c
   const make = values => values.map((value, i) => [i / 10, value]);
   const base = {start: 0, end: .6, step: .1, threshold: .5, upper: NaN, op: '>='};
-  const a = {...base, group: 'A', samples: make([1, 1, 0, 0, 0, 0])};
-  const b = {...base, group: 'A', samples: make([1, 0, 0, 1, 0, 0])};
-  const c = {...base, group: 'B', samples: make([0, 0, 0, 1, 1, 0])};
+  const a = {...base, id: 'a', samples: make([1, 1, 0, 0, 0, 0])};
+  const b = {...base, id: 'b', samples: make([1, 0, 0, 1, 0, 0])};
+  const c = {...base, id: 'c', samples: make([0, 0, 0, 1, 1, 0])};
   const round = list => list.map(({start, end}) => [Math.round(start * 10) / 10, Math.round(end * 10) / 10]);
-  assert.deepEqual(round(signals.detect([a, b, c], .6, 'groups', 0, 0)), [[0, .1], [.3, .5]]);
+  const S = id => ({signal: id});
+  const parse = pieces => signals.parseFormula(pieces, new Set(['a', 'b', 'c']));
+  const {tree} = parse([S('a'), 'AND', S('b'), 'OR', S('c')]);
+  assert.deepEqual(tree, {op: 'OR', items: [{op: 'AND', items: [S('a'), S('b')]}, S('c')]});
+  assert.deepEqual(round(signals.detect([a, b, c], .6, tree, 0, 0)), [[0, .1], [.3, .5]]);
+  // Parentheses change the grouping: a AND (b OR c)
+  const grouped = parse([S('a'), 'AND', '(', S('b'), 'OR', S('c'), ')']).tree;
+  assert.deepEqual(round(signals.detect([a, b, c], .6, grouped, 0, 0)), [[0, .1]]);
+  assert.deepEqual([...signals.formulaSignals(grouped)].sort(), ['a', 'b', 'c']);
+  // Errors point at the piece that is wrong.
+  assert.deepEqual(parse([]).error, {index: 0, code: 'empty'});
+  assert.deepEqual(parse([S('a'), 'AND']).error, {index: 2, code: 'operand'});
+  assert.deepEqual(parse([S('a'), S('b')]).error, {index: 1, code: 'operator'});
+  assert.deepEqual(parse(['(', S('a')]).error, {index: 0, code: 'unclosed'});
+  assert.deepEqual(parse([S('a'), ')']).error, {index: 1, code: 'unopened'});
+  assert.deepEqual(parse(['AND', S('a')]).error, {index: 0, code: 'operand'});
+  assert.deepEqual(parse([S('z')]).error, {index: 0, code: 'unknown'});
   // Legacy booleans still mean AND / OR over all rules.
   assert.deepEqual(round(signals.detect([a, b], .6, true, 0, 0)), [[0, .1]]);
   assert.deepEqual(round(signals.detect([a, b], .6, false, 0, 0)), [[0, .2], [.3, .4]]);
-  // A group with a missing value is unknown, not failed, so gaps around it are not joined.
-  const missing = {...base, group: 'A', samples: make([1, NaN, 1, 0, 0, 0])};
-  assert.deepEqual(round(signals.detect([missing], .6, 'groups', 0, .5)), [[0, .1], [.2, .3]]);
-  console.log('signal groups: ok');
+  // A missing value makes the formula unknown, not false, so gaps around it are not joined.
+  const missing = {...base, id: 'm', samples: make([1, NaN, 1, 0, 0, 0])};
+  assert.deepEqual(round(signals.detect([missing], .6, S('m'), 0, .5)), [[0, .1], [.2, .3]]);
+  console.log('signal formulas: ok');
 }

@@ -1,4 +1,4 @@
-import {joints, measures, metricOptions, series, indexAt, detect, validThreshold, parseEaf, exportEaf, overlap, invertDisplay, trackJumps,
+import {joints, measures, metricOptions, series, indexAt, detect, validThreshold, parseEaf, exportEaf, overlap, invertDisplay, trackJumps, parseFormula, formulaSignals,
   trackJumpLimits, preprocessView, preprocessDefaults} from './signals.js';
 import {tr, jointLabel, localize, getLanguage, setLanguage} from './i18n.js';
 
@@ -507,17 +507,193 @@ function activeSwitch(view, time) {
   return (view.switches || []).find(event => time >= event.time - margin && time <= event.end + margin);
 }
 
-// Signals in the same group must all pass (AND); any passing group detects the gesture (OR).
-const signalGroups = 'ABCDEFGHIJKL'.split('');
-const groupColors = ['#55e9bc', '#9f9cfb', '#ffc375', '#70d8fe', '#ff8fb1', '#c6e36b',
-  '#f6a6ff', '#7fe3d0', '#ffb38a', '#a7c4ff', '#e6d36b', '#ff9a9a'];
-function nextGroup() {
-  const used = new Set(rules.map(rule => rule.group.value));
-  return signalGroups.find(letter => !used.has(letter)) || signalGroups.at(-1);
+// Detection formula built from pieces: {signal: rule id}, 'AND', 'OR', '(' and ')'.
+// Signals are shown by their card number (position in the list), stored by a stable id.
+let formula = [];
+let ruleCounter = 0;
+const newRuleId = () => 's' + Date.now().toString(36) + (ruleCounter++).toString(36);
+const isSignalPiece = piece => piece && typeof piece === 'object' && typeof piece.signal === 'string';
+function cleanFormula(pieces) {
+  return Array.isArray(pieces) ? pieces.filter(piece => ['AND', 'OR', '(', ')'].includes(piece) || isSignalPiece(piece))
+    .map(piece => typeof piece === 'object' ? {signal: piece.signal} : piece) : [];
 }
-function paintGroup(rule) {
-  rule.card.style.setProperty('--group-color', groupColors[signalGroups.indexOf(rule.group.value)] || groupColors[0]);
+// Settings saved before formulas: groups (AND inside, OR between), or the old
+// "All signals (AND)" / "Any signal (OR)" choice. Disabled signals are left out.
+function legacyFormula(saved, added) {
+  const used = added.filter(({source}) => source.enabled !== false);
+  let groups;
+  if (used.some(({source}) => typeof source.group === 'string')) {
+    const byGroup = new Map();
+    for (const item of used) byGroup.set(item.source.group || 'A', [...(byGroup.get(item.source.group || 'A') || []), item]);
+    groups = [...byGroup.keys()].sort().map(key => byGroup.get(key));
+  } else {
+    groups = saved?.controls?.logic === 'all' ? [used] : used.map(item => [item]);
+  }
+  const pieces = [];
+  groups.filter(group => group.length).forEach((group, index) => {
+    if (index) pieces.push('OR');
+    const wrap = group.length > 1 && groups.length > 1;
+    if (wrap) pieces.push('(');
+    group.forEach((item, position) => {
+      if (position) pieces.push('AND');
+      pieces.push({signal: item.rule.id});
+    });
+    if (wrap) pieces.push(')');
+  });
+  return pieces;
 }
+
+// ---- Formula editor: drag pieces from the palette into the formula (or click to append). ----
+const operatorPieces = ['AND', 'OR', '(', ')'];
+const formulaErrors = {
+  empty: 'Drag pieces here',
+  operand: 'A signal or ( is needed here',
+  operator: 'AND or OR is needed here',
+  unclosed: 'This ( is not closed',
+  unopened: 'This ) has no matching (',
+  unknown: 'This signal was removed',
+};
+let pieceDrag = null;
+
+function pieceLabel(piece) {
+  if (!isSignalPiece(piece)) return piece;
+  const index = rules.findIndex(rule => rule.id === piece.signal);
+  return index >= 0 ? String(index + 1) : '?';
+}
+
+function pieceTitle(piece) {
+  const rule = isSignalPiece(piece) && rules.find(item => item.id === piece.signal);
+  if (!rule) return '';
+  const name = jointLabel(joints[rule.joint.value]) + (rule.other === null ? '' : ' ↔ ' + jointLabel(joints[rule.other]));
+  return `${rules.indexOf(rule) + 1}: ${name} — ${tr(measures[rule.metric.value])}`;
+}
+
+function makePiece(piece, from, index) {
+  const element = document.createElement('button');
+  element.type = 'button';
+  element.className = 'piece ' + (isSignalPiece(piece) ? 'signal-piece' : piece === 'AND' || piece === 'OR' ? 'operator-piece' : 'paren-piece');
+  element.textContent = pieceLabel(piece);
+  element.title = pieceTitle(piece);
+  element.dataset.from = from;
+  element.addEventListener('pointerdown', event => startPieceDrag(event, piece, from, index, element));
+  element.addEventListener('click', event => {
+    // Pointer clicks are handled on pointerup; this handles keyboard activation.
+    if (event.detail !== 0) return;
+    if (from === 'palette') { formula.push(piece); refresh(); }
+  });
+  if (from === 'formula') {
+    element.addEventListener('keydown', event => {
+      if (event.key !== 'Delete' && event.key !== 'Backspace') return;
+      event.preventDefault();
+      event.stopPropagation();
+      formula.splice(index, 1);
+      refresh();
+    });
+  }
+  return element;
+}
+
+function renderFormula(error) {
+  if (pieceDrag?.moved) return; // never rebuild the pieces under an active drag
+  const palette = $('formulaPalette'), box = $('formula');
+  palette.replaceChildren(...rules.map(rule => makePiece({signal: rule.id}, 'palette')),
+    ...operatorPieces.map(piece => makePiece(piece, 'palette')));
+  const pieces = formula.map((piece, index) => {
+    const element = makePiece(piece, 'formula', index);
+    element.classList.toggle('invalid', Boolean(error) && error.code !== 'empty' && error.index === index);
+    return element;
+  });
+  box.replaceChildren(...pieces, Object.assign(document.createElement('span'), {className: 'drop-marker', hidden: true}));
+  box.dataset.empty = tr(formulaErrors.empty);
+  box.classList.toggle('invalid-end', Boolean(error) && error.code !== 'empty' && error.index >= formula.length);
+  box.classList.toggle('valid', !error);
+  $('formulaError').textContent = error && formula.length ? tr(formulaErrors[error.code]) : '';
+  $('clearFormula').disabled = !formula.length;
+}
+
+function startPieceDrag(event, piece, from, index, element) {
+  if (event.button !== 0) return;
+  event.preventDefault();
+  pieceDrag = {piece, from, index, element, x: event.clientX, y: event.clientY, moved: false, pointer: event.pointerId};
+}
+
+// Insertion index in the (wrapping) formula row for a pointer position.
+function formulaInsertIndex(x, y) {
+  const tiles = [...$('formula').querySelectorAll('.piece')];
+  for (let i = 0; i < tiles.length; i++) {
+    const rect = tiles[i].getBoundingClientRect();
+    if (y < rect.top - 4) return i;
+    if (y <= rect.bottom + 4 && x < rect.left + rect.width / 2) return i;
+  }
+  return tiles.length;
+}
+
+function overFormula(x, y) {
+  const rect = $('formula').getBoundingClientRect();
+  return x >= rect.left - 16 && x <= rect.right + 16 && y >= rect.top - 16 && y <= rect.bottom + 16;
+}
+
+function showDropMarker(index) {
+  const box = $('formula'), marker = box.querySelector('.drop-marker');
+  if (index === null) { marker.hidden = true; return; }
+  const tiles = [...box.querySelectorAll('.piece')];
+  const boxRect = box.getBoundingClientRect();
+  let left, top, height;
+  if (!tiles.length) {
+    left = 10; top = 8; height = boxRect.height - 16;
+  } else {
+    const tile = tiles[Math.min(index, tiles.length - 1)].getBoundingClientRect();
+    left = (index < tiles.length ? tile.left - 4 : tile.right + 3) - boxRect.left;
+    top = tile.top - boxRect.top; height = tile.height;
+  }
+  Object.assign(marker.style, {left: left + 'px', top: top + 'px', height: height + 'px'});
+  marker.hidden = false;
+}
+
+window.addEventListener('pointermove', event => {
+  const drag = pieceDrag;
+  if (!drag || event.pointerId !== drag.pointer) return;
+  if (!drag.moved && Math.hypot(event.clientX - drag.x, event.clientY - drag.y) < 4) return;
+  if (!drag.moved) {
+    drag.moved = true;
+    drag.ghost = drag.element.cloneNode(true);
+    drag.ghost.classList.add('piece-ghost');
+    document.body.append(drag.ghost);
+    if (drag.from === 'formula') drag.element.classList.add('dragging');
+    document.body.classList.add('dragging-piece');
+  }
+  Object.assign(drag.ghost.style, {left: event.clientX + 'px', top: event.clientY + 'px'});
+  drag.target = overFormula(event.clientX, event.clientY) ? formulaInsertIndex(event.clientX, event.clientY) : null;
+  showDropMarker(drag.target);
+  drag.ghost.classList.toggle('removing', drag.from === 'formula' && drag.target === null);
+});
+
+function finishPieceDrag(event, cancelled) {
+  const drag = pieceDrag;
+  if (!drag || event.pointerId !== drag.pointer) return;
+  pieceDrag = null;
+  drag.ghost?.remove();
+  drag.element.classList.remove('dragging');
+  document.body.classList.remove('dragging-piece');
+  showDropMarker(null);
+  if (cancelled) { refresh(); return; }
+  if (!drag.moved) {
+    if (drag.from === 'palette') formula.push(drag.piece);
+    else drag.element.focus();
+  } else if (drag.target !== null && drag.target !== undefined) {
+    let target = drag.target;
+    if (drag.from === 'formula') {
+      formula.splice(drag.index, 1);
+      if (target > drag.index) target--;
+    }
+    formula.splice(target, 0, drag.piece);
+  } else if (drag.from === 'formula') {
+    formula.splice(drag.index, 1); // dragged out of the formula: remove it
+  }
+  refresh();
+}
+window.addEventListener('pointerup', event => finishPieceDrag(event, false));
+window.addEventListener('pointercancel', event => finishPieceDrag(event, true));
 
 const poseJointCount = joints.length - 42;
 let activeRule = null;
@@ -592,8 +768,6 @@ function addRule(joint, options = {}, update = true) {
     <label class="threshold-label"><span>Threshold</span><input class="threshold" type="number" step="any"></label>
     <label class="upper-label" hidden>Upper bound<input class="upper" type="number" step="any"></label>
     <label class="signal-gap-label">Join gaps (s)<input class="signalGap" type="number" value="0" min="0" step=".05"></label>
-    <label class="group-label">Group<select class="group"></select></label>
-    <label class="enable-rule"><input class="enabled" type="checkbox"> Use in detection</label>
     <button class="remove" aria-label="Remove signal">×</button>`;
   const canvas = document.createElement('canvas');
   canvas.className = 'plot';
@@ -601,7 +775,7 @@ function addRule(joint, options = {}, update = true) {
     videoName: options.videoName || null,
     videoIndex: Number.isInteger(options.videoIndex) ? options.videoIndex : null};
   attachPlot(canvas, rule);
-  for (const name of ['angle', 'joint', 'metric', 'operator', 'threshold', 'upper', 'signalGap', 'group', 'enabled']) {
+  for (const name of ['angle', 'joint', 'metric', 'operator', 'threshold', 'upper', 'signalGap']) {
     rule[name] = row.querySelector('.' + name);
   }
   optionList(rule.joint, joints.map((name, i) => [i, jointLabel(name)]), joint);
@@ -610,10 +784,9 @@ function addRule(joint, options = {}, update = true) {
   rule.upper.value = options.upper ?? '';
   rule.operator.value = options.operator ?? '>=';
   rule.signalGap.value = options.signalGap ?? 0;
-  rule.enabled.checked = options.enabled ?? true;
-  optionList(rule.group, signalGroups.map(letter => [letter, letter]), options.group ?? nextGroup());
-  rule.group.onchange = () => { paintGroup(rule); refresh(); };
-  paintGroup(rule);
+  rule.id = typeof options.id === 'string' && !rules.some(item => item.id === options.id) ? options.id : newRuleId();
+  rule.number = document.createElement('span');
+  rule.number.className = 'signal-number';
   rule.metric.value = options.metric ?? 'bodySpeed';
   rule.angle.onchange = () => {
     const index = views.findIndex(view => view.id === rule.angle.value);
@@ -634,19 +807,22 @@ function addRule(joint, options = {}, update = true) {
   row.querySelector('.remove').onclick = () => {
     rules.splice(rules.indexOf(rule), 1);
     card.remove();
+    formula = formula.filter(piece => piece.signal !== rule.id);
     if (activeRule === rule) activeRule = null;
     refresh();
   };
   card.addEventListener('pointerdown', () => setActiveRule(rule), true);
   card.addEventListener('focusin', () => setActiveRule(rule));
   rules.push(rule);
-  card.append(row, canvas);
+  card.append(rule.number, row, canvas);
   $('rules').append(card);
   localize(card);
   if (update) {
+    if (!formula.length) formula = [{signal: rule.id}];
     refresh();
     setActiveRule(rule);
   }
+  return rule;
 }
 
 function schedule() {
@@ -656,7 +832,7 @@ function schedule() {
 
 function refresh() {
   views.forEach(updateSwitches);
-  const effective = rules.map(rule => {
+  const conditions = rules.map(rule => {
     let view = views.find(item => item.uri === rule.video);
     if (!view && views.length) {
       const savedName = rule.videoName || decodeURIComponent(rule.video?.split('/').at(-1) || '');
@@ -708,7 +884,7 @@ function refresh() {
     rule.threshold.closest('label').querySelector('span').textContent = tr(op === 'between' ? 'Lower bound' : 'Threshold');
     const condition = {samples: rule.samples, start: view?.data?.start + view?.offset,
       end: view?.data?.end + view?.offset, step: view?.data?.step,
-      threshold: rule.threshold.valueAsNumber, upper: rule.upper.valueAsNumber, op, group: rule.group.value};
+      threshold: rule.threshold.valueAsNumber, upper: rule.upper.valueAsNumber, op, id: rule.id};
     const valid = validThreshold(condition);
     rule.upper.setAttribute('aria-invalid', op === 'between' && !valid);
     const signalGap = Math.max(0, rule.signalGap.valueAsNumber || 0);
@@ -717,14 +893,19 @@ function refresh() {
         .map(({start, end}) => [start, end]);
     }
     return condition;
-  }).filter((_, i) => rules[i].enabled.checked);
-  intervals = detect(effective, duration, 'groups',
-    Math.max(0, number('minimum') || 0), Math.max(0, number('gap') || 0));
+  });
+  rules.forEach((rule, index) => { rule.number.textContent = index + 1; });
+  const parsed = parseFormula(formula, new Set(rules.map(rule => rule.id)));
+  const used = parsed.tree ? formulaSignals(parsed.tree) : new Set();
+  const effective = conditions.filter(condition => used.has(condition.id));
+  intervals = parsed.tree ? detect(effective, duration, parsed.tree,
+    Math.max(0, number('minimum') || 0), Math.max(0, number('gap') || 0)) : [];
+  renderFormula(parsed.error);
   const offset = number('referenceOffset') || 0;
   reference = (selectedTier()?.intervals || [])
     .filter(item => !$('labelFilter').value || item.label === $('labelFilter').value)
     .map(item => ({...item, start: item.start + offset, end: item.end + offset}));
-  const ready = duration > 0 && effective.length > 0 &&
+  const ready = duration > 0 && Boolean(parsed.tree) && effective.length > 0 &&
     effective.every(rule => rule.samples?.length && validThreshold(rule));
   $('csv').disabled = $('eaf').disabled = !ready;
   for (const rule of rules) {
@@ -777,8 +958,8 @@ function signalSettings() {
     rules: rules.map(rule => ({joint:+rule.joint.value, other:rule.other, video:rule.video,
       videoName:rule.videoName, videoIndex:rule.videoIndex,
       metric:rule.metric.value, operator:rule.operator.value, threshold:rule.threshold.value,
-      upper:rule.upper.value, signalGap:rule.signalGap.value, group:rule.group.value,
-      enabled:rule.enabled.checked}))};
+      upper:rule.upper.value, signalGap:rule.signalGap.value, id:rule.id})),
+    formula: cleanFormula(formula)};
 }
 
 function saveRules() {
@@ -816,18 +997,15 @@ function applySignalSettings(saved) {
   for (const id of settingIds) $(id).value = saved?.controls?.[id] ?? defaults[id];
   processing = cleanProcessing(saved?.processing);
   paintProcessing();
-  let count = 0;
-  // Settings saved before groups existed: "All signals (AND)" becomes one group,
-  // "Any signal (OR)" gives every signal its own group.
-  const legacyAll = saved?.controls?.logic === 'all';
-  for (const rule of saved?.rules ?? []) {
-    if (Number.isInteger(rule.joint) && joints[rule.joint] &&
-        (rule.other == null || Number.isInteger(rule.other) && joints[rule.other])) {
-      const group = signalGroups.includes(rule.group) ? rule.group : legacyAll ? 'A' : undefined;
-      addRule(rule.joint, {...rule, group}, false);
-      count++;
+  const added = [];
+  for (const source of saved?.rules ?? []) {
+    if (Number.isInteger(source.joint) && joints[source.joint] &&
+        (source.other == null || Number.isInteger(source.other) && joints[source.other])) {
+      added.push({source, rule: addRule(source.joint, source, false)});
     }
   }
+  const count = added.length;
+  formula = Array.isArray(saved?.formula) ? cleanFormula(saved.formula) : legacyFormula(saved, added);
   refresh();
   return count;
 }
@@ -1570,6 +1748,7 @@ $('fit').onclick = () => {
   refresh();
 };
 $('analyze').onclick = analyze;
+$('clearFormula').onclick = () => { formula = []; refresh(); };
 for (const button of document.querySelectorAll('button.help')) {
   button.onclick = () => showHelp($('helpDialog'), button.dataset.help, getLanguage());
 }

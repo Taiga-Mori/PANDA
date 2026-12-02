@@ -133,13 +133,74 @@ export function validThreshold({threshold, upper, op}) {
   return Number.isFinite(threshold) && (op !== 'between' || Number.isFinite(upper) && upper >= threshold);
 }
 
-// `logic` combines the rules: 'groups' = AND inside each rule.group, OR between groups;
+// Formula pieces: {signal: id} for a signal, or 'AND' / 'OR' / '(' / ')'.
+// AND binds tighter than OR, as in arithmetic. Returns {tree} or {error: {index, code}} where
+// index is the piece where the problem is (pieces.length = at the end) and code is one of
+// 'empty', 'operand' (a signal or "(" is needed), 'operator' (AND/OR is needed),
+// 'unclosed' (a "(" is never closed), 'unopened' (a ")" without "("), 'unknown' (deleted signal).
+export function parseFormula(pieces, knownSignals = null) {
+  if (!pieces?.length) return {error: {index: 0, code: 'empty'}};
+  let position = 0;
+  const fail = (index, code) => { throw {index, code}; };
+  const isSignal = piece => piece && typeof piece === 'object' && 'signal' in piece;
+  const expression = () => {
+    const terms = [term()];
+    while (pieces[position] === 'OR') { position++; terms.push(term()); }
+    return terms.length > 1 ? {op: 'OR', items: terms} : terms[0];
+  };
+  const term = () => {
+    const factors = [factor()];
+    while (pieces[position] === 'AND') { position++; factors.push(factor()); }
+    return factors.length > 1 ? {op: 'AND', items: factors} : factors[0];
+  };
+  const factor = () => {
+    const piece = pieces[position];
+    if (isSignal(piece)) {
+      if (knownSignals && !knownSignals.has(piece.signal)) fail(position, 'unknown');
+      position++;
+      return {signal: piece.signal};
+    }
+    if (piece === '(') {
+      const open = position++;
+      const inner = expression();
+      if (pieces[position] !== ')') fail(position < pieces.length ? position : open, position < pieces.length ? 'operator' : 'unclosed');
+      position++;
+      return inner;
+    }
+    return fail(position, 'operand');
+  };
+  try {
+    const tree = expression();
+    if (position < pieces.length) fail(position, pieces[position] === ')' ? 'unopened' : 'operator');
+    return {tree};
+  } catch (error) {
+    if (error && 'code' in error) return {error};
+    throw error;
+  }
+}
+
+export function formulaSignals(tree, found = new Set()) {
+  if (!tree) return found;
+  if ('signal' in tree) found.add(tree.signal);
+  else tree.items.forEach(item => formulaSignals(item, found));
+  return found;
+}
+
+// Three-valued evaluation: true, false or null (unknown because a value is missing).
+function evaluate(tree, value) {
+  if ('signal' in tree) return value(tree.signal);
+  const results = tree.items.map(item => evaluate(item, value));
+  if (tree.op === 'AND') return results.includes(false) ? false : results.includes(null) ? null : true;
+  return results.includes(true) ? true : results.includes(null) ? null : false;
+}
+
+// `logic` combines the rules: a formula tree whose signals are rule.id values;
 // true or 'all' = every rule (AND); false or 'any' = any rule (OR).
 export function detect(rules, duration, logic, minimum, gap, bridgeMissing = false) {
   if (!rules.length || rules.some(rule => !rule.samples || !validThreshold(rule))) return [];
-  const groupKeys = rules.map((rule, index) => logic === 'groups' ? String(rule.group ?? 'A')
-    : logic === true || logic === 'all' ? 'all' : index);
-  const groups = [...new Set(groupKeys)].map(key => groupKeys.flatMap((value, index) => value === key ? [index] : []));
+  const tree = logic && typeof logic === 'object' ? logic
+    : {op: logic === true || logic === 'all' ? 'AND' : 'OR', items: rules.map((_, index) => ({signal: index}))};
+  const indexOf = new Map(rules.map((rule, index) => [logic && typeof logic === 'object' ? rule.id : index, index]));
   const boundaries = new Set([0, duration]);
   for (const {samples, start, end, step} of rules) {
     if (start > 0 && start < duration) boundaries.add(start);
@@ -168,11 +229,9 @@ export function detect(rules, duration, logic, minimum, gap, bridgeMissing = fal
       if (op === 'between') return sample[1] >= threshold && sample[1] <= upper;
       return op === '>=' ? sample[1] >= threshold : sample[1] <= threshold;
     });
-    // A group passes when all its rules pass; it is unknown when none fails but some are missing.
-    const states = groups.map(members => members.some(i => flags[i] === false) ? false
-      : members.some(i => flags[i] === null) ? null : true);
-    const pass = states.includes(true);
-    const unknown = !pass && states.includes(null);
+    const state = evaluate(tree, id => flags[indexOf.get(id)] ?? null);
+    const pass = state === true;
+    const unknown = state === null;
     const last = intervals.at(-1);
     if (pass) {
       if (last && !missing && start - last.end <= gap + 1e-9) last.end = end;

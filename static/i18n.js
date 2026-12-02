@@ -16,7 +16,15 @@ Use this folder|このフォルダを使う|使用此文件夹|이 폴더 사용
 Parent folder|親フォルダ|上级文件夹|상위 폴더|Carpeta superior
 Videos|動画|视频|동영상|Vídeos
 Detections|検出結果|检测结果|검출 결과|Detecciones
-Group|グループ|分组|그룹|Grupo
+Formula|式|公式|수식|Fórmula
+Formula pieces|式のピース|公式拼块|수식 조각|Piezas de la fórmula
+Clear|クリア|清除|지우기|Borrar
+Drag pieces here|ここにピースをドラッグ|将拼块拖到这里|여기로 조각을 끌어 오세요|Arrastra piezas aquí
+A signal or ( is needed here|ここには指標の番号か ( が必要です|此处需要指标编号或 (|여기에는 신호 번호나 ( 가 필요합니다|Aquí falta una señal o (
+AND or OR is needed here|ここには AND か OR が必要です|此处需要 AND 或 OR|여기에는 AND 또는 OR 가 필요합니다|Aquí falta AND u OR
+This ( is not closed|この ( が閉じられていません|这个 ( 没有闭合|이 ( 가 닫히지 않았습니다|Este ( no está cerrado
+This ) has no matching (|この ) に対応する ( がありません|这个 ) 没有对应的 (|이 ) 에 맞는 ( 가 없습니다|Este ) no tiene su (
+This signal was removed|この指標は削除されています|该指标已被删除|이 신호는 삭제되었습니다|Esta señal se eliminó
 Gesture|ジェスチャー|手势|제스처|Gesto
 Help|ヘルプ|帮助|도움말|Ayuda
 Gesture detections and reference timeline|ジェスチャー検出と参照のタイムライン|手势检测与参考时间轴|제스처 검출과 참조 타임라인|Detecciones del gesto y línea de referencia

@@ -46,6 +46,6 @@ Abre [http://127.0.0.1:8765](http://127.0.0.1:8765). Usa `--videos /ruta/a/video
 
 Un proyecto nuevo comienza sin señales. Abre el diagrama y haz clic en un punto para añadir coordenadas, desplazamiento o velocidad. Arrastra entre dos puntos para añadir distancia o separación horizontal o vertical. También puedes elegir los puntos con menús. El modo con dedos muestra los puntos de las manos.
 
-Selecciona un intervalo de ejemplo y pulsa **Auto**. PANDA compara el intervalo con los momentos adyacentes y añade hasta cuatro candidatos con umbrales iniciales. Marca **Usar para detectar** para activarlos. **Gesto objetivo** define la columna `tier` del CSV, el nivel del EAF y el nombre del archivo. Los ajustes se guardan en `.panda/signal-settings.json` dentro del proyecto.
+Selecciona un intervalo de ejemplo y pulsa **Auto**. PANDA compara el intervalo con los momentos adyacentes y añade hasta cuatro candidatos con umbrales iniciales. Arrastra sus números a la **Fórmula** para usarlos. **Gesto objetivo** define la columna `tier` del CSV, el nivel del EAF y el nombre del archivo. Los ajustes se guardan en `.panda/signal-settings.json` dentro del proyecto.
 
 El análisis corporal usa YOLO26n Pose y ByteTrack y corrige después fragmentaciones e intercambios de ID mediante posición, tamaño, movimiento y postura. El modo con dedos calcula apertura de la mano, extensión y flexión de cada dedo y distancia entre el pulgar y el índice.

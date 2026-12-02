@@ -78,9 +78,29 @@ output { font-variant-numeric: tabular-nums; }
 .legend span::before { content: ''; display: inline-block; width: 10px; height: 7px; margin-right: 6px; border-radius: 2px; background: var(--green); }
 .legend .annotation::before { background: #9f9cfb; }
 #score { color: #d9e6f8; }
-.signal { margin-top: 10px; padding: 9px; border: 1px solid var(--line); border-left: 4px solid var(--group-color, var(--line)); border-radius: 8px; background: #101a28; }
-.group-label select { color: var(--group-color); font-weight: 700; }
-.signal.active-signal { border-top-color: #ff4fd8; border-right-color: #ff4fd8; border-bottom-color: #ff4fd8; box-shadow: 0 0 0 1px #ff4fd8, 0 0 12px #ff4fd855; }
+.signal { position: relative; margin-top: 10px; padding: 9px 9px 9px 44px; border: 1px solid var(--line); border-radius: 8px; background: #101a28; }
+.signal-number { position: absolute; left: 9px; top: 11px; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 7px; background: #1f5f52; color: #dffcf3; font-weight: 700; }
+.formula-box { margin: 4px 0 12px; }
+.formula-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 6px; }
+.formula-label { color: var(--muted); }
+.pieces { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.palette { margin-bottom: 8px; }
+.formula { position: relative; min-height: 52px; padding: 8px 10px; border: 2px dashed #394e68; border-radius: 9px; background: #0e1826; }
+.formula.valid { border-style: solid; border-color: #2c7a66; }
+.formula.invalid-end { border-color: #ff5a5a; }
+.formula:empty::before, .formula:has(> .drop-marker:only-child)::before { content: attr(data-empty); color: var(--muted); font-size: .9rem; line-height: 32px; }
+.piece { min-height: 34px; min-width: 38px; padding: 4px 11px; border-radius: 8px; font-weight: 700; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
+.signal-piece { background: #1f5f52; border-color: #3fb796; color: #dffcf3; }
+.operator-piece { background: #33305f; border-color: #8a86f0; color: #e5e3ff; }
+.paren-piece { background: #26354a; border-color: #5a7190; color: #dce7f5; }
+.piece.invalid { outline: 2px solid #ff5a5a; outline-offset: 1px; }
+.piece.dragging { opacity: .3; }
+.piece-ghost { position: fixed; z-index: 2000; pointer-events: none; transform: translate(-50%, -60%) scale(1.08); box-shadow: 0 6px 18px #000a; cursor: grabbing; }
+.piece-ghost.removing { opacity: .55; text-decoration: line-through; }
+body.dragging-piece, body.dragging-piece * { cursor: grabbing !important; }
+.drop-marker { position: absolute; width: 3px; border-radius: 2px; background: var(--green); box-shadow: 0 0 6px var(--green); }
+#formulaError { min-height: 1.3em; margin: 4px 0 0; color: #ff8a8a; font-size: .9rem; }
+.signal.active-signal { border-color: #ff4fd8; box-shadow: 0 0 0 1px #ff4fd8, 0 0 12px #ff4fd855; }
 .rule { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)) auto; align-items: end; gap: 6px 8px; margin-bottom: 8px; }
 .rule label, .settings-grid label { min-width: 0; display: grid; gap: 3px; font-size: .89rem; }
 .rule select, .rule input, .settings-grid select, .settings-grid input { width: 100%; min-width: 0; }
@@ -159,3 +179,4 @@ button.help { display: inline-grid; place-items: center; flex: none; width: 28px
 .phenomenon { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; }
 .phenomenon input { flex: 1; min-width: min(230px,100%); padding: 7px 9px; background: #1a2a3e; border: 1px solid #394e68; border-radius: 7px; }
 .pair-name { min-width: 0; color: var(--muted); align-self: center; overflow-wrap: anywhere; }
+#helpBody code { padding: 0 4px; border-radius: 4px; background: #0e1826; font: .9em ui-monospace, monospace; }

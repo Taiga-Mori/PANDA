@@ -92,6 +92,12 @@
         <button id="eaf" disabled>Export EAF</button>
       </div>
     </div>
+    <div class="formula-box">
+      <div class="formula-head"><span class="formula-label">Formula</span><button id="clearFormula" type="button" disabled>Clear</button></div>
+      <div id="formulaPalette" class="pieces palette" aria-label="Formula pieces"></div>
+      <div id="formula" class="pieces formula" aria-label="Formula"></div>
+      <p id="formulaError" role="status"></p>
+    </div>
     <div class="settings-grid">
       <label>Min. duration (s)<input id="minimum" type="number" min="0" step=".05" value=".2"></label>
       <label>Join gaps up to (s)<input id="gap" type="number" min="0" step=".05" value=".15"></label>

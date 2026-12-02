@@ -34,6 +34,8 @@ python app.py
 
 Open [http://127.0.0.1:8765](http://127.0.0.1:8765). To list videos already on the server, add `--videos /path/to/videos`. Use SSH port forwarding if the app runs on another machine. The default model files download on first use. You can supply local weights with `--model` and `--hands-model`.
 
+Use **Safari** or **Google Chrome** (current versions); PANDA is tested in both. On macOS, **Choose project folder** opens the Finder folder picker.
+
 ## Workflow
 
 1. **Choose project folder** selects an existing directory on the server. PANDA stores results in its `.gesture-cache/` with readable names such as `body-video-0s-end-10sps-….json`. It reuses results across restarts when the video contents, weights, time range, and sample rate match. If body pose is cached, switching to **Body + fingers** runs only hand analysis. The default cache is `.work/cache/`.

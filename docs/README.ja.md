@@ -34,6 +34,8 @@ python app.py
 
 [http://127.0.0.1:8765](http://127.0.0.1:8765) を開きます。サーバーが別のマシンで動いている場合は、SSH のポート転送でブラウザを接続できます。
 
+ブラウザは **Safari** または **Google Chrome**（最新版）を推奨します。動作確認はこの2つで行っています。macOS では **プロジェクトフォルダを選択** から Finder のフォルダ選択ダイアログが開きます。
+
 - **Body pose** は YOLO26n Pose と ByteTrack の後に、位置・大きさ・速度・姿勢点を使って解析区間全体を再対応付けし、短い ID 分断や入れ替わりを補正します。CUDA、Apple MPS、CPU の順で自動選択します。 `--device cpu` などで指定できます。
 - **Body + fingers** では、さらに MediaPipe Hand Landmarker が各手の21点を検出します。利用可能な Linux GPU デリゲートまたは CPU を使います。指の解析には、姿勢で検出した手首周辺を利用します。
 - 公式のモデル重みは初回利用時に取得します。手元のモデルを使う場合は `--model /path/to/yolo26x-pose.pt` または `--hands-model /path/to/hand_landmarker.task` を指定できます。

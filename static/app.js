@@ -287,6 +287,67 @@ function paintVideo(view) {
       }
     }
   }
+  paintActiveKeypoints(view, ctx, frame);
+}
+
+const poseJointCount = joints.length - 42;
+let activeRule = null;
+
+function keypointAt(points, hands, index) {
+  const point = index < poseJointCount ? points?.[index]
+    : hands?.[Math.floor((index - poseJointCount) / 21)]?.[(index - poseJointCount) % 21];
+  return point && Number.isFinite(point[0]) && Number.isFinite(point[1]) && (point[0] || point[1]) ? point : null;
+}
+
+// Highlight the keypoints used by the signal being edited, on that signal's own video and person.
+function paintActiveKeypoints(view, ctx, frame) {
+  const rule = activeRule;
+  if (!rule || !rules.includes(rule) || rule.view !== view || !view.track) return;
+  const track = frame[1][view.track];
+  if (!track) return;
+  const [, points, hands] = track;
+  const indices = [Number(rule.joint.value)];
+  if (rule.other !== null) indices.push(rule.other);
+  else if (rule.metric.value === 'faceDistance') indices.push(joints.indexOf('Nose'));
+  const marks = indices.map(index => keypointAt(points, hands, index));
+  const radius = Math.max(7, Math.min(canvasScale(view) * 9, 18));
+  ctx.save();
+  ctx.strokeStyle = '#ff4fd8';
+  ctx.fillStyle = '#ff4fd8';
+  ctx.shadowColor = '#ff4fd8';
+  ctx.shadowBlur = radius;
+  if (marks.length === 2 && marks[0] && marks[1]) {
+    ctx.lineWidth = Math.max(2, radius / 3);
+    ctx.setLineDash([radius, radius / 2]);
+    ctx.beginPath();
+    ctx.moveTo(marks[0][0], marks[0][1]);
+    ctx.lineTo(marks[1][0], marks[1][1]);
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+  for (const mark of marks) {
+    if (!mark) continue;
+    ctx.lineWidth = Math.max(2, radius / 3);
+    ctx.beginPath();
+    ctx.arc(mark[0], mark[1], radius, 0, 2 * Math.PI);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(mark[0], mark[1], radius / 2.5, 0, 2 * Math.PI);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+// Video pixels per CSS pixel, so highlight marks stay readable at any video resolution.
+function canvasScale(view) {
+  return view.canvas.clientWidth ? view.canvas.width / view.canvas.clientWidth : 1;
+}
+
+function setActiveRule(rule) {
+  if (activeRule === rule) return;
+  activeRule = rule;
+  rules.forEach(item => item.card.classList.toggle('active-signal', item === rule));
+  paint();
 }
 
 function addRule(joint, options = {}, update = true) {
@@ -340,13 +401,19 @@ function addRule(joint, options = {}, update = true) {
   row.querySelector('.remove').onclick = () => {
     rules.splice(rules.indexOf(rule), 1);
     card.remove();
+    if (activeRule === rule) activeRule = null;
     refresh();
   };
+  card.addEventListener('pointerdown', () => setActiveRule(rule), true);
+  card.addEventListener('focusin', () => setActiveRule(rule));
   rules.push(rule);
   card.append(row, canvas);
   $('rules').append(card);
   localize(card);
-  if (update) refresh();
+  if (update) {
+    refresh();
+    setActiveRule(rule);
+  }
 }
 
 function schedule() {
@@ -365,6 +432,7 @@ function refresh() {
       rule.videoName = view.name;
       rule.videoIndex = views.indexOf(view);
     }
+    rule.view = view || null;
     if (view) {
       rule.videoName = view.name;
       rule.videoIndex = views.indexOf(view);
@@ -504,6 +572,7 @@ function flushRules() {
 
 function applySignalSettings(saved) {
   rules.splice(0).forEach(rule => rule.card.remove());
+  activeRule = null;
   $('emptySignals').hidden = false;
   $('autoStatus').textContent = '';
   const defaults = {logic:'any',minimum:'.2',gap:'.15',modelMode:'pose',phenomenon:''};

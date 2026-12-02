@@ -84,11 +84,12 @@ def enrich(path, data, weights, progress, device="auto"):
     frames = []
     source = sampled_frames(path, data["width"], data["height"], data["start"], data["end"], data["rate"])
     with model_instance, closing(source):
-        for pixels, (time, people) in zip(source, data["frames"]):
+        for pixels, frame in zip(source, data["frames"]):
+            time, people = frame[:2]
             entries = {}
-            for track, (box, points) in people.items():
+            for track, (box, points, *_) in people.items():
                 entries[track] = [box, points, detect_hands(pixels, box, points, model_instance, mp, cv2)]
-            frames.append([time, entries])
+            frames.append([time, entries, *frame[2:]])  # keep the tracker ID map
             progress(min(.99, len(frames) / len(data["frames"])))
     if len(frames) != len(data["frames"]):
         raise ValueError("Hand analysis did not match the cached pose frame count.")

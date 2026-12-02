@@ -16,7 +16,8 @@ from urllib.request import urlretrieve
 from uuid import uuid4
 
 from hands import enrich, ensure_hand_weights
-from pose import extract, resolve_device, stabilize_tracks, video_info
+from pose import (default_max_gap, extract, resolve_device, stabilize_tracks, tracking_params,
+                  video_info)
 
 ROOT = Path(__file__).resolve().parent
 WORK = ROOT / ".work"
@@ -98,48 +99,62 @@ def run(args):
     def restabilize(source, target):
         """Rerun only the ID post-processing on an older cached result (no YOLO/hand rerun)."""
         result = json.loads(source.read_text())
-        frames, tracking = stabilize_tracks(
-            result["frames"], max_gap=min(2.0, max(1.0, 5 / result["rate"])))
+        frames, tracking = stabilize_tracks(result["frames"], max_gap=default_max_gap(result["rate"]))
         result.update(frames=frames, tracking=tracking)
         write_cache(target, result)
         return result
 
     def analyze(job, path, start, end, rate, pose_path, earlier_pose_paths, result_path,
-                earlier_result_path, hands):
+                earlier_result_path, hands, tracking=None):
         try:
-            earlier_pose = next((item for item in earlier_pose_paths if item.is_file()), None)
-            if result_path.is_file():
-                job.update(result_file=result_path, reused=True)
-            elif hands and earlier_result_path is not None and earlier_result_path.is_file():
+            run(job, path, start, end, rate, pose_path, earlier_pose_paths, result_path,
+                earlier_result_path, hands)
+            if tracking is not None:
+                # Custom ID post-processing: rerun it on the cached result, keep it in memory only.
                 job.update(stage="Tracking")
-                restabilize(earlier_result_path, result_path)
-                job.update(result_file=result_path, reused=True, tracks_reprocessed=True)
-            else:
-                if pose_path.is_file():
-                    result = json.loads(pose_path.read_text())
-                    job.update(pose_reused=True)
-                elif earlier_pose is not None:
-                    job.update(stage="Tracking")
-                    result = restabilize(earlier_pose, pose_path)
-                    job.update(pose_reused=True, tracks_reprocessed=True)
-                else:
-                    job.update(stage="Pose")
-                    result = extract(path, args.model, start, end, rate,
-                                     lambda value: job.update(progress=value * (.72 if hands else 1)),
-                                     args.device)
-                    write_cache(pose_path, result)
-                if hands:
-                    job.update(stage="Hands", progress=.72)
-                    result = enrich(path, result, args.hands_model,
-                                    lambda value: job.update(progress=.72 + value * .28),
-                                    resolve_device(args.device))
-                    write_cache(result_path, result)
-                job.update(result_file=result_path)
+                result = json.loads(job.pop("result_file").read_text())
+                frames, info = stabilize_tracks(result["frames"], max_gap=tracking["max_gap"],
+                                                limits=tracking)
+                result.update(frames=frames, tracking=info)
+                job.update(result=result, tracks_reprocessed=True)
             job["progress"] = 1
         except Exception as error:
             job["error"] = str(error)
             with cache_lock:
-                cache.pop(result_path, None)
+                for cached, value in list(cache.items()):
+                    if value is job.get("key"):
+                        cache.pop(cached, None)
+
+    def run(job, path, start, end, rate, pose_path, earlier_pose_paths, result_path,
+            earlier_result_path, hands):
+        earlier_pose = next((item for item in earlier_pose_paths if item.is_file()), None)
+        if result_path.is_file():
+            job.update(result_file=result_path, reused=True)
+        elif hands and earlier_result_path is not None and earlier_result_path.is_file():
+            job.update(stage="Tracking")
+            restabilize(earlier_result_path, result_path)
+            job.update(result_file=result_path, reused=True, tracks_reprocessed=True)
+        else:
+            if pose_path.is_file():
+                result = json.loads(pose_path.read_text())
+                job.update(pose_reused=True)
+            elif earlier_pose is not None:
+                job.update(stage="Tracking")
+                result = restabilize(earlier_pose, pose_path)
+                job.update(pose_reused=True, tracks_reprocessed=True)
+            else:
+                job.update(stage="Pose")
+                result = extract(path, args.model, start, end, rate,
+                                 lambda value: job.update(progress=value * (.72 if hands else 1)),
+                                 args.device)
+                write_cache(pose_path, result)
+            if hands:
+                job.update(stage="Hands", progress=.72)
+                result = enrich(path, result, args.hands_model,
+                                lambda value: job.update(progress=.72 + value * .28),
+                                resolve_device(args.device))
+                write_cache(result_path, result)
+            job.update(result_file=result_path)
 
     class Handler(BaseHTTPRequestHandler):
         def json_response(self, data, status=200):
@@ -229,6 +244,7 @@ def run(args):
                     })
                 elif route.startswith("/api/jobs/") and key in jobs:
                     state = jobs[key].copy()
+                    jobs[key].pop("result", None)  # in-memory results are delivered once
                     result_file = state.pop("result_file", None)
                     if result_file:
                         state["result"] = json.loads(result_file.read_text())
@@ -302,6 +318,9 @@ def run(args):
                             and (end is None or math.isfinite(end) and end > start)):
                         raise ValueError("Check the time range and sample rate.")
                     hands = options.get("mode") == "hands"
+                    tracking = tracking_params(options.get("tracking"), rate)
+                    defaults = tracking_params(None, rate)
+                    custom = any(abs(tracking[name] - defaults[name]) > 1e-9 for name in tracking)
                     project = options.get("project")
                     workspace = Path(project).expanduser().resolve() if project else ROOT
                     if not workspace.is_dir():
@@ -349,18 +368,19 @@ def run(args):
                             signature_key((previous_signature, hand_identity)))
                     else:
                         result_path = pose_path
+                    job_key = (result_path, tuple(sorted(tracking.items())) if custom else None)
                     with cache_lock:
-                        key = cache.get(result_path)
-                        if key is not None and "result_file" in jobs[key]:
+                        key = cache.get(job_key)
+                        if key is not None and (jobs[key].get("progress") == 1 or "error" in jobs[key]):
                             # A new request for a finished job reopens the saved result.
                             key = None
                         if key is None:
                             key = uuid4().hex
-                            cache[result_path] = key
-                            jobs[key] = {"progress": 0, "stage": "Queued"}
+                            cache[job_key] = key
+                            jobs[key] = {"progress": 0, "stage": "Queued", "key": key}
                             worker.submit(analyze, jobs[key], path, start, end, rate,
                                           pose_path, earlier_pose_paths, result_path,
-                                          earlier_result_path, hands)
+                                          earlier_result_path, hands, tracking if custom else None)
                     self.json_response({"job": key}, status=202)
                 else:
                     self.send_error(404)

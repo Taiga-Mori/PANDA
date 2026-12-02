@@ -110,6 +110,24 @@ Analysis complete|解析完了|分析完成|분석 완료|Análisis completado
 Queued|待機中|排队中|대기 중|En cola
 Pose|姿勢|姿态|자세|Postura
 Tracking|人物IDの再判定|重新判定人物 ID|인물 ID 재판정|Reasignación de ID
+Person #{id}: not detected in {missing} of samples · {filled} samples filled · {removed} of body keypoints missing or below confidence · {switches} possible ID switches|人物 #{id}: 未検出 {missing} · 補完 {filled} サンプル · 欠損・低信頼度の体のキーポイント {removed} · ID入れ替わりの疑い {switches} 件|人物 #{id}：未检测 {missing} · 补全 {filled} 个样本 · 缺失或低置信度的身体关键点 {removed} · 疑似 ID 切换 {switches} 处|인물 #{id}: 미검출 {missing} · 보간 {filled}개 샘플 · 결측·저신뢰 몸 키포인트 {removed} · ID 전환 의심 {switches}건|Persona #{id}: no detectada en {missing} de muestras · {filled} rellenadas · {removed} de puntos del cuerpo ausentes o con baja confianza · {switches} posibles cambios de ID
+Reprocessed {count} videos · the selected person was matched to the new person numbers|{count} 本の動画を再処理しました · 選択中の人物は新しい人物番号に合わせて選び直しました|已重新处理 {count} 个视频 · 已按新的人物编号重新匹配所选人物|동영상 {count}개를 재처리했습니다 · 선택한 인물을 새 인물 번호에 맞춰 다시 선택했습니다|{count} vídeos reprocesados · la persona elegida se ha emparejado con los nuevos números
+Processing settings|処理設定|处理设置|처리 설정|Ajustes de procesamiento
+Person ID post-processing|人物IDの後処理|人物 ID 后处理|인물 ID 후처리|Posprocesado de ID de personas
+Applied with Reprocess. Saved pose results are reused, so pose estimation is not rerun.|「再処理」で反映します。保存済みの姿勢推定結果を使うため、姿勢推定はやり直しません。|点击“重新处理”后生效。复用已保存的姿态结果，不会重新进行姿态估计。|'재처리'로 반영됩니다. 저장된 자세 추정 결과를 사용하므로 자세 추정은 다시 실행하지 않습니다.|Se aplica con Reprocesar. Se reutilizan los resultados de pose guardados, sin volver a estimar la pose.
+Max speed (box diagonals/s)|移動速度の上限（枠の対角線/秒）|最大速度（框对角线/秒）|최대 속도 (박스 대각선/초)|Velocidad máxima (diagonales/s)
+Allowed jitter (box diagonals)|許容する揺れ（枠の対角線）|允许抖动（框对角线）|허용 흔들림 (박스 대각선)|Temblor permitido (diagonales)
+Max box area change (×)|枠面積の変化の上限（倍）|框面积变化上限（倍）|박스 면적 변화 상한 (배)|Cambio máximo de área (×)
+Max time a person can be lost (s)|見失っても同一人物とする時間（秒）|丢失后仍视为同一人物的时间（秒）|놓쳐도 같은 인물로 볼 시간 (초)|Tiempo máximo perdido (s)
+Keypoints|キーポイント|关键点|키포인트|Puntos clave
+Applied to signals immediately.|指標にすぐ反映します。|立即应用到指标。|지표에 바로 반영됩니다.|Se aplica de inmediato a las señales.
+Min keypoint confidence|キーポイント信頼度の閾値|关键点置信度阈值|키포인트 신뢰도 임계값|Confianza mínima del punto
+Fill gaps up to (s)|補完する欠損の最大長（秒）|补全缺失的最大时长（秒）|보간할 결측 최대 길이 (초)|Rellenar huecos de hasta (s)
+Restore defaults|既定値に戻す|恢复默认值|기본값으로|Restablecer valores
+Reprocess|再処理|重新处理|재처리|Reprocesar
+{people} person IDs · {repairs} ID repairs|人物ID {people} 個 · ID修正 {repairs} 件|人物 ID {people} 个 · ID 修正 {repairs} 处|인물 ID {people}개 · ID 수정 {repairs}건|{people} ID de personas · {repairs} ID corregidos
+Tracking settings changed · press Reprocess to apply|後処理の設定が変更されています · 「再処理」で反映|后处理设置已更改 · 点击“重新处理”生效|후처리 설정이 변경됨 · '재처리'로 반영|Ajustes cambiados · pulsa Reprocesar para aplicarlos
+Analyze a video to see the processing results.|動画を解析すると処理結果が表示されます。|分析视频后将显示处理结果。|동영상을 분석하면 처리 결과가 표시됩니다.|Analiza un vídeo para ver los resultados.
 Hands|手|手部|손|Manos
 Video|動画|视频|동영상|Vídeo
 Joint|部位|部位|관절|Articulación

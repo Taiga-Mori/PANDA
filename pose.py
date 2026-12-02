@@ -103,10 +103,41 @@ MAX_SPEED = 0.9      # box diagonals per second
 JITTER = 0.06        # box diagonals of keypoint / box noise allowed at any sample rate
 MAX_AREA_CHANGE = 0.7    # |log(area ratio)| allowed per sample (about 2x)
 AREA_CHANGE_RATE = 0.5   # extra |log(area ratio)| allowed per second
+TRACKING_DEFAULTS = {"max_speed": MAX_SPEED, "jitter": JITTER,
+                     "max_area_change": MAX_AREA_CHANGE, "max_gap": None}
 
 
-def _track_cost(state, detection, raw_id, time, max_gap):
+def default_max_gap(rate):
+    return min(2.0, max(1.0, 5 / rate))
+
+
+def tracking_params(requested, rate):
+    """Validate user-tunable ID post-processing settings; missing values use the defaults."""
     import math
+
+    requested = requested or {}
+
+    def number(name, low, high):
+        value = requested.get(name)
+        if value is None or value == "":
+            value = TRACKING_DEFAULTS[name]
+        value = float(value)
+        if not math.isfinite(value) or not low <= value <= high:
+            raise ValueError(f"Tracking setting {name} must be between {low} and {high}.")
+        return value
+
+    max_gap = requested.get("max_gap")
+    max_gap = default_max_gap(rate) if max_gap is None or max_gap == "" else float(max_gap)
+    if not math.isfinite(max_gap) or not 0 < max_gap <= 30:
+        raise ValueError("Tracking setting max_gap must be between 0 and 30 seconds.")
+    return {"max_speed": number("max_speed", .05, 20), "jitter": number("jitter", 0, 2),
+            "max_area_change": number("max_area_change", .05, 5), "max_gap": max_gap}
+
+
+def _track_cost(state, detection, raw_id, time, max_gap, limits):
+    import math
+
+    max_speed, jitter = limits["max_speed"], limits["jitter"]
 
     box, points = detection[:2]
     x, y, width, height = _box_geometry(box)
@@ -116,15 +147,15 @@ def _track_cost(state, detection, raw_id, time, max_gap):
     # Never predict faster than slow walking, so a noisy velocity cannot open the gate.
     velocity_x, velocity_y = state["velocity"]
     speed = math.hypot(velocity_x, velocity_y)
-    if speed > MAX_SPEED * scale:
-        velocity_x, velocity_y = velocity_x * MAX_SPEED * scale / speed, velocity_y * MAX_SPEED * scale / speed
+    if speed > max_speed * scale:
+        velocity_x, velocity_y = velocity_x * max_speed * scale / speed, velocity_y * max_speed * scale / speed
     predicted_x = old_x + velocity_x * elapsed
     predicted_y = old_y + velocity_y * elapsed
     center = math.hypot(x - predicted_x, y - predicted_y) / scale
-    if center > JITTER + MAX_SPEED * elapsed:
+    if center > jitter + max_speed * elapsed:
         return float("inf")
     area = abs(math.log(width * height / (old_width * old_height)))
-    if area > MAX_AREA_CHANGE + AREA_CHANGE_RATE * elapsed:
+    if area > limits["max_area_change"] + AREA_CHANGE_RATE * elapsed:
         return float("inf")
     size = abs(math.log(width / old_width)) + abs(math.log(height / old_height))
     pose = _pose_distance(state["points"], points, state["box"], box)
@@ -134,10 +165,27 @@ def _track_cost(state, detection, raw_id, time, max_gap):
             .28 * size + .55 * pose + .18 * gap + raw_bonus)
 
 
-def stabilize_tracks(frames, max_gap=1.0, cost_limit=2.35):
-    """Reassociate detections over the full clip to repair fragmented/swapped IDs."""
+def raw_frames(frames):
+    """Undo ID post-processing: key detections by the tracker's original IDs when recorded."""
+    restored = []
+    for frame in frames:
+        time, people = frame[:2]
+        raw = frame[2] if len(frame) > 2 and isinstance(frame[2], dict) else {}
+        restored.append([time, {str(raw.get(key, key)): detection for key, detection in people.items()}])
+    return restored
+
+
+def stabilize_tracks(frames, max_gap=1.0, cost_limit=2.35, limits=None):
+    """Reassociate detections over the full clip to repair fragmented/swapped IDs.
+
+    Each output frame is [time, {stable_id: detection}, {stable_id: tracker_id}] so the
+    post-processing can be rerun later with other settings.
+    """
     import lap
     import numpy as np
+
+    limits = {**TRACKING_DEFAULTS, **(limits or {})}
+    frames = raw_frames(frames)
 
     tracks = {}
     raw_ids = set()
@@ -152,13 +200,14 @@ def stabilize_tracks(frames, max_gap=1.0, cost_limit=2.35):
                       if time - state["time"] <= max_gap + 1e-9]
         assignments = {}
         if candidates and detections:
-            costs = np.array([[_track_cost(state, detection, str(raw_id), time, max_gap)
+            costs = np.array([[_track_cost(state, detection, str(raw_id), time, max_gap, limits)
                                for raw_id, detection in detections]
                               for _, state in candidates], dtype=float)
             _, matched, _ = lap.lapjv(costs, extend_cost=True, cost_limit=cost_limit)
             assignments = {column: candidates[row][0] for row, column in enumerate(matched)
                            if column >= 0}
         stable_people = {}
+        raw_map = {}
         for column, (raw_id, detection) in enumerate(detections):
             raw_id = str(raw_id)
             stable_id = assignments.get(column)
@@ -185,9 +234,12 @@ def stabilize_tracks(frames, max_gap=1.0, cost_limit=2.35):
             tracks[stable_id] = {"time": time, "box": box, "points": points,
                                  "velocity": velocity, "raw_id": raw_id, "matches": matches}
             stable_people[stable_id] = detection
-        stable_frames.append([time, stable_people])
+            raw_map[stable_id] = raw_id
+        stable_frames.append([time, stable_people, raw_map])
+    params = {key: limits[key] for key in ("max_speed", "jitter", "max_area_change")}
     return stable_frames, {"method": "motion-pose-v2-slow", "raw_tracks": len(raw_ids),
-                           "stable_tracks": len(tracks), "id_repairs": repairs}
+                           "stable_tracks": len(tracks), "id_repairs": repairs,
+                           "params": {**params, "max_gap": max_gap}}
 
 
 @lru_cache(maxsize=2)
@@ -257,7 +309,7 @@ def extract(path, weights, start, end, rate, progress, device="auto"):
         process()
     if not frames:
         raise ValueError("No frames in this range.")
-    frames, tracking = stabilize_tracks(frames, max_gap=min(2.0, max(1.0, 5 / rate)))
+    frames, tracking = stabilize_tracks(frames, max_gap=default_max_gap(rate))
     return dict(width=width, height=height, duration=duration, source_fps=source_fps, start=start,
                 end=min(end, frames[-1][0] + 1 / rate), rate=rate, step=1 / rate,
                 frames=frames, device=device, tracking=tracking)

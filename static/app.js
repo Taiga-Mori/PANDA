@@ -1,4 +1,5 @@
-import {joints, measures, metricOptions, series, indexAt, detect, validThreshold, parseEaf, exportEaf, overlap, invertDisplay, trackJumps} from './signals.js';
+import {joints, measures, metricOptions, series, indexAt, detect, validThreshold, parseEaf, exportEaf, overlap, invertDisplay, trackJumps,
+  trackJumpLimits, preprocessView, preprocessDefaults} from './signals.js';
 import {tr, jointLabel, localize, getLanguage, setLanguage} from './i18n.js';
 
 import {openPointPicker, suggestSignals} from './point-picker.js';
@@ -25,6 +26,36 @@ const optionList = (select, entries, value) => {
 };
 const selectedTier = () => tiers.find(tier => tier.name === $('tier').value);
 let statusMessage = () => '';
+// Processing settings. Tracking values rerun the server-side ID post-processing (Reprocess);
+// keypoint values (confidence filter, gap filling) apply immediately in the browser.
+const processingDefaults = {maxSpeed: .9, jitter: .06, maxAreaChange: 2, maxGap: null, ...preprocessDefaults};
+const processingFields = {maxSpeed: 'procMaxSpeed', jitter: 'procJitter', maxAreaChange: 'procAreaChange',
+  maxGap: 'procMaxGap', confidence: 'procConfidence', interpolate: 'procInterpolate'};
+const trackingFields = ['maxSpeed', 'jitter', 'maxAreaChange', 'maxGap'];
+let processing = {...processingDefaults};
+const trackingRequest = () => ({max_speed: processing.maxSpeed, jitter: processing.jitter,
+  max_area_change: Math.log(processing.maxAreaChange), max_gap: processing.maxGap});
+function cleanProcessing(saved) {
+  const clean = {...processingDefaults};
+  const limits = {maxSpeed: [.05, 20], jitter: [0, 2], maxAreaChange: [1.05, 100], maxGap: [.1, 30],
+    confidence: [0, 1], interpolate: [0, 10]};
+  for (const [name, [low, high]] of Object.entries(limits)) {
+    const value = saved?.[name];
+    if (value === null || value === undefined || value === '') continue;
+    const number = Number(value);
+    if (Number.isFinite(number) && number >= low && number <= high) clean[name] = number;
+  }
+  return clean;
+}
+// True when a view's data was post-processed with other tracking settings than the current ones.
+function trackingStale(view) {
+  const params = view.data?.tracking?.params;
+  if (!params) return false;
+  const wanted = trackingRequest();
+  const gap = wanted.max_gap ?? Math.min(2, Math.max(1, 5 / view.data.rate));
+  return Math.abs(params.max_speed - wanted.max_speed) > 1e-9 || Math.abs(params.jitter - wanted.jitter) > 1e-9 ||
+    Math.abs(params.max_area_change - wanted.max_area_change) > 1e-9 || Math.abs(params.max_gap - gap) > 1e-9;
+}
 function status(message, params) {
   statusMessage = typeof message === 'function' ? message : () => tr(message, params);
   $('status').textContent = statusMessage();
@@ -166,6 +197,53 @@ function refreshVideos() {
   paint();
 }
 
+async function loadAnalysis(view, settings, label) {
+  const {job} = await request('/api/analyze', {
+    method: 'POST', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({id: view.id, ...settings, project, tracking: trackingRequest()}),
+  });
+  let state;
+  do {
+    state = await request('/api/jobs/' + job);
+    status(`${label} · ${tr(state.stage)} · ${Math.round(state.progress * 100)}%`);
+    if (!state.result && !state.error) await new Promise(resolve => setTimeout(resolve, 800));
+  } while (!state.result && !state.error);
+  if (state.error) throw Error(state.error);
+  return state;
+}
+
+// After reprocessing, person numbers can change. Follow the selected person by finding the new
+// ID that shares the most detections (identical boxes) with the previously selected track.
+function followTrack(oldData, oldTrack, newData) {
+  if (!oldData || !oldTrack) return '';
+  const shared = new Map();
+  oldData.frames.forEach(([, people], index) => {
+    const box = people[oldTrack]?.[0];
+    const next = newData.frames[index]?.[1];
+    if (!box || !next) return;
+    for (const [id, person] of Object.entries(next)) {
+      if (person[0].every((value, i) => value === box[i])) shared.set(id, (shared.get(id) || 0) + 1);
+    }
+  });
+  return [...shared].sort((a, b) => b[1] - a[1])[0]?.[0] || '';
+}
+
+function setViewData(view, data, keepTrack) {
+  const previous = view.data, previousTrack = view.track;
+  view.data = data;
+  const counts = new Map();
+  for (const [, people] of view.data.frames) {
+    for (const key of Object.keys(people)) counts.set(key, (counts.get(key) || 0) + 1);
+  }
+  view.track = keepTrack ? followTrack(previous, previousTrack, data) : '';
+  view.counts = [...counts].sort((a, b) => b[1] - a[1]);
+  personOptions(view);
+  personStatus(view, () => counts.size
+    ? [tr('Select a person · pose {device}', {device: view.data.device}), view.data.hand_device
+      ? tr('Hands {device}', {device: view.data.hand_device}) : null].filter(Boolean).join(' · ')
+    : tr('No person tracks in this range.'));
+}
+
 async function analyze() {
   const start = number('start'), end = $('end').value ? number('end') : null, rate = number('rate');
   if (!(start >= 0 && (end === null || end > start) && rate >= 1 && rate <= 60)) {
@@ -182,33 +260,12 @@ async function analyze() {
   try {
     for (const view of snapshot) {
       try {
-        const localStart = Math.max(0, start - view.offset);
-        const localEnd = end === null ? null : end - view.offset;
-        const {job} = await request('/api/analyze', {
-          method: 'POST', headers: {'Content-Type': 'application/json'},
-          body: JSON.stringify({id: view.id, start: localStart, end: localEnd, rate, mode, project}),
-        });
-        let state;
-        do {
-          state = await request('/api/jobs/' + job);
-          status(`${completed + 1}/${snapshot.length} ${view.name} · ${tr(state.stage)} · ${Math.round(state.progress * 100)}%`);
-          if (!state.result && !state.error) await new Promise(resolve => setTimeout(resolve, 800));
-        } while (!state.result && !state.error);
-        if (state.error) throw Error(state.error);
+        const settings = {start: Math.max(0, start - view.offset), end: end === null ? null : end - view.offset, rate, mode};
+        const state = await loadAnalysis(view, settings, `${completed + 1}/${snapshot.length} ${view.name}`);
         reused += Number(Boolean(state.reused));
         reusedPose += Number(Boolean(state.pose_reused));
-        view.data = state.result;
-        view.track = '';
-        const counts = new Map();
-        for (const [, people] of view.data.frames) {
-          for (const key of Object.keys(people)) counts.set(key, (counts.get(key) || 0) + 1);
-        }
-        view.counts = [...counts].sort((a, b) => b[1] - a[1]);
-        personOptions(view);
-        personStatus(view, () => counts.size
-          ? [tr('Select a person · pose {device}', {device: view.data.device}), view.data.hand_device
-            ? tr('Hands {device}', {device: view.data.hand_device}) : null].filter(Boolean).join(' · ')
-          : tr('No person tracks in this range.'));
+        view.analysis = settings;
+        setViewData(view, state.result, false);
       } catch (error) {
         failures++;
         personStatus(view, error.message);
@@ -226,6 +283,94 @@ async function analyze() {
   } finally {
     busy = false;
     refreshVideos();
+  }
+}
+
+function fillProcessingInputs() {
+  for (const [name, id] of Object.entries(processingFields)) {
+    const value = processing[name];
+    if (document.activeElement !== $(id)) $(id).value = value ?? '';
+  }
+}
+
+// Summary of the processing state for each analyzed video, shown in the processing dialog.
+function paintProcessing() {
+  if (!$('processingDialog').open) return;
+  fillProcessingInputs();
+  const analyzed = views.filter(view => view.data);
+  const stale = analyzed.some(trackingStale);
+  $('reprocess').disabled = busy || !analyzed.some(view => view.analysis);
+  $('reprocess').classList.toggle('needed', stale);
+  const lines = analyzed.map(view => {
+    const box = document.createElement('div');
+    const head = document.createElement('p');
+    const tracking = view.data.tracking;
+    head.textContent = view.name + (tracking ? ' · ' + tr('{people} person IDs · {repairs} ID repairs',
+      {people: tracking.stable_tracks, repairs: tracking.id_repairs}) : '');
+    box.append(head);
+    if (trackingStale(view)) {
+      const note = document.createElement('p');
+      note.className = 'stale';
+      note.textContent = tr('Tracking settings changed · press Reprocess to apply');
+      box.append(note);
+    }
+    if (view.track) {
+      const prepared = preparedView(view);
+      const frames = prepared.data.frames;
+      let present = 0, points = 0, removed = 0;
+      for (const [, people] of frames) {
+        const person = people[view.track];
+        if (!person) continue;
+        present++;
+        for (const point of person[1]) {
+          points++;
+          if (!Number.isFinite(point[0])) removed++;
+        }
+      }
+      const percent = value => (100 * value).toFixed(1) + '%';
+      const detail = document.createElement('p');
+      detail.textContent = tr('Person #{id}: not detected in {missing} of samples · {filled} samples filled · {removed} of body keypoints missing or below confidence · {switches} possible ID switches', {
+        id: view.track, missing: percent(1 - present / Math.max(1, frames.length)),
+        filled: prepared.filledSamples || 0, removed: percent(removed / Math.max(1, points)),
+        switches: (view.switches || []).length});
+      box.append(detail);
+    }
+    return box;
+  });
+  if (!lines.length) {
+    const empty = document.createElement('p');
+    empty.textContent = tr('Analyze a video to see the processing results.');
+    lines.push(empty);
+  }
+  $('processingSummary').replaceChildren(...lines);
+}
+
+// Rerun only the ID post-processing on the saved pose results with the current settings.
+async function reprocess() {
+  const targets = views.filter(view => view.data && view.analysis);
+  if (!targets.length || busy) return;
+  busy = true;
+  pause();
+  refreshVideos();
+  let failures = 0, completed = 0;
+  try {
+    for (const view of targets) {
+      try {
+        const state = await loadAnalysis(view, view.analysis, `${completed + 1}/${targets.length} ${view.name}`);
+        setViewData(view, state.result, true);
+      } catch (error) {
+        failures++;
+        personStatus(view, error.message);
+      }
+      completed++;
+    }
+    status(() => failures ? tr('{count} video analyses failed.', {count: failures})
+      : tr('Reprocessed {count} videos · the selected person was matched to the new person numbers', {count: targets.length}));
+    refresh();
+  } finally {
+    busy = false;
+    refreshVideos();
+    paintProcessing();
   }
 }
 
@@ -310,10 +455,20 @@ function paintVideo(view) {
 }
 
 // Possible tracking ID switches (sudden torso jumps or box size changes) for each view's person.
+function preparedView(view) {
+  const key = [view.data, view.track, view.offset, processing.confidence, processing.interpolate];
+  if (!view.preparedKey || key.some((value, i) => value !== view.preparedKey[i])) {
+    view.prepared = preprocessView(view, processing);
+    view.preparedKey = key;
+  }
+  return view.prepared;
+}
+
 function updateSwitches(view) {
-  const key = [view.data, view.track, view.offset];
+  const key = [view.data, view.track, view.offset, processing.maxSpeed, processing.jitter, processing.maxAreaChange];
   if (!view.switchKey || key.some((value, i) => value !== view.switchKey[i])) {
-    view.switches = trackJumps(view);
+    view.switches = trackJumps(view, {...trackJumpLimits, speed: processing.maxSpeed,
+      jitter: processing.jitter, area: Math.log(processing.maxAreaChange)});
     view.switchKey = key;
   }
   const box = view.card.querySelector('.track-check');
@@ -524,10 +679,11 @@ function refresh() {
       rule.metricsKey = metricsKey;
     }
     const metric = rule.metric.value;
-    const key = [view?.data, view?.track, view?.offset, joint, metric, rule.other];
+    const key = [view?.data, view?.track, view?.offset, joint, metric, rule.other,
+      processing.confidence, processing.interpolate];
     if (!rule.seriesKey || key.some((value, i) => value !== rule.seriesKey[i])) {
       rule.yWindow = null;
-      rule.samples = view?.data && view.track ? series(view, joint, metric, rule.other) : null;
+      rule.samples = view?.data && view.track ? series(preparedView(view), joint, metric, rule.other) : null;
       rule.seriesKey = key;
     }
     const op = rule.operator.value;
@@ -591,6 +747,7 @@ function refresh() {
   $('exportSignals').disabled = !rules.length;
   saveRules();
   paint();
+  paintProcessing();
 }
 
 const settingIds = ['logic','minimum','gap','modelMode','phenomenon'];
@@ -599,6 +756,7 @@ let saveQueue = Promise.resolve();
 
 function signalSettings() {
   return {version: 1, controls: Object.fromEntries(settingIds.map(id => [id,$(id).value])),
+    processing: {...processing},
     rules: rules.map(rule => ({joint:+rule.joint.value, other:rule.other, video:rule.video,
       videoName:rule.videoName, videoIndex:rule.videoIndex,
       metric:rule.metric.value, operator:rule.operator.value, threshold:rule.threshold.value,
@@ -639,6 +797,8 @@ function applySignalSettings(saved) {
   $('autoStatus').textContent = '';
   const defaults = {logic:'any',minimum:'.2',gap:'.15',modelMode:'pose',phenomenon:''};
   for (const id of settingIds) $(id).value = saved?.controls?.[id] ?? defaults[id];
+  processing = cleanProcessing(saved?.processing);
+  paintProcessing();
   let count = 0;
   for (const rule of saved?.rules ?? []) {
     if (Number.isInteger(rule.joint) && joints[rule.joint] &&
@@ -1381,6 +1541,29 @@ $('fit').onclick = () => {
   refresh();
 };
 $('analyze').onclick = analyze;
+$('openProcessing').onclick = () => {
+  $('processingDialog').showModal();
+  paintProcessing();
+};
+$('closeProcessing').onclick = () => $('processingDialog').close();
+$('reprocess').onclick = reprocess;
+$('resetProcessing').onclick = () => {
+  processing = {...processingDefaults};
+  fillProcessingInputs();
+  refresh();
+  paintProcessing();
+};
+for (const [name, id] of Object.entries(processingFields)) {
+  $(id).addEventListener('input', () => {
+    const input = $(id);
+    if (input.value === '' && name === 'maxGap') processing.maxGap = null;
+    else if (input.value === '' || !Number.isFinite(input.valueAsNumber)) return;
+    else processing = cleanProcessing({...processing, [name]: input.valueAsNumber});
+    if (!trackingFields.includes(name)) schedule();
+    else refresh();
+    paintProcessing();
+  });
+}
 $('addRule').onclick = () => openPointPicker(
   $('pointDialog'), $('modelMode').value === 'hands' || views.some(view => view.data?.hand_device), addRule);
 $('closePoints').onclick = () => $('pointDialog').close();

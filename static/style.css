@@ -103,6 +103,14 @@ output { font-variant-numeric: tabular-nums; }
 .shutdown:hover:not(:disabled) { background: #4b2b35; }
 dialog { width: min(570px, calc(100% - 24px)); padding: 16px; color: inherit; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
 dialog::backdrop { background: #070d17b0; }
+.processing-dialog { width: min(680px, calc(100% - 24px)); }
+.processing-dialog h3 { margin: 14px 0 2px; font-size: 1rem; }
+.processing-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 8px 14px; }
+.processing-grid label { display: flex; flex-direction: column; gap: 3px; }
+#processingSummary { margin: 14px 0 6px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; font-size: .9rem; color: var(--muted); }
+#processingSummary p { margin: 3px 0; }
+#processingSummary .stale { color: #ffc375; font-weight: 600; }
+#reprocess.needed { box-shadow: 0 0 0 2px #ffc375; }
 .folder-path { display: flex; gap: 8px; }
 .folder-path input { flex: 1; min-width: 0; padding: 6px 8px; background: #1a2a3e; border: 1px solid #394e68; border-radius: 7px; }
 #folders { display: grid; gap: 5px; max-height: 240px; overflow: auto; margin: 10px 0; }

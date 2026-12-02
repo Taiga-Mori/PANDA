@@ -305,3 +305,66 @@ export function trackJumps(view, limits = trackJumpLimits) {
   }
   return events;
 }
+
+// Keypoint preprocessing for the selected person, applied before any metric is computed.
+// Body points below `confidence` become missing (their confidence is kept for the confidence
+// metric). Gaps up to `interpolate` seconds between two valid samples are filled linearly,
+// including samples where the person was not detected at all. Returns a view whose frames
+// carry the cleaned person; other people are untouched.
+export const preprocessDefaults = {confidence: .3, interpolate: .5};
+
+export function preprocessView(view, {confidence = preprocessDefaults.confidence,
+  interpolate = preprocessDefaults.interpolate} = {}) {
+  const frames = view?.data?.frames;
+  if (!frames || !view.track) return view;
+  const track = view.track;
+  const entries = frames.map(([, people]) => people[track] || null);
+  const times = frames.map(([time]) => time);
+  const valid = point => point && Number.isFinite(point[0]) && Number.isFinite(point[1]) && (point[0] || point[1]);
+  const step = view.data.step || 0;
+  const limit = Math.max(0, interpolate || 0) + step * .5 + 1e-6;
+  const lerp = (a, b, f) => a + (b - a) * f;
+  // Fill a per-sample series of values (null = missing) across short gaps.
+  const fill = (values, blend) => {
+    const out = values.slice();
+    let previous = -1;
+    for (let i = 0; i < values.length; i++) {
+      if (values[i] == null) continue;
+      if (previous >= 0 && i - previous > 1 && times[i] - times[previous] <= limit) {
+        for (let k = previous + 1; k < i; k++) {
+          out[k] = blend(values[previous], values[i], (times[k] - times[previous]) / (times[i] - times[previous]));
+        }
+      }
+      previous = i;
+    }
+    return out;
+  };
+  const pointCount = Math.max(0, ...entries.map(entry => entry?.[1]?.length || 0));
+  const boxes = fill(entries.map(entry => entry?.[0] || null), (a, b, f) => a.map((value, i) => lerp(value, b[i], f)));
+  const points = Array.from({length: pointCount}, (_, joint) => fill(
+    entries.map(entry => {
+      const point = entry?.[1]?.[joint];
+      return valid(point) && !(point[2] < confidence) ? point : null;
+    }),
+    (a, b, f) => [lerp(a[0], b[0], f), lerp(a[1], b[1], f), NaN]));
+  const hasHands = entries.some(entry => entry?.[2]);
+  const hands = hasHands ? [0, 1].map(side => fill(
+    entries.map(entry => entry?.[2]?.[side] || null),
+    (a, b, f) => a.map((point, i) => [lerp(point[0], b[i][0], f), lerp(point[1], b[i][1], f)]))) : null;
+  let changed = 0;
+  const cleaned = frames.map((frame, index) => {
+    const entry = entries[index];
+    if (!entry && !boxes[index]) return frame;
+    const body = Array.from({length: pointCount}, (_, joint) => {
+      if (points[joint][index]) return points[joint][index];
+      const original = entry?.[1]?.[joint];
+      return [NaN, NaN, original?.[2] ?? NaN];
+    });
+    const person = [entry?.[0] || boxes[index], body];
+    if (hands) person.push([hands[0][index], hands[1][index]]);
+    else if (entry?.[2]) person.push(entry[2]);
+    if (!entry) changed++;
+    return [frame[0], {...frame[1], [track]: person}, ...frame.slice(2)];
+  });
+  return {...view, data: {...view.data, frames: cleaned}, filledSamples: changed};
+}

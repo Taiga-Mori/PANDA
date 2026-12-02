@@ -58,3 +58,27 @@ console.log('signal metrics and binary detection: ok');
   assert(sizes[0].reasons.includes('size'));
   console.log('track jump detection: ok');
 }
+
+{
+  const person = (x, c = .9) => [[x - 10, 0, x + 10, 40], [[x, 5, c], [x + 4, 5, c]]];
+  const frames = [[0, {'1': person(0)}], [.1, {}], [.2, {}], [.3, {'1': person(30)}],
+    [.4, {'1': person(40, .1)}], [.5, {'1': person(50)}], [2, {'1': person(200)}]];
+  const view = {offset: 0, track: '1', data: {step: .1, frames}};
+  const cleaned = signals.preprocessView(view, {confidence: .3, interpolate: .5});
+  const at = i => cleaned.data.frames[i][1]['1'];
+  const round = values => values.map(value => Math.round(value * 1e6) / 1e6);
+  assert.equal(cleaned.filledSamples, 2);
+  assert.deepEqual(round(at(1)[1][0].slice(0, 2)), [10, 5]);
+  assert.deepEqual(round(at(2)[0]), [10, 0, 30, 40]);
+  assert.deepEqual(round(at(4)[1][0].slice(0, 2)), [40, 5]);
+  assert(Number.isNaN(at(4)[1][0][2]));
+  assert.equal(cleaned.data.frames[5][1]['1'][1][0][0], 50);
+  const none = signals.preprocessView(view, {confidence: .3, interpolate: 0});
+  assert.equal(none.data.frames[1][1]['1'], undefined);
+  assert(Number.isNaN(none.data.frames[4][1]['1'][1][0][0]));
+  assert.equal(none.data.frames[4][1]['1'][1][0][2], .1);
+  const xs = signals.series(cleaned, 0, 'x');
+  assert.equal(xs.length, 7);
+  assert(xs.every(([, value]) => Number.isFinite(value)));
+  console.log('keypoint preprocessing: ok');
+}

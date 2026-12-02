@@ -60,6 +60,7 @@
         <label>Samples/s<input id="rate" type="number" min="1" max="60" step="1" value="10"></label>
         <label>Model<select id="modelMode"><option value="pose">Body pose</option><option value="hands">Body + fingers</option></select></label>
         <button id="analyze" class="primary" disabled>Analyze pose</button>
+        <button id="openProcessing">Processing settings</button>
       </div>
       <p id="status" role="status"></p>
     </section>
@@ -123,6 +124,25 @@
     </div>
   </section>
 </main>
+<dialog id="processingDialog" class="processing-dialog" aria-labelledby="processingTitle">
+  <div class="section-head"><h2 id="processingTitle">Processing settings</h2><button id="closeProcessing" aria-label="Close">×</button></div>
+  <h3>Person ID post-processing</h3>
+  <p class="plot-guide">Applied with Reprocess. Saved pose results are reused, so pose estimation is not rerun.</p>
+  <div class="processing-grid">
+    <label>Max speed (box diagonals/s)<input id="procMaxSpeed" type="number" min=".05" max="20" step=".05"></label>
+    <label>Allowed jitter (box diagonals)<input id="procJitter" type="number" min="0" max="2" step=".01"></label>
+    <label>Max box area change (×)<input id="procAreaChange" type="number" min="1.05" max="100" step=".1"></label>
+    <label>Max time a person can be lost (s)<input id="procMaxGap" type="number" min=".1" max="30" step=".1" placeholder="Auto"></label>
+  </div>
+  <h3>Keypoints</h3>
+  <p class="plot-guide">Applied to signals immediately.</p>
+  <div class="processing-grid">
+    <label>Min keypoint confidence<input id="procConfidence" type="number" min="0" max="1" step=".05"></label>
+    <label>Fill gaps up to (s)<input id="procInterpolate" type="number" min="0" max="10" step=".1"></label>
+  </div>
+  <div id="processingSummary"></div>
+  <div class="section-head"><button id="resetProcessing">Restore defaults</button><button class="primary" id="reprocess">Reprocess</button></div>
+</dialog>
 <dialog id="pointDialog" aria-labelledby="pointTitle">
   <div class="section-head"><h2 id="pointTitle">Choose keypoints</h2><button id="closePoints" aria-label="Close">×</button></div>
   <p class="plot-guide">Click one point or drag between two points.</p>

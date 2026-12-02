@@ -111,7 +111,7 @@ body.dragging-piece, body.dragging-piece * { cursor: grabbing !important; }
 .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 14px; margin: 0; padding: 7px 10px; border: 1px solid var(--line); border-radius: 7px; }
 .stats dt { font-size: .84rem; color: var(--muted); }
 .stats dd { margin: 0; color: var(--green); font-size: 1.13rem; font-weight: 650; font-variant-numeric: tabular-nums; }
-#intervals { position: relative; display: grid; gap: 5px; max-height: 340px; margin-top: 8px; padding: 2px 4px 2px 2px; overflow: auto; color: var(--muted); scroll-behavior: smooth; }
+#intervals { position: relative; display: grid; gap: 5px; max-height: 340px; margin: 0 0 12px; padding: 2px 4px 2px 2px; overflow: auto; color: var(--muted); scroll-behavior: smooth; }
 .event-row { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px; align-items: center; border-radius: 8px; }
 .event-row .segment { text-align: left; font-variant-numeric: tabular-nums; border-left: 4px solid var(--green); white-space: nowrap; }
 .event-row .event-label { width: 100%; min-height: 35px; padding: 5px 10px; border: 1px solid #394e68; border-radius: 7px; background: #0e1826; }

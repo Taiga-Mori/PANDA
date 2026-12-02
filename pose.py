@@ -96,6 +96,15 @@ def _pose_distance(a, b, box_a, box_b):
     return distances[len(distances) // 2]
 
 
+# People are assumed to be seated or walking slowly (about 1 m/s at most), so a person box
+# cannot move faster than about 0.9 box diagonals per second. Larger jumps are treated as
+# a different person instead of the same track. Keep in sync with trackJumpLimits in signals.js.
+MAX_SPEED = 0.9      # box diagonals per second
+JITTER = 0.06        # box diagonals of keypoint / box noise allowed at any sample rate
+MAX_AREA_CHANGE = 0.7    # |log(area ratio)| allowed per sample (about 2x)
+AREA_CHANGE_RATE = 0.5   # extra |log(area ratio)| allowed per second
+
+
 def _track_cost(state, detection, raw_id, time, max_gap):
     import math
 
@@ -103,11 +112,19 @@ def _track_cost(state, detection, raw_id, time, max_gap):
     x, y, width, height = _box_geometry(box)
     old_x, old_y, old_width, old_height = _box_geometry(state["box"])
     elapsed = max(0, time - state["time"])
-    predicted_x = old_x + state["velocity"][0] * elapsed
-    predicted_y = old_y + state["velocity"][1] * elapsed
-    scale = max(32.0, math.hypot(width, height), math.hypot(old_width, old_height))
+    scale = max(32.0, math.hypot(old_width, old_height))
+    # Never predict faster than slow walking, so a noisy velocity cannot open the gate.
+    velocity_x, velocity_y = state["velocity"]
+    speed = math.hypot(velocity_x, velocity_y)
+    if speed > MAX_SPEED * scale:
+        velocity_x, velocity_y = velocity_x * MAX_SPEED * scale / speed, velocity_y * MAX_SPEED * scale / speed
+    predicted_x = old_x + velocity_x * elapsed
+    predicted_y = old_y + velocity_y * elapsed
     center = math.hypot(x - predicted_x, y - predicted_y) / scale
-    if center > 2.25:
+    if center > JITTER + MAX_SPEED * elapsed:
+        return float("inf")
+    area = abs(math.log(width * height / (old_width * old_height)))
+    if area > MAX_AREA_CHANGE + AREA_CHANGE_RATE * elapsed:
         return float("inf")
     size = abs(math.log(width / old_width)) + abs(math.log(height / old_height))
     pose = _pose_distance(state["points"], points, state["box"], box)
@@ -169,7 +186,7 @@ def stabilize_tracks(frames, max_gap=1.0, cost_limit=2.35):
                                  "velocity": velocity, "raw_id": raw_id, "matches": matches}
             stable_people[stable_id] = detection
         stable_frames.append([time, stable_people])
-    return stable_frames, {"method": "motion-pose-v1", "raw_tracks": len(raw_ids),
+    return stable_frames, {"method": "motion-pose-v2-slow", "raw_tracks": len(raw_ids),
                            "stable_tracks": len(tracks), "id_repairs": repairs}
 
 

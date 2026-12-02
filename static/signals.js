@@ -258,12 +258,15 @@ export function overlap(predicted, reference, from, to) {
 // or box centre when shoulders are missing) jumps too far between samples, or the person box
 // suddenly changes size. Distances are relative to the previous box diagonal so they do not
 // depend on video resolution or how close the person stands to the camera.
-export const trackJumpLimits = {jump: .15, speed: 1.2, height: .3, area: .55, merge: .3};
+// People are assumed to be seated or walking slowly, matching MAX_SPEED/JITTER in pose.py:
+// a move is suspicious beyond jitter + speed × elapsed seconds.
+export const trackJumpLimits = {jitter: .06, speed: .9, height: .3, heightRate: .3,
+  area: .55, areaRate: .5, confidence: .4, merge: .3};
 
 export function trackJumps(view, limits = trackJumpLimits) {
   const frames = view?.data?.frames;
   if (!frames || !view.track) return [];
-  const usable = p => p && p[2] >= .15 && Number.isFinite(p[0]) && Number.isFinite(p[1]) && (p[0] || p[1]);
+  const usable = p => p && p[2] >= limits.confidence && Number.isFinite(p[0]) && Number.isFinite(p[1]) && (p[0] || p[1]);
   const events = [];
   let previous = null;
   for (const [localTime, tracks] of frames) {
@@ -283,8 +286,9 @@ export function trackJumps(view, limits = trackJumpLimits) {
       const heightChange = Math.abs(Math.log(current.height / previous.height));
       const areaChange = Math.abs(Math.log(current.width * current.height / (previous.width * previous.height)));
       const reasons = [];
-      if (moved > limits.jump && moved / elapsed > limits.speed) reasons.push('jump');
-      if (heightChange > limits.height || areaChange > limits.area) reasons.push('size');
+      if (moved > limits.jitter + limits.speed * elapsed) reasons.push('jump');
+      if (heightChange > limits.height + limits.heightRate * elapsed ||
+          areaChange > limits.area + limits.areaRate * elapsed) reasons.push('size');
       if (reasons.length) {
         const last = events.at(-1);
         if (last && current.time - last.end <= limits.merge) {

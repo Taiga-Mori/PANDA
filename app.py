@@ -95,20 +95,32 @@ def run(args):
             if path.is_file() and path.suffix.lower() in VIDEO_SUFFIXES:
                 catalog.append(register(path))
 
-    def analyze(job, path, start, end, rate, pose_path, legacy_pose_path, result_path, hands):
+    def restabilize(source, target):
+        """Rerun only the ID post-processing on an older cached result (no YOLO/hand rerun)."""
+        result = json.loads(source.read_text())
+        frames, tracking = stabilize_tracks(
+            result["frames"], max_gap=min(2.0, max(1.0, 5 / result["rate"])))
+        result.update(frames=frames, tracking=tracking)
+        write_cache(target, result)
+        return result
+
+    def analyze(job, path, start, end, rate, pose_path, earlier_pose_paths, result_path,
+                earlier_result_path, hands):
         try:
+            earlier_pose = next((item for item in earlier_pose_paths if item.is_file()), None)
             if result_path.is_file():
                 job.update(result_file=result_path, reused=True)
+            elif hands and earlier_result_path is not None and earlier_result_path.is_file():
+                job.update(stage="Tracking")
+                restabilize(earlier_result_path, result_path)
+                job.update(result_file=result_path, reused=True, tracks_reprocessed=True)
             else:
                 if pose_path.is_file():
                     result = json.loads(pose_path.read_text())
                     job.update(pose_reused=True)
-                elif legacy_pose_path.is_file():
-                    result = json.loads(legacy_pose_path.read_text())
-                    frames, tracking = stabilize_tracks(
-                        result["frames"], max_gap=min(2.0, max(1.0, 5 / result["rate"])))
-                    result.update(frames=frames, tracking=tracking)
-                    write_cache(pose_path, result)
+                elif earlier_pose is not None:
+                    job.update(stage="Tracking")
+                    result = restabilize(earlier_pose, pose_path)
                     job.update(pose_reused=True, tracks_reprocessed=True)
                 else:
                     job.update(stage="Pose")
@@ -306,7 +318,9 @@ def run(args):
                             ensure_hand_weights(args.hands_model)
                     model_identity = file_identity(model)
                     source_identity = file_identity(path)
-                    signature = (5, source_identity, model_identity, start, end, rate)
+                    # Version 6: ID post-processing assumes seated or slowly walking people.
+                    signature = (6, source_identity, model_identity, start, end, rate)
+                    previous_signature = (5, source_identity, model_identity, start, end, rate)
                     pose_key = signature_key(signature)
                     pose_path = folder / cache_filename("body", path, start, end, rate, pose_key)
                     hashed_pose_path = folder / f"pose-{pose_key}.json"
@@ -318,6 +332,10 @@ def run(args):
                     hashed_legacy_path = folder / f"pose-{legacy_key}.json"
                     if not legacy_pose_path.is_file() and hashed_legacy_path.is_file():
                         hashed_legacy_path.replace(legacy_pose_path)
+                    previous_pose_path = folder / cache_filename(
+                        "body", path, start, end, rate, signature_key(previous_signature))
+                    earlier_pose_paths = [previous_pose_path, legacy_pose_path]
+                    earlier_result_path = None
                     hand_model = args.hands_model
                     hand_identity = file_identity(hand_model) if hands else None
                     if hands:
@@ -326,6 +344,9 @@ def run(args):
                         hashed_hands_path = folder / f"hands-{hands_key}.json"
                         if not result_path.is_file() and hashed_hands_path.is_file():
                             hashed_hands_path.replace(result_path)
+                        earlier_result_path = folder / cache_filename(
+                            "body-fingers", path, start, end, rate,
+                            signature_key((previous_signature, hand_identity)))
                     else:
                         result_path = pose_path
                     with cache_lock:
@@ -338,7 +359,8 @@ def run(args):
                             cache[result_path] = key
                             jobs[key] = {"progress": 0, "stage": "Queued"}
                             worker.submit(analyze, jobs[key], path, start, end, rate,
-                                          pose_path, legacy_pose_path, result_path, hands)
+                                          pose_path, earlier_pose_paths, result_path,
+                                          earlier_result_path, hands)
                     self.json_response({"job": key}, status=202)
                 else:
                     self.send_error(404)

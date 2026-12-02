@@ -109,6 +109,7 @@ Analysis complete|解析完了|分析完成|분석 완료|Análisis completado
 {count} body analyses reused|身体姿勢の結果 {count} 件を再利用|复用了 {count} 项身体分析|신체 분석 {count}개 재사용|{count} análisis corporales reutilizados
 Queued|待機中|排队中|대기 중|En cola
 Pose|姿勢|姿态|자세|Postura
+Tracking|人物IDの再判定|重新判定人物 ID|인물 ID 재판정|Reasignación de ID
 Hands|手|手部|손|Manos
 Video|動画|视频|동영상|Vídeo
 Joint|部位|部位|관절|Articulación

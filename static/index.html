@@ -4,14 +4,20 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>PANDA</title>
+  <link rel="icon" type="image/png" href="/panda-app-icon.png">
+  <link rel="apple-touch-icon" href="/panda-app-icon.png">
   <link rel="stylesheet" href="/style.css">
 </head>
 <body>
-<header class="masthead"><div class="mark" aria-hidden="true">∿</div><h1>PANDA</h1>
+<header class="masthead"><img class="mark" src="/panda-app-icon.png" alt=""><h1>PANDA</h1>
   <button id="project" class="project" title="Choose where to save analysis results">Choose project folder</button>
+  <button id="shutdown" class="shutdown" type="button" title="Stop PANDA">Exit</button>
   <select id="language" aria-label="Language"><option value="en">English</option><option value="ja">日本語</option>
     <option value="zh">简体中文</option><option value="ko">한국어</option><option value="es">Español</option></select>
 </header>
+<div id="signalDrop" class="drop-overlay" role="status" hidden>
+  <div>Drop signal settings JSON to load</div>
+</div>
 <dialog id="projectDialog" aria-labelledby="projectTitle">
   <div class="section-head"><h2 id="projectTitle">Project folder</h2><button id="closeProject" aria-label="Close">×</button></div>
   <p class="plot-guide">Choose a folder on the machine running this app. Analysis results are saved there.</p>
@@ -21,7 +27,7 @@
 </dialog>
 <main>
   <div class="panel phenomenon">
-    <label for="phenomenon">Target phenomenon</label>
+    <label for="phenomenon">Target gesture</label>
     <input id="phenomenon" type="text" maxlength="150" placeholder="e.g. R_gesture">
   </div>
   <div class="workspace">
@@ -36,14 +42,17 @@
       <div id="views" class="views"></div>
       <p id="empty" class="empty">Open one or more videos to begin.</p>
       <div class="transport">
-        <button id="play" class="primary" disabled>Play</button>
+        <button id="play" class="primary" type="button" aria-keyshortcuts="Space" title="Play or pause (Space)" disabled>Play</button>
+        <button id="playSelection" type="button" aria-keyshortcuts="Meta+Space Control+Space" title="Play selected range (Command/Ctrl + Space)" disabled>Play range</button>
+        <button id="previousFrame" class="frame-step" type="button" aria-keyshortcuts="ArrowLeft" title="Previous frame (Left arrow)" disabled>◀</button>
+        <button id="nextFrame" class="frame-step" type="button" aria-keyshortcuts="ArrowRight" title="Next frame (Right arrow)" disabled>▶</button>
         <input id="seek" type="range" min="0" max="0" step=".001" value="0" aria-label="Playback position" disabled>
         <output id="clock">00:00.000 / 00:00.000</output>
       </div>
       <div class="selection-controls">
         <canvas id="timeSelection" aria-label="Drag to highlight a time range"></canvas>
         <output id="selectionTime">Drag to highlight a time range</output>
-        <button id="clearSelection" disabled>Clear range</button>
+        <button id="clearSelection" aria-keyshortcuts="Delete Backspace" title="Clear range (Delete)" disabled>Clear range</button>
       </div>
       <div class="analysis">
         <label>Start (s)<input id="start" type="number" min="0" step=".001" value="0"></label>
@@ -62,9 +71,12 @@
           <button id="fit">Full view</button>
           <button id="addRule">Add signal</button>
           <button id="autoSignals" disabled>Auto</button>
+          <label class="button">Load settings<input id="importSignals" type="file" accept=".json,application/json"></label>
+          <button id="exportSignals" disabled>Export settings</button>
         </div>
       </div>
       <p class="plot-guide">Click to seek. Drag an amber line to set its threshold.</p>
+      <p class="plot-guide">Drop a signal settings JSON anywhere to reuse metrics and thresholds.</p>
       <div id="rules"></div>
       <p id="emptySignals" class="plot-guide">Choose keypoints to add your first signal.</p>
       <p id="autoStatus" role="status"></p>
@@ -72,19 +84,24 @@
   </div>
   <section class="panel" aria-labelledby="results-title">
     <div class="section-head">
-      <h2 id="results-title">Combined detections</h2>
-      <div class="actions"><button id="csv" disabled>Export CSV</button><button id="eaf" disabled>Export EAF</button></div>
+      <h2 id="results-title">Target gesture detections</h2>
+      <div class="actions">
+        <button id="previousEvent" disabled>◀ Previous event</button>
+        <button id="playEvent" disabled>Play event</button>
+        <button id="nextEvent" disabled>Next event ▶</button>
+        <button id="csv" disabled>Export CSV</button>
+        <button id="eaf" disabled>Export EAF</button>
+      </div>
     </div>
     <div class="settings-grid">
-      <label>Match per label<select id="logic"><option value="any">Any signal (OR)</option><option value="all">All signals (AND)</option></select></label>
-      <label>Min. confidence<input id="confidence" type="number" min="0" max="1" step=".05" value=".35"></label>
+      <label>Match signals<select id="logic"><option value="any">Any signal (OR)</option><option value="all">All signals (AND)</option></select></label>
       <label>Min. duration (s)<input id="minimum" type="number" min="0" step=".05" value=".2"></label>
       <label>Join gaps up to (s)<input id="gap" type="number" min="0" step=".05" value=".15"></label>
     </div>
     <div class="results">
       <div>
-        <canvas id="combined" class="plot" aria-label="Combined detections and reference timeline"></canvas>
-        <div class="legend"><span class="prediction">Gesture</span><span class="self-touch">Self-touch</span><span class="home-position">Home</span><span class="annotation">Reference</span><output id="score"></output></div>
+        <canvas id="combined" class="plot" aria-label="Target gesture detections and reference timeline"></canvas>
+        <div class="legend"><span class="prediction">Target gesture</span><span class="annotation">Reference</span><output id="score"></output></div>
         <div class="reference">
           <label class="button">Open reference EAF<input id="reference" type="file" accept=".eaf"></label>
           <select id="tier" aria-label="Reference tier" disabled><option value="">Choose a tier</option></select>

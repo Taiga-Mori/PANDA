@@ -10,13 +10,13 @@ import mimetypes
 from pathlib import Path
 import re
 import shutil
-from threading import Lock
+from threading import Lock, Thread
 from urllib.parse import parse_qs, unquote, urlsplit
 from urllib.request import urlretrieve
 from uuid import uuid4
 
 from hands import enrich, ensure_hand_weights
-from pose import extract, resolve_device
+from pose import extract, resolve_device, stabilize_tracks, video_info
 
 ROOT = Path(__file__).resolve().parent
 WORK = ROOT / ".work"
@@ -43,6 +43,17 @@ def signature_key(signature):
     return sha256(repr(signature).encode()).hexdigest()
 
 
+def cache_token(value):
+    return f"{value:g}".replace("-", "m").replace(".", "p")
+
+
+def cache_filename(kind, video, start, end, rate, key):
+    name = re.sub(r"[^\w.-]+", "_", video.stem, flags=re.UNICODE).strip("._-") or "video"
+    name = name[:48]
+    limit = "end" if end is None else f"{cache_token(end)}s"
+    return f"{kind}-{name}-{cache_token(start)}s-{limit}-{cache_token(rate)}sps-{key[:12]}.json"
+
+
 def write_cache(path, result):
     temporary = path.with_name(f"{path.name}.{uuid4().hex}.tmp")
     try:
@@ -65,22 +76,26 @@ def run(args):
         workspace = Path(project).expanduser().resolve()
         if not workspace.is_dir():
             raise ValueError("Choose an existing project folder.")
-        return workspace / ".gesture-cache" / "signals.json"
+        return workspace / ".gesture-cache" / "signal-settings.json"
     worker = ThreadPoolExecutor(max_workers=1)
 
     def register(path):
         key = uuid4().hex
         media[key] = path
+        try:
+            _, _, duration, fps = video_info(path)
+        except (ValueError, OSError):
+            duration, fps = None, None
         return dict(id=key, name=path.name, uri=path.as_uri(),
                     mime=mimetypes.guess_type(path)[0] or "application/octet-stream",
-                    url=f"/video/{key}")
+                    url=f"/video/{key}", duration=duration, fps=fps)
 
     if args.videos:
         for path in sorted(args.videos.resolve().iterdir()):
             if path.is_file() and path.suffix.lower() in VIDEO_SUFFIXES:
                 catalog.append(register(path))
 
-    def analyze(job, path, start, end, rate, pose_path, result_path, hands):
+    def analyze(job, path, start, end, rate, pose_path, legacy_pose_path, result_path, hands):
         try:
             if result_path.is_file():
                 job.update(result_file=result_path, reused=True)
@@ -88,6 +103,13 @@ def run(args):
                 if pose_path.is_file():
                     result = json.loads(pose_path.read_text())
                     job.update(pose_reused=True)
+                elif legacy_pose_path.is_file():
+                    result = json.loads(legacy_pose_path.read_text())
+                    frames, tracking = stabilize_tracks(
+                        result["frames"], max_gap=min(2.0, max(1.0, 5 / result["rate"])))
+                    result.update(frames=frames, tracking=tracking)
+                    write_cache(pose_path, result)
+                    job.update(pose_reused=True, tracks_reprocessed=True)
                 else:
                     job.update(stage="Pose")
                     result = extract(path, args.model, start, end, rate,
@@ -169,7 +191,23 @@ def run(args):
                     self.json_response(catalog)
                 elif route == "/api/signals":
                     path = settings_file(parse_qs(parsed.query)["project"][0])
-                    self.json_response(json.loads(path.read_text()) if path.is_file() else None)
+                    legacy = path.with_name("signals.json")
+                    if not path.is_file() and legacy.is_file():
+                        legacy.replace(path)
+                    settings = json.loads(path.read_text()) if path.is_file() else None
+                    changed = False
+                    controls = settings.get("controls") if isinstance(settings, dict) else None
+                    if isinstance(controls, dict) and "confidence" in controls:
+                        controls.pop("confidence")
+                        changed = True
+                    rules = settings.get("rules", []) if isinstance(settings, dict) else []
+                    for rule in rules if isinstance(rules, list) else []:
+                        if isinstance(rule, dict) and "joinMissing" in rule:
+                            rule.pop("joinMissing")
+                            changed = True
+                    if changed:
+                        write_cache(path, settings)
+                    self.json_response(settings)
                 elif route == "/api/directories":
                     path = Path(parse_qs(parsed.query).get("path", [str(ROOT)])[0]).expanduser().resolve()
                     entries = [item for item in path.iterdir() if not item.name.startswith(".")]
@@ -185,7 +223,8 @@ def run(args):
                     self.json_response(state)
                 elif route.startswith("/video/") and key in media:
                     self.send_file(media[key], allow_range=True)
-                elif route in {"/", "/style.css", "/app.js", "/signals.js", "/i18n.js", "/point-picker.js"}:
+                elif route in {"/", "/style.css", "/app.js", "/signals.js", "/i18n.js", "/point-picker.js",
+                               "/panda-app-icon.png"}:
                     self.send_file(ROOT / "static" / (key or "index.html"))
                 else:
                     self.send_error(404)
@@ -201,7 +240,12 @@ def run(args):
                 return
             try:
                 size = int(self.headers.get("Content-Length", 0))
-                if self.path == "/api/signals":
+                if self.path == "/api/shutdown":
+                    if size:
+                        raise ValueError("Invalid shutdown request.")
+                    self.json_response({"stopping": True})
+                    Thread(target=self.server.shutdown, daemon=True).start()
+                elif self.path == "/api/signals":
                     if not 0 < size <= 256 * 1024:
                         raise ValueError("Invalid signal settings.")
                     options = json.loads(self.rfile.read(size))
@@ -209,6 +253,9 @@ def run(args):
                     settings = options["settings"]
                     if not isinstance(settings, dict) or settings.get("version") != 1 or not isinstance(settings.get("rules"), list):
                         raise ValueError("Invalid signal settings.")
+                    for rule in settings["rules"]:
+                        if isinstance(rule, dict):
+                            rule.pop("joinMissing", None)
                     path.parent.mkdir(exist_ok=True)
                     write_cache(path, settings)
                     self.json_response({"saved": True})
@@ -258,12 +305,29 @@ def run(args):
                         if hands:
                             ensure_hand_weights(args.hands_model)
                     model_identity = file_identity(model)
-                    signature = (4, file_identity(path), model_identity, start, end, rate)
-                    pose_path = folder / f"pose-{signature_key(signature)}.json"
+                    source_identity = file_identity(path)
+                    signature = (5, source_identity, model_identity, start, end, rate)
+                    pose_key = signature_key(signature)
+                    pose_path = folder / cache_filename("body", path, start, end, rate, pose_key)
+                    hashed_pose_path = folder / f"pose-{pose_key}.json"
+                    if not pose_path.is_file() and hashed_pose_path.is_file():
+                        hashed_pose_path.replace(pose_path)
+                    legacy_key = signature_key((4, source_identity, model_identity, start, end, rate))
+                    legacy_pose_path = folder / cache_filename(
+                        "body-legacy-v4", path, start, end, rate, legacy_key)
+                    hashed_legacy_path = folder / f"pose-{legacy_key}.json"
+                    if not legacy_pose_path.is_file() and hashed_legacy_path.is_file():
+                        hashed_legacy_path.replace(legacy_pose_path)
                     hand_model = args.hands_model
                     hand_identity = file_identity(hand_model) if hands else None
-                    result_path = (folder / f"hands-{signature_key((signature, hand_identity))}.json"
-                                   if hands else pose_path)
+                    if hands:
+                        hands_key = signature_key((signature, hand_identity))
+                        result_path = folder / cache_filename("body-fingers", path, start, end, rate, hands_key)
+                        hashed_hands_path = folder / f"hands-{hands_key}.json"
+                        if not result_path.is_file() and hashed_hands_path.is_file():
+                            hashed_hands_path.replace(result_path)
+                    else:
+                        result_path = pose_path
                     with cache_lock:
                         key = cache.get(result_path)
                         if key is not None and "result_file" in jobs[key]:
@@ -274,7 +338,7 @@ def run(args):
                             cache[result_path] = key
                             jobs[key] = {"progress": 0, "stage": "Queued"}
                             worker.submit(analyze, jobs[key], path, start, end, rate,
-                                          pose_path, result_path, hands)
+                                          pose_path, legacy_pose_path, result_path, hands)
                     self.json_response({"job": key}, status=202)
                 else:
                     self.send_error(404)

@@ -33,7 +33,7 @@ def video_info(path):
         height = int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
         if fps <= 0 or count <= 0 or not width or not height:
             raise ValueError("Could not read video metadata.")
-        return width, height, count / fps
+        return width, height, count / fps, fps
     finally:
         cap.release()
 
@@ -63,6 +63,116 @@ def sampled_frames(path, width, height, start, end, rate):
                 process.terminate()
 
 
+def _box_geometry(box):
+    width = max(1.0, box[2] - box[0])
+    height = max(1.0, box[3] - box[1])
+    return ((box[0] + box[2]) / 2, (box[1] + box[3]) / 2, width, height)
+
+
+def _box_iou(a, b):
+    left, top = max(a[0], b[0]), max(a[1], b[1])
+    right, bottom = min(a[2], b[2]), min(a[3], b[3])
+    intersection = max(0, right - left) * max(0, bottom - top)
+    area_a = max(0, a[2] - a[0]) * max(0, a[3] - a[1])
+    area_b = max(0, b[2] - b[0]) * max(0, b[3] - b[1])
+    union = area_a + area_b - intersection
+    return intersection / union if union else 0
+
+
+def _pose_distance(a, b, box_a, box_b):
+    """Compare body shape independently of the person's image position."""
+    ax, ay, aw, ah = _box_geometry(box_a)
+    bx, by, bw, bh = _box_geometry(box_b)
+    distances = []
+    for left, right in zip(a, b):
+        if len(left) < 3 or len(right) < 3 or left[2] < .15 or right[2] < .15:
+            continue
+        lx, ly = (left[0] - ax) / aw, (left[1] - ay) / ah
+        rx, ry = (right[0] - bx) / bw, (right[1] - by) / bh
+        distances.append(((lx - rx) ** 2 + (ly - ry) ** 2) ** .5)
+    if not distances:
+        return .4
+    distances.sort()
+    return distances[len(distances) // 2]
+
+
+def _track_cost(state, detection, raw_id, time, max_gap):
+    import math
+
+    box, points = detection[:2]
+    x, y, width, height = _box_geometry(box)
+    old_x, old_y, old_width, old_height = _box_geometry(state["box"])
+    elapsed = max(0, time - state["time"])
+    predicted_x = old_x + state["velocity"][0] * elapsed
+    predicted_y = old_y + state["velocity"][1] * elapsed
+    scale = max(32.0, math.hypot(width, height), math.hypot(old_width, old_height))
+    center = math.hypot(x - predicted_x, y - predicted_y) / scale
+    if center > 2.25:
+        return float("inf")
+    size = abs(math.log(width / old_width)) + abs(math.log(height / old_height))
+    pose = _pose_distance(state["points"], points, state["box"], box)
+    gap = elapsed / max_gap
+    raw_bonus = -.12 if raw_id == state["raw_id"] else .08
+    return (1.35 * center + .30 * (1 - _box_iou(state["box"], box)) +
+            .28 * size + .55 * pose + .18 * gap + raw_bonus)
+
+
+def stabilize_tracks(frames, max_gap=1.0, cost_limit=2.35):
+    """Reassociate detections over the full clip to repair fragmented/swapped IDs."""
+    import lap
+    import numpy as np
+
+    tracks = {}
+    raw_ids = set()
+    next_id = 1
+    repairs = 0
+    stable_frames = []
+    for time, people in frames:
+        detections = sorted(people.items(), key=lambda item: (
+            int(item[0]) if str(item[0]).isdigit() else float("inf"), str(item[0])))
+        raw_ids.update(str(raw_id) for raw_id, _ in detections)
+        candidates = [(stable_id, state) for stable_id, state in tracks.items()
+                      if time - state["time"] <= max_gap + 1e-9]
+        assignments = {}
+        if candidates and detections:
+            costs = np.array([[_track_cost(state, detection, str(raw_id), time, max_gap)
+                               for raw_id, detection in detections]
+                              for _, state in candidates], dtype=float)
+            _, matched, _ = lap.lapjv(costs, extend_cost=True, cost_limit=cost_limit)
+            assignments = {column: candidates[row][0] for row, column in enumerate(matched)
+                           if column >= 0}
+        stable_people = {}
+        for column, (raw_id, detection) in enumerate(detections):
+            raw_id = str(raw_id)
+            stable_id = assignments.get(column)
+            if stable_id is None:
+                stable_id = str(next_id)
+                next_id += 1
+                state = None
+            else:
+                state = tracks[stable_id]
+                repairs += raw_id != state["raw_id"]
+            box, points = detection[:2]
+            center_x, center_y, _, _ = _box_geometry(box)
+            velocity = (0.0, 0.0)
+            matches = 1
+            if state is not None:
+                elapsed = time - state["time"]
+                matches = state["matches"] + 1
+                if elapsed > 0:
+                    old_x, old_y, _, _ = _box_geometry(state["box"])
+                    instant = ((center_x - old_x) / elapsed, (center_y - old_y) / elapsed)
+                    weight = .45 if state["matches"] > 1 else 1.0
+                    velocity = (state["velocity"][0] * (1 - weight) + instant[0] * weight,
+                                state["velocity"][1] * (1 - weight) + instant[1] * weight)
+            tracks[stable_id] = {"time": time, "box": box, "points": points,
+                                 "velocity": velocity, "raw_id": raw_id, "matches": matches}
+            stable_people[stable_id] = detection
+        stable_frames.append([time, stable_people])
+    return stable_frames, {"method": "motion-pose-v1", "raw_tracks": len(raw_ids),
+                           "stable_tracks": len(tracks), "id_repairs": repairs}
+
+
 @lru_cache(maxsize=2)
 def load_model(weights, device, half):
     from ultralytics import YOLO
@@ -77,7 +187,7 @@ def extract(path, weights, start, end, rate, progress, device="auto"):
 
     if not shutil.which("ffmpeg"):
         raise RuntimeError("Install FFmpeg and make it available on PATH.")
-    width, height, duration = video_info(path)
+    width, height, duration, source_fps = video_info(path)
     end = min(duration, end) if end is not None else duration
     if end <= start:
         raise ValueError("The analysis range is outside the video.")
@@ -130,6 +240,7 @@ def extract(path, weights, start, end, rate, progress, device="auto"):
         process()
     if not frames:
         raise ValueError("No frames in this range.")
-    return dict(width=width, height=height, duration=duration, start=start,
+    frames, tracking = stabilize_tracks(frames, max_gap=min(2.0, max(1.0, 5 / rate)))
+    return dict(width=width, height=height, duration=duration, source_fps=source_fps, start=start,
                 end=min(end, frames[-1][0] + 1 / rate), rate=rate, step=1 / rate,
-                frames=frames, device=device)
+                frames=frames, device=device, tracking=tracking)

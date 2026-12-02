@@ -1,14 +1,15 @@
-import {joints, measures, metricOptions, series, indexAt, detect, classify, validThreshold, labels, labelColors, parseEaf, exportEaf, overlap} from './signals.js';
+import {joints, measures, metricOptions, series, indexAt, detect, validThreshold, parseEaf, exportEaf, overlap} from './signals.js';
 import {tr, jointLabel, localize, getLanguage, setLanguage} from './i18n.js';
 
 import {openPointPicker, suggestSignals} from './point-picker.js';
 
 const $ = id => document.getElementById(id);
+const poseLinks = [[6,0],[6,1],[0,1],[0,2],[2,4],[1,3],[3,5]];
 const views = [];
 const rules = [];
 let catalogEntries = [];
 let tiers = [], intervals = [], reference = [], windowRange = null, duration = 0;
-let timeSelection = null, rangeDrag = null;
+let timeSelection = null, rangeDrag = null, playbackRange = null, playbackKind = null;
 let busy = false, pendingUpdate = 0;
 let project = localStorage.getItem('panda-project') || localStorage.getItem('hand-gesture-project') || '', browsedFolder = '';
 let folderRequest = 0;
@@ -39,7 +40,11 @@ function personStatus(view, message) {
 }
 const master = () => views[0]?.video;
 const now = () => master()?.currentTime || 0;
-const pause = () => views.forEach(view => view.video.pause());
+const pause = () => {
+  playbackRange = null;
+  playbackKind = null;
+  views.forEach(view => view.video.pause());
+};
 
 async function request(url, options) {
   const response = await fetch(url, options);
@@ -142,6 +147,8 @@ function refreshVideos() {
   $('empty').hidden = views.length > 0;
   $('seek').max = duration;
   $('play').disabled = $('seek').disabled = !duration;
+  $('playSelection').disabled = !duration || !timeSelection;
+  $('previousFrame').disabled = $('nextFrame').disabled = !duration;
   $('analyze').disabled = busy || !views.length;
   $('files').disabled = $('addCatalog').disabled = $('project').disabled = $('modelMode').disabled = busy;
   views.forEach((view, i) => {
@@ -249,8 +256,16 @@ function paintVideo(view) {
     ctx.font = 'bold 15px sans-serif';
     ctx.fillText('#' + id, x + 4, y + 18);
     if (!active) continue;
-    for (const [px, py, confidence] of points) {
-      if (confidence < (number('confidence') || 0)) continue;
+    ctx.lineWidth = 2;
+    for (const [a, b] of poseLinks) {
+      if (!points[a] || !points[b] || !(points[a][0] || points[a][1]) || !(points[b][0] || points[b][1])) continue;
+      ctx.beginPath();
+      ctx.moveTo(points[a][0], points[a][1]);
+      ctx.lineTo(points[b][0], points[b][1]);
+      ctx.stroke();
+    }
+    for (const [px, py] of points) {
+      if (!(px || py)) continue;
       ctx.beginPath();
       ctx.arc(px, py, 4, 0, 2 * Math.PI);
       ctx.fill();
@@ -286,16 +301,16 @@ function addRule(joint, options = {}, update = true) {
     <label class="operator-label">Pass when<select class="operator"><option value=">=">At or above</option><option value="<=">At or below</option><option value="between">Between (two lines)</option></select></label>
     <label class="threshold-label"><span>Threshold</span><input class="threshold" type="number" step="any"></label>
     <label class="upper-label" hidden>Upper bound<input class="upper" type="number" step="any"></label>
-    <label class="label-choice">Label<select class="label"></select></label>
     <label class="signal-gap-label">Join gaps (s)<input class="signalGap" type="number" value="0" min="0" step=".05"></label>
-    <label class="join-missing-label"><input class="joinMissing" type="checkbox"> Include missing samples</label>
     <label class="enable-rule"><input class="enabled" type="checkbox"> Use in detection</label>
     <button class="remove" aria-label="Remove signal">×</button>`;
   const canvas = document.createElement('canvas');
   canvas.className = 'plot';
-  const rule = {canvas, card, other: options.other ?? null, video: options.video || null};
+  const rule = {canvas, card, other: options.other ?? null, video: options.video || null,
+    videoName: options.videoName || null,
+    videoIndex: Number.isInteger(options.videoIndex) ? options.videoIndex : null};
   attachPlot(canvas, rule);
-  for (const name of ['angle', 'joint', 'metric', 'operator', 'threshold', 'upper', 'label', 'signalGap', 'joinMissing', 'enabled']) {
+  for (const name of ['angle', 'joint', 'metric', 'operator', 'threshold', 'upper', 'signalGap', 'enabled']) {
     rule[name] = row.querySelector('.' + name);
   }
   optionList(rule.joint, joints.map((name, i) => [i, jointLabel(name)]), joint);
@@ -304,12 +319,14 @@ function addRule(joint, options = {}, update = true) {
   rule.upper.value = options.upper ?? '';
   rule.operator.value = options.operator ?? '>=';
   rule.signalGap.value = options.signalGap ?? 0;
-  rule.joinMissing.checked = Boolean(options.joinMissing);
   rule.enabled.checked = options.enabled ?? true;
   rule.metric.value = options.metric ?? 'bodySpeed';
-  optionList(rule.label, Object.entries(labels).map(([key, label]) => [key, tr(label)]), options.label ?? 'gesture');
   rule.angle.onchange = () => {
-    rule.video = views.find(view => view.id === rule.angle.value)?.uri || null;
+    const index = views.findIndex(view => view.id === rule.angle.value);
+    const selected = views[index];
+    rule.video = selected?.uri || null;
+    rule.videoName = selected?.name || null;
+    rule.videoIndex = index >= 0 ? index : null;
     refresh();
   };
   rule.operator.onchange = () => {
@@ -338,10 +355,20 @@ function schedule() {
 }
 
 function refresh() {
-  const confidence = Math.max(0, Math.min(1, number('confidence') || 0));
   const effective = rules.map(rule => {
-    if (!rule.video && views.length) rule.video = views[0].uri;
-    const view = views.find(item => item.uri === rule.video);
+    let view = views.find(item => item.uri === rule.video);
+    if (!view && views.length) {
+      const savedName = rule.videoName || decodeURIComponent(rule.video?.split('/').at(-1) || '');
+      view = views.find(item => item.name === savedName) ||
+        (Number.isInteger(rule.videoIndex) ? views[rule.videoIndex] : null) || views[0];
+      rule.video = view.uri;
+      rule.videoName = view.name;
+      rule.videoIndex = views.indexOf(view);
+    }
+    if (view) {
+      rule.videoName = view.name;
+      rule.videoIndex = views.indexOf(view);
+    }
     const angles = [['', tr('Choose a video')], ...views.map(view => [view.id, view.name])];
     const signature = angles.map(angle => angle[0]).join(',');
     if (rule.angleKey !== signature) {
@@ -367,9 +394,9 @@ function refresh() {
       rule.metricsKey = metricsKey;
     }
     const metric = rule.metric.value;
-    const key = [view?.data, view?.track, view?.offset, joint, metric, confidence, rule.other];
+    const key = [view?.data, view?.track, view?.offset, joint, metric, rule.other];
     if (!rule.seriesKey || key.some((value, i) => value !== rule.seriesKey[i])) {
-      rule.samples = view?.data && view.track ? series(view, joint, metric, confidence, rule.other) : null;
+      rule.samples = view?.data && view.track ? series(view, joint, metric, rule.other) : null;
       rule.seriesKey = key;
     }
     const op = rule.operator.value;
@@ -377,17 +404,17 @@ function refresh() {
     rule.threshold.closest('label').querySelector('span').textContent = tr(op === 'between' ? 'Lower bound' : 'Threshold');
     const condition = {samples: rule.samples, start: view?.data?.start + view?.offset,
       end: view?.data?.end + view?.offset, step: view?.data?.step,
-      threshold: rule.threshold.valueAsNumber, upper: rule.upper.valueAsNumber, op, label: rule.label.value};
+      threshold: rule.threshold.valueAsNumber, upper: rule.upper.valueAsNumber, op};
     const valid = validThreshold(condition);
     rule.upper.setAttribute('aria-invalid', op === 'between' && !valid);
     const signalGap = Math.max(0, rule.signalGap.valueAsNumber || 0);
     if (signalGap && valid && rule.samples) {
-      condition.joined = detect([condition], duration, false, 0, signalGap, rule.joinMissing.checked)
+      condition.joined = detect([condition], duration, false, 0, signalGap, true)
         .map(({start, end}) => [start, end]);
     }
     return condition;
   }).filter((_, i) => rules[i].enabled.checked);
-  intervals = classify(effective, duration, $('logic').value === 'all',
+  intervals = detect(effective, duration, $('logic').value === 'all',
     Math.max(0, number('minimum') || 0), Math.max(0, number('gap') || 0));
   const offset = number('referenceOffset') || 0;
   reference = (selectedTier()?.intervals || [])
@@ -403,8 +430,8 @@ function refresh() {
   for (const interval of intervals) {
     const button = document.createElement('button');
     button.className = 'segment';
-    button.textContent = `${timeLabel(interval.start)} – ${timeLabel(interval.end)} · ${tr(labels[interval.label])}`;
-    button.style.borderLeftColor = labelColors[interval.label];
+    button.textContent = `${timeLabel(interval.start)} – ${timeLabel(interval.end)}`;
+    button.style.borderLeftColor = '#55e9bc';
     button.onclick = () => seek(interval.start);
     fragment.append(button);
   }
@@ -426,27 +453,31 @@ function refresh() {
     ? tr('Stats for visible analyzed time · {range}', {range: `${timeLabel(spanStart)}–${timeLabel(spanEnd)}`})
     : tr('Stats appear in the analyzed time range.');
   if (selectedTier() && span > 0) {
-    const label = $('labelFilter').value;
-    const predictions = label ? intervals.filter(interval => interval.label === label) : intervals;
-    const [precision, recall] = overlap(predictions, reference, spanStart, spanEnd);
+    const [precision, recall] = overlap(intervals, reference, spanStart, spanEnd);
     $('score').textContent = tr('Time overlap · Precision {precision} · Recall {recall}', {precision: percent(precision), recall: percent(recall)});
   } else $('score').textContent = '';
   $('emptySignals').hidden = Boolean(rules.length);
+  $('exportSignals').disabled = !rules.length;
   saveRules();
   paint();
 }
 
-const settingIds = ['logic','confidence','minimum','gap','modelMode','phenomenon'];
+const settingIds = ['logic','minimum','gap','modelMode','phenomenon'];
 let savingReady = false, lastSettings = '', pendingSave, saveTimer, loadToken = 0;
 let saveQueue = Promise.resolve();
 
+function signalSettings() {
+  return {version: 1, controls: Object.fromEntries(settingIds.map(id => [id,$(id).value])),
+    rules: rules.map(rule => ({joint:+rule.joint.value, other:rule.other, video:rule.video,
+      videoName:rule.videoName, videoIndex:rule.videoIndex,
+      metric:rule.metric.value, operator:rule.operator.value, threshold:rule.threshold.value,
+      upper:rule.upper.value, signalGap:rule.signalGap.value,
+      enabled:rule.enabled.checked}))};
+}
+
 function saveRules() {
   if (!savingReady) return;
-  const data = {version: 1, controls: Object.fromEntries(settingIds.map(id => [id,$(id).value])),
-    rules: rules.map(rule => ({joint:+rule.joint.value, other:rule.other, video:rule.video,
-      metric:rule.metric.value, operator:rule.operator.value, threshold:rule.threshold.value,
-      upper:rule.upper.value, label:rule.label.value, signalGap:rule.signalGap.value,
-      joinMissing:rule.joinMissing.checked, enabled:rule.enabled.checked}))};
+  const data = signalSettings();
   const serialized = JSON.stringify(data);
   if (serialized === lastSettings) return;
   lastSettings = serialized;
@@ -470,14 +501,29 @@ function flushRules() {
   });
 }
 
+function applySignalSettings(saved) {
+  rules.splice(0).forEach(rule => rule.card.remove());
+  $('emptySignals').hidden = false;
+  $('autoStatus').textContent = '';
+  const defaults = {logic:'any',minimum:'.2',gap:'.15',modelMode:'pose',phenomenon:''};
+  for (const id of settingIds) $(id).value = saved?.controls?.[id] ?? defaults[id];
+  let count = 0;
+  for (const rule of saved?.rules ?? []) {
+    if (Number.isInteger(rule.joint) && joints[rule.joint] &&
+        (rule.other == null || Number.isInteger(rule.other) && joints[rule.other])) {
+      addRule(rule.joint, rule, false);
+      count++;
+    }
+  }
+  refresh();
+  return count;
+}
+
 async function loadRules() {
   const token = ++loadToken, folder = project;
   savingReady = false;
   $('addRule').disabled = true;
   $('autoSignals').disabled = true;
-  rules.splice(0).forEach(rule => rule.card.remove());
-  $('emptySignals').hidden = false;
-  $('autoStatus').textContent = '';
   let saved;
   try {
     const local = JSON.parse(localStorage.getItem('panda-signals:' + folder) || 'null');
@@ -492,18 +538,33 @@ async function loadRules() {
     if (token === loadToken) status(error.message);
   }
   if (token !== loadToken) return;
-  const defaults = {logic:'any',confidence:'.35',minimum:'.2',gap:'.15',modelMode:'pose',phenomenon:''};
-  for (const id of settingIds) $(id).value = saved?.controls?.[id] ?? defaults[id];
-  for (const rule of saved?.rules ?? []) {
-    if (Number.isInteger(rule.joint) && joints[rule.joint] && (rule.other == null || joints[rule.other])) {
-      addRule(rule.joint, rule, false);
-    }
-  }
-  refresh();
+  applySignalSettings(saved);
   lastSettings = '';
   savingReady = true;
   $('addRule').disabled = false;
   paintSelection();
+}
+
+async function importSignalSettings(file) {
+  let saved;
+  if (file.size > 256 * 1024) throw Error(tr('Could not read this signal settings JSON.'));
+  try {
+    saved = JSON.parse(await file.text());
+  } catch {
+    throw Error(tr('Could not read this signal settings JSON.'));
+  }
+  if (!saved || saved.version !== 1 || !saved.controls || !Array.isArray(saved.rules)) {
+    throw Error(tr('Could not read this signal settings JSON.'));
+  }
+  flushRules();
+  await saveQueue;
+  savingReady = false;
+  const count = applySignalSettings(saved);
+  lastSettings = '';
+  savingReady = true;
+  saveRules();
+  flushRules();
+  status('Loaded {count} signals from {name}.', {count, name:file.name});
 }
 
 window.addEventListener('pagehide', () => { saveRules(); flushRules(); });
@@ -664,9 +725,9 @@ function chart(canvas, rule) {
       ctx.fillStyle = '#253649';
       ctx.fillRect(left, y, right - left, 12);
       ctx.fillStyle = color;
-      for (const {start: a, end: b, label} of bands) {
+      for (const {start: a, end: b} of bands) {
         if (b <= start || a >= end) continue;
-        ctx.fillStyle = bands === intervals ? labelColors[label] : color;
+        ctx.fillStyle = color;
         const from = x(Math.max(a, start)), to = x(Math.min(b, end));
         ctx.fillRect(from, y, Math.max(1, to - from), 12);
       }
@@ -723,6 +784,7 @@ function paintSelection() {
   $('selectionTime').textContent = timeSelection
     ? timeSelection.map(timeLabel).join(' – ') : tr('Drag to highlight a time range');
   $('clearSelection').disabled = !timeSelection;
+  $('playSelection').disabled = !duration || !timeSelection;
   $('autoSignals').disabled = !savingReady || busy || !timeSelection || !views.some(view => view.data && view.track);
 }
 
@@ -734,25 +796,64 @@ function attachRangeSelection() {
   };
   canvas.onpointerdown = event => {
     if (!duration || event.button !== 0) return;
-    rangeDrag = {pointer: event.pointerId, time: position(event), x: event.clientX};
+    const time = position(event);
+    rangeDrag = {pointer: event.pointerId, time, x: event.clientX};
     canvas.setPointerCapture(event.pointerId);
+    seek(time);
   };
   canvas.onpointermove = event => {
     if (rangeDrag?.pointer !== event.pointerId || Math.abs(event.clientX - rangeDrag.x) < 3) return;
-    timeSelection = [rangeDrag.time, position(event)].sort((a, b) => a - b);
-    paint();
+    const time = position(event);
+    timeSelection = [rangeDrag.time, time].sort((a, b) => a - b);
+    seek(time);
   };
   canvas.onpointerup = event => {
     if (rangeDrag?.pointer !== event.pointerId) return;
-    if (Math.abs(event.clientX - rangeDrag.x) < 3) seek(position(event));
-    else {
-      timeSelection = [rangeDrag.time, position(event)].sort((a, b) => a - b);
-      paint();
+    const time = position(event);
+    if (Math.abs(event.clientX - rangeDrag.x) >= 3) {
+      timeSelection = [rangeDrag.time, time].sort((a, b) => a - b);
     }
     rangeDrag = null;
+    seek(time);
   };
   canvas.onlostpointercapture = () => { rangeDrag = null; };
-  $('clearSelection').onclick = () => { timeSelection = null; paint(); };
+  $('clearSelection').onclick = () => {
+    timeSelection = null;
+    if (playbackKind === 'selection') pause();
+    paint();
+  };
+}
+
+function eventIndexAt(time) {
+  return intervals.findIndex(({start, end}) => time >= start - .001 && time < end - .001);
+}
+
+function previousEventIndex(time) {
+  const active = eventIndexAt(time);
+  if (active >= 0) return active - 1;
+  for (let i = intervals.length - 1; i >= 0; i--) {
+    if (intervals[i].start < time - .001) return i;
+  }
+  return -1;
+}
+
+function nextEventIndex(time) {
+  const active = eventIndexAt(time);
+  if (active >= 0) return active + 1 < intervals.length ? active + 1 : -1;
+  return intervals.findIndex(({start}) => start > time + .001);
+}
+
+function playableEventIndex(time) {
+  const active = eventIndexAt(time);
+  if (active >= 0) return active;
+  const next = nextEventIndex(time);
+  return next >= 0 ? next : intervals.length - 1;
+}
+
+function goToEvent(index) {
+  if (!intervals[index]) return;
+  pause();
+  seek(intervals[index].start);
 }
 
 function paint() {
@@ -760,6 +861,14 @@ function paint() {
   $('seek').value = time;
   $('clock').value = `${timeLabel(time)} / ${timeLabel(duration)}`;
   $('play').textContent = tr(master()?.paused === false ? 'Pause' : 'Play');
+  $('playSelection').textContent = tr(master()?.paused === false && playbackKind === 'selection' ? 'Pause range' : 'Play range');
+  $('playEvent').textContent = tr(master()?.paused === false && playbackKind === 'event' ? 'Pause event' : 'Play event');
+  $('playEvent').disabled = !intervals.length;
+  $('previousEvent').disabled = previousEventIndex(time) < 0;
+  $('nextEvent').disabled = nextEventIndex(time) < 0;
+  const activeEvent = eventIndexAt(time);
+  [...$('intervals').querySelectorAll('.segment')].forEach((button, index) =>
+    button.classList.toggle('active', index === activeEvent));
   views.forEach(paintVideo);
   rules.forEach(rule => chart(rule.canvas, rule));
   chart($('combined'));
@@ -768,10 +877,49 @@ function paint() {
 
 function playback() {
   if (!master()?.paused && master()) {
+    if (playbackRange && now() >= playbackRange[1] - .01) {
+      const end = playbackRange[1];
+      pause();
+      seek(end);
+      return;
+    }
     sync();
     paint();
     requestAnimationFrame(playback);
   }
+}
+
+async function togglePlayback(range = null, kind = null) {
+  const video = master();
+  if (!video) return;
+  if (!video.paused && (!range || playbackRange)) {
+    pause();
+    paint();
+    return;
+  }
+  if (!video.paused) pause();
+  playbackRange = range ? [...range] : null;
+  playbackKind = playbackRange ? kind : null;
+  if (playbackRange) {
+    if (now() < playbackRange[0] || now() >= playbackRange[1] - .01) seek(playbackRange[0]);
+  } else if (video.ended || video.currentTime >= video.duration - .05) {
+    seek(windowRange?.[0] ?? 0);
+  }
+  try {
+    await video.play();
+    playback();
+  } catch (error) {
+    playbackRange = null;
+    status(error.message);
+  }
+}
+
+function stepFrame(direction) {
+  const view = views[0];
+  const fps = view?.fps || view?.data?.source_fps;
+  const step = fps > 0 ? 1 / fps : view?.data?.step || 1 / Math.max(1, number('rate') || 10);
+  pause();
+  seek(now() + direction * step);
 }
 
 function zoom(factor) {
@@ -825,6 +973,21 @@ $('project').onclick = () => {
   $('projectDialog').showModal();
   browseFolder(project);
 };
+$('shutdown').onclick = async () => {
+  if (!window.confirm(tr('Stop PANDA?'))) return;
+  $('shutdown').disabled = true;
+  try {
+    saveRules();
+    flushRules();
+    await saveQueue;
+    await request('/api/shutdown', {method: 'POST'});
+    pause();
+    status('PANDA stopped. You can close this tab.');
+  } catch (error) {
+    $('shutdown').disabled = false;
+    status(error.message);
+  }
+};
 $('closeProject').onclick = () => $('projectDialog').close();
 $('goFolder').onclick = () => browseFolder($('folderPath').value);
 $('folderPath').onkeydown = event => { if (event.key === 'Enter') $('goFolder').click(); };
@@ -863,18 +1026,21 @@ $('reference').onchange = async event => {
 };
 $('tier').onchange = () => {
   const tierLabels = [...new Set(selectedTier()?.intervals.map(item => item.label) || [])].filter(Boolean).sort();
-  optionList($('labelFilter'), [['', tr('All labels')], ...tierLabels.map(label => [label, labels[label] ? tr(labels[label]) : label])],
-    tierLabels.includes('gesture') ? 'gesture' : '');
+  optionList($('labelFilter'), [['', tr('All labels')], ...tierLabels.map(label => [label, label])],
+    tierLabels.length === 1 ? tierLabels[0] : '');
   $('labelFilter').disabled = !tierLabels.length;
   refresh();
 };
-$('play').onclick = async () => {
-  if (!master()) return;
-  if (master().paused) {
-    try { await master().play(); playback(); }
-    catch (error) { status(error.message); }
-  } else pause();
+$('play').onclick = () => togglePlayback();
+$('playSelection').onclick = () => { if (timeSelection) togglePlayback(timeSelection, 'selection'); };
+$('previousEvent').onclick = () => goToEvent(previousEventIndex(now()));
+$('nextEvent').onclick = () => goToEvent(nextEventIndex(now()));
+$('playEvent').onclick = () => {
+  const interval = intervals[playableEventIndex(now())];
+  if (interval) togglePlayback([interval.start, interval.end], 'event');
 };
+$('previousFrame').onclick = () => stepFrame(-1);
+$('nextFrame').onclick = () => stepFrame(1);
 $('seek').oninput = () => seek(number('seek'));
 $('zoomIn').onclick = () => zoom(.5);
 $('zoomOut').onclick = () => zoom(2);
@@ -885,7 +1051,7 @@ $('addRule').onclick = () => openPointPicker(
 $('closePoints').onclick = () => $('pointDialog').close();
 $('autoSignals').onclick = () => {
   if (!timeSelection) return;
-  const found = suggestSignals(views, timeSelection, Math.max(0,Math.min(1,number('confidence') || 0)));
+  const found = suggestSignals(views, timeSelection);
   const fresh = found.filter(candidate => !rules.some(rule => rule.video === candidate.video &&
     +rule.joint.value === candidate.joint && rule.other === candidate.other && rule.metric.value === candidate.metric));
   for (const candidate of fresh) addRule(candidate.joint,candidate,false);
@@ -895,22 +1061,89 @@ $('autoSignals').onclick = () => {
 };
 function exportNames() {
   const name = $('phenomenon').value.trim();
-  const tier = name || 'hand_activity';
+  const tier = name || 'target_gesture';
   const stem = name.replace(/[\\/:*?"<>|\u0000-\u001f]/g, '_').replace(/[. ]+$/,'');
   return {tier, stem: stem || 'panda-gestures'};
 }
+$('exportSignals').onclick = () => {
+  const {stem} = exportNames();
+  const data = signalSettings();
+  data.updatedAt = Date.now();
+  download(stem + '-signal-settings.json', JSON.stringify(data, null, 2) + '\n', 'application/json');
+};
+$('importSignals').onchange = async event => {
+  const file = event.target.files[0];
+  event.target.value = '';
+  if (!file) return;
+  try {
+    await importSignalSettings(file);
+  } catch (error) {
+    status(error.message);
+  }
+};
 $('csv').onclick = () => {
   const {tier,stem} = exportNames();
   const cell = '"' + tier.replaceAll('"','""') + '"';
-  download(stem + '.csv', 'start_s,end_s,label,tier\n' +
-    intervals.map(({start,end,label}) => `${start.toFixed(3)},${end.toFixed(3)},${label},${cell}\n`).join(''), 'text/csv');
+  download(stem + '.csv', 'start_s,end_s,tier\n' +
+    intervals.map(({start,end}) => `${start.toFixed(3)},${end.toFixed(3)},${cell}\n`).join(''), 'text/csv');
 };
 $('eaf').onclick = () => {
   const {tier,stem} = exportNames();
   download(stem + '.eaf', exportEaf(intervals, views, tier), 'application/xml');
 };
 $('phenomenon').oninput = saveRules;
-for (const id of ['logic','confidence','minimum','gap','labelFilter','referenceOffset','modelMode']) $(id).oninput = schedule;
+for (const id of ['logic','minimum','gap','labelFilter','referenceOffset','modelMode']) $(id).oninput = schedule;
+document.addEventListener('keydown', event => {
+  if (event.isComposing) return;
+  const target = event.target;
+  if (target instanceof Element && target.closest('input, select, textarea, [contenteditable=true]')) return;
+  if (event.code === 'Space' && (event.metaKey || event.ctrlKey)) {
+    event.preventDefault();
+    if (!event.repeat && timeSelection) $('playSelection').click();
+  } else if (event.code === 'Space') {
+    event.preventDefault();
+    if (!event.repeat) $('play').click();
+  } else if (!event.metaKey && !event.ctrlKey && !event.altKey && event.key === 'ArrowLeft') {
+    event.preventDefault();
+    stepFrame(-1);
+  } else if (!event.metaKey && !event.ctrlKey && !event.altKey && event.key === 'ArrowRight') {
+    event.preventDefault();
+    stepFrame(1);
+  } else if ((event.key === 'Delete' || event.key === 'Backspace') && timeSelection) {
+    event.preventDefault();
+    $('clearSelection').click();
+  }
+});
+let signalDragDepth = 0;
+const isFileDrag = event => [...(event.dataTransfer?.types || [])].includes('Files');
+document.addEventListener('dragenter', event => {
+  if (!isFileDrag(event)) return;
+  event.preventDefault();
+  signalDragDepth++;
+  $('signalDrop').hidden = false;
+});
+document.addEventListener('dragover', event => {
+  if (!isFileDrag(event)) return;
+  event.preventDefault();
+  if (event.dataTransfer) event.dataTransfer.dropEffect = 'copy';
+});
+document.addEventListener('dragleave', event => {
+  if (!isFileDrag(event)) return;
+  signalDragDepth = Math.max(0, signalDragDepth - 1);
+  if (!signalDragDepth) $('signalDrop').hidden = true;
+});
+document.addEventListener('drop', event => {
+  if (!isFileDrag(event)) return;
+  event.preventDefault();
+  signalDragDepth = 0;
+  $('signalDrop').hidden = true;
+  const files = [...event.dataTransfer.files].filter(file => file.name.toLowerCase().endsWith('.json'));
+  if (files.length !== 1) {
+    status('Choose one PANDA signal settings JSON file.');
+    return;
+  }
+  importSignalSettings(files[0]).catch(error => status(error.message));
+});
 window.addEventListener('resize', paint);
 request('/api/videos').then(catalog => {
   if (!catalog.length) return;
@@ -939,10 +1172,7 @@ $('language').onchange = () => {
   optionList($('tier'), [['', tr('Choose a tier')], ...tiers.map(tier => [tier.name, tier.name])], currentTier);
   $('tier').onchange();
   $('labelFilter').value = currentLabel;
-  for (const rule of rules) {
-    rule.angleKey = rule.metricsKey = rule.handMode = undefined;
-    optionList(rule.label, Object.entries(labels).map(([key, label]) => [key, tr(label)]), rule.label.value);
-  }
+  for (const rule of rules) rule.angleKey = rule.metricsKey = rule.handMode = undefined;
   refresh();
 };
 setLanguage(getLanguage());

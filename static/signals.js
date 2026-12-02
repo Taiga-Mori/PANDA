@@ -3,8 +3,6 @@ const handJoints = ['Hand wrist', 'Thumb base', 'Thumb MCP', 'Thumb IP', 'Thumb 
   ...['Index', 'Middle', 'Ring', 'Pinky'].flatMap(finger =>
     ['MCP', 'PIP', 'DIP', 'tip'].map(part => finger + ' ' + part))];
 export const joints = [...poseJoints, ...['Left', 'Right'].flatMap(side => handJoints.map(joint => side + ' ' + joint))];
-export const labels = {'gesture': 'Gesture', 'self-touch': 'Self-touch', 'home-position': 'Home position'};
-export const labelColors = {'gesture': '#55e9bc', 'self-touch': '#f9af78', 'home-position': '#7fc6ff'};
 export const measures = {
   x: 'X (px)', y: 'Y (px)', nx: 'X (frame fraction)', ny: 'Y (frame fraction)',
   bx: 'Body-relative X', by: 'Body-relative height',
@@ -12,6 +10,7 @@ export const measures = {
   vx: 'X velocity (px/s)', vy: 'Y velocity (px/s)', speed: 'Speed (px/s)',
   bodySpeed: 'Body-relative speed (shoulder widths/s)', faceDistance: 'Distance to nose (shoulder widths)',
   confidence: 'Pose keypoint confidence',
+  openness: 'Hand openness (palm lengths)',
   pinch: 'Thumb–index distance (palm lengths)', extension: 'Finger extension (palm lengths)',
   flexion: 'Finger bend (degrees)',
   pairDistance: 'Distance between points (px)',
@@ -24,6 +23,8 @@ export function metricOptions(joint, handMode, other = null) {
   return Object.entries(measures).filter(([metric]) => {
     if (metric.startsWith('pair')) return other !== null;
     if (other !== null) return false;
+    if (metric === 'openness') return handMode && (joint === 4 || joint === 5 ||
+      joint >= 7 && (joint - 7) % 21 === 0);
     if (metric === 'pinch') return handMode && (joint >= 7 || joint === 4 || joint === 5);
     if (metric === 'extension' || metric === 'flexion') return joint >= 7 && (joint - 7) % 21 !== 0;
     if (metric === 'confidence') return joint < 7;
@@ -36,6 +37,10 @@ function handMeasure(hand, index, measure) {
   const distance = (i, j) => Math.hypot(hand[i][0] - hand[j][0], hand[i][1] - hand[j][1]);
   const palm = distance(0, 9);
   if (palm < 3) return NaN;
+  if (measure === 'openness') {
+    const fingers = [[1,4], [5,8], [9,12], [13,16], [17,20]];
+    return fingers.reduce((sum, [base, tip]) => sum + distance(base, tip), 0) / fingers.length / palm;
+  }
   if (measure === 'pinch') return distance(4, 8) / palm;
   if (index < 1) return NaN;
   const tip = Math.ceil(index / 4) * 4;
@@ -47,7 +52,7 @@ function handMeasure(hand, index, measure) {
   return 180 - Math.acos(Math.max(-1, Math.min(1, (dx * ex + dy * ey) / length))) * 180 / Math.PI;
 }
 
-export function series(view, joint, measure, confidence, other = null) {
+export function series(view, joint, measure, other = null) {
   const {frames, width, height, step} = view.data;
   let previous;
   const handIndex = joint >= poseJoints.length ? joint - poseJoints.length : -1;
@@ -58,11 +63,11 @@ export function series(view, joint, measure, confidence, other = null) {
     const points = track?.[1] ?? [];
     const hand = track?.[2]?.[side];
     const point = handIndex < 0 ? points[joint] : hand?.[handIndex % 21];
-    const visible = p => p && p[2] >= confidence;
+    const available = p => p && Number.isFinite(p[0]) && Number.isFinite(p[1]) && (p[0] !== 0 || p[1] !== 0);
     let value = NaN;
     if (other !== null) {
       const resolve = index => {
-        if (index < poseJoints.length) return visible(points[index]) ? points[index] : null;
+        if (index < poseJoints.length) return available(points[index]) ? points[index] : null;
         const finger = index - poseJoints.length;
         return track?.[2]?.[Math.floor(finger / 21)]?.[finger % 21];
       };
@@ -74,24 +79,24 @@ export function series(view, joint, measure, confidence, other = null) {
       if (measure === 'pairX') return [time, dx];
       if (measure === 'pairY') return [time, dy];
       const [left, right] = points;
-      const scale = visible(left) && visible(right) ? Math.hypot(left[0] - right[0], left[1] - right[1]) : 0;
+      const scale = available(left) && available(right) ? Math.hypot(left[0] - right[0], left[1] - right[1]) : 0;
       return [time, scale >= 5 ? distance / scale : NaN];
     }
     const current = {time};
-    if (['pinch', 'extension', 'flexion'].includes(measure)) {
+    if (['openness', 'pinch', 'extension', 'flexion'].includes(measure)) {
       return [time, handMeasure(hand, handIndex % 21, measure)];
     }
     if (measure === 'confidence' && handIndex < 0 && point) value = point[2];
-    if (handIndex < 0 ? visible(point) : point) {
+    if (available(point)) {
       const [x, y] = point;
       Object.assign(current, {x, y});
-      if (visible(points[0]) && visible(points[1])) {
+      if (available(points[0]) && available(points[1])) {
         const [left, right] = points;
         const scale = Math.hypot(left[0] - right[0], left[1] - right[1]);
         if (scale >= 5) {
           current.bx = (x - (left[0] + right[0]) / 2) / scale;
           current.by = ((left[1] + right[1]) / 2 - y) / scale;
-          if (visible(points[6])) current.faceDistance = Math.hypot(x - points[6][0], y - points[6][1]) / scale;
+          if (available(points[6])) current.faceDistance = Math.hypot(x - points[6][0], y - points[6][1]) / scale;
         }
       }
       const dt = previous ? time - previous.time : 0;
@@ -169,25 +174,6 @@ export function detect(rules, duration, all, minimum, gap, bridgeMissing = false
   return intervals.filter(({start, end}) => end - start + 1e-9 >= minimum);
 }
 
-export function classify(rules, duration, all, minimum, gap) {
-  const groups = ['self-touch', 'gesture', 'home-position'].map(label => [
-    label, detect(rules.filter(rule => rule.label === label), duration, all, minimum, gap)
-      .map(({start, end}) => [start, end]),
-  ]);
-  const boundaries = [...new Set(groups.flatMap(([, ranges]) => ranges.flat()))].sort((a, b) => a - b);
-  const result = [];
-  for (let i = 0; i + 1 < boundaries.length; i++) {
-    const start = boundaries[i], end = boundaries[i + 1];
-    const middle = (start + end) / 2;
-    const label = groups.find(([, ranges]) => middle < (ranges[indexAt(ranges, middle)]?.[1] ?? 0))?.[0];
-    if (!label) continue;
-    const last = result.at(-1);
-    if (last?.label === label && last.end === start) last.end = end;
-    else result.push({start, end, label});
-  }
-  return result;
-}
-
 export function parseEaf(xml) {
   const doc = new DOMParser().parseFromString(xml, 'application/xml');
   if (doc.documentElement.tagName !== 'ANNOTATION_DOCUMENT') throw Error('Could not read this EAF file.');
@@ -220,9 +206,9 @@ function attribute(value) {
   }[c]));
 }
 
-export function exportEaf(intervals, views, tier = 'hand_activity') {
-  const bounds = intervals.map(({start, end, label}) =>
-    [Math.round(start * 1000), Math.round(end * 1000), label || 'gesture']).filter(([a, b]) => b > a);
+export function exportEaf(intervals, views, tier = 'target_gesture') {
+  const bounds = intervals.map(({start, end}) =>
+    [Math.round(start * 1000), Math.round(end * 1000)]).filter(([a, b]) => b > a);
   const times = [...new Set(bounds.flatMap(([a, b]) => [a, b]))].sort((a, b) => a - b);
   const ids = new Map(times.map((time, i) => [time, 'ts' + (i + 1)]));
   const media = views.map(view => {
@@ -235,10 +221,10 @@ export function exportEaf(intervals, views, tier = 'hand_activity') {
   xsi:noNamespaceSchemaLocation="http://www.mpi.nl/tools/elan/EAFv3.0.xsd">
   <HEADER MEDIA_FILE="" TIME_UNITS="milliseconds">${media}</HEADER>
   <TIME_ORDER>${times.map(time => `<TIME_SLOT TIME_SLOT_ID="${ids.get(time)}" TIME_VALUE="${time}"/>`).join('')}</TIME_ORDER>
-  <TIER TIER_ID="${attribute(tier)}" LINGUISTIC_TYPE_REF="hand_activity">
-    ${bounds.map(([a, b, label], i) => `<ANNOTATION><ALIGNABLE_ANNOTATION ANNOTATION_ID="a${i + 1}" TIME_SLOT_REF1="${ids.get(a)}" TIME_SLOT_REF2="${ids.get(b)}"><ANNOTATION_VALUE>${attribute(label)}</ANNOTATION_VALUE></ALIGNABLE_ANNOTATION></ANNOTATION>`).join('\n')}
+  <TIER TIER_ID="${attribute(tier)}" LINGUISTIC_TYPE_REF="target_gesture">
+    ${bounds.map(([a, b], i) => `<ANNOTATION><ALIGNABLE_ANNOTATION ANNOTATION_ID="a${i + 1}" TIME_SLOT_REF1="${ids.get(a)}" TIME_SLOT_REF2="${ids.get(b)}"><ANNOTATION_VALUE>${attribute(tier)}</ANNOTATION_VALUE></ALIGNABLE_ANNOTATION></ANNOTATION>`).join('\n')}
   </TIER>
-  <LINGUISTIC_TYPE GRAPHIC_REFERENCES="false" LINGUISTIC_TYPE_ID="hand_activity" TIME_ALIGNABLE="true"/>
+  <LINGUISTIC_TYPE GRAPHIC_REFERENCES="false" LINGUISTIC_TYPE_ID="target_gesture" TIME_ALIGNABLE="true"/>
 </ANNOTATION_DOCUMENT>`;
 }
 

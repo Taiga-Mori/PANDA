@@ -84,7 +84,7 @@ export function openPointPicker(dialog, handMode, add) {
   dialog.showModal();
 }
 
-export function suggestSignals(views, [start,end], confidence, limit = 4) {
+export function suggestSignals(views, [start,end], limit = 4) {
   const ranks = [];
   const width = end - start;
   const median = sorted => sorted[Math.floor(sorted.length / 2)];
@@ -103,7 +103,7 @@ export function suggestSignals(views, [start,end], confidence, limit = 4) {
     for (const candidate of candidates) {
       const {joint,other,metric} = candidate;
       const groups = [[],[]], counts = [0,0];
-      for (const [time,value] of series(nearby,joint,metric,confidence,other)) {
+      for (const [time,value] of series(nearby,joint,metric,other)) {
         if (time < start-width || time >= end+width) continue;
         const bucket = Number(time < start || time >= end);
         counts[bucket]++;

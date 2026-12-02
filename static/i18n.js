@@ -3,6 +3,10 @@ const messages = `
 Language|言語|语言|언어|Idioma
 Choose project folder|プロジェクトフォルダを選択|选择项目文件夹|프로젝트 폴더 선택|Elegir carpeta del proyecto
 Choose where to save analysis results|解析結果の保存先を選択|选择分析结果保存位置|분석 결과를 저장할 위치 선택|Elegir dónde guardar los resultados
+Exit|終了|退出|종료|Salir
+Stop PANDA|PANDA を停止|停止 PANDA|PANDA 중지|Detener PANDA
+Stop PANDA?|PANDA を終了しますか？|是否停止 PANDA？|PANDA를 종료할까요?|Detener PANDA?
+PANDA stopped. You can close this tab.|PANDA を終了しました。このタブを閉じられます。|PANDA 已停止。可以关闭此标签页。|PANDA가 종료되었습니다. 이 탭을 닫아도 됩니다.|PANDA se ha detenido. Puedes cerrar esta pestaña.
 Project folder|プロジェクトフォルダ|项目文件夹|프로젝트 폴더|Carpeta del proyecto
 Close|閉じる|关闭|닫기|Cerrar
 Choose a folder on the machine running this app. Analysis results are saved there.|アプリを実行しているマシン上のフォルダを選びます。解析結果はそこに保存されます。|请选择运行此应用的计算机上的文件夹。分析结果将保存到该文件夹。|앱을 실행하는 컴퓨터에서 폴더를 선택하세요. 분석 결과가 그곳에 저장됩니다.|Elige una carpeta del equipo que ejecuta la aplicación. Allí se guardan los resultados.
@@ -17,9 +21,22 @@ Open videos|動画を開く|打开视频|동영상 열기|Abrir vídeos
 Open one or more videos to begin.|動画を1本以上開いてください。|请打开一个或多个视频。|동영상을 하나 이상 열어 주세요.|Abre uno o más vídeos para comenzar.
 Play|再生|播放|재생|Reproducir
 Pause|一時停止|暂停|일시 정지|Pausar
+Play range|範囲再生|播放选定范围|구간 재생|Reproducir intervalo
+Pause range|範囲を一時停止|暂停选定范围|구간 일시 정지|Pausar intervalo
+Previous event|前のイベント|上一个事件|이전 이벤트|Evento anterior
+Next event|次のイベント|下一个事件|다음 이벤트|Evento siguiente
+Play event|イベントを再生|播放事件|이벤트 재생|Reproducir evento
+Pause event|イベントを一時停止|暂停事件|이벤트 일시 정지|Pausar evento
+Previous frame|1コマ戻る|上一帧|이전 프레임|Fotograma anterior
+Next frame|1コマ進む|下一帧|다음 프레임|Fotograma siguiente
+Play or pause (Space)|再生／一時停止（Space）|播放/暂停（空格键）|재생/일시 정지 (Space)|Reproducir o pausar (Espacio)
+Play selected range (Command/Ctrl + Space)|選択範囲を再生（Command/Ctrl + Space）|播放选定范围（Command/Ctrl + 空格键）|선택 구간 재생 (Command/Ctrl + Space)|Reproducir intervalo (Command/Ctrl + Espacio)
+Previous frame (Left arrow)|1コマ戻る（左矢印）|上一帧（左方向键）|이전 프레임 (왼쪽 화살표)|Fotograma anterior (Flecha izquierda)
+Next frame (Right arrow)|1コマ進む（右矢印）|下一帧（右方向键）|다음 프레임 (오른쪽 화살표)|Fotograma siguiente (Flecha derecha)
 Playback position|再生位置|播放位置|재생 위치|Posición de reproducción
 Drag to highlight a time range|ドラッグして時間範囲を選択|拖动以高亮时间范围|드래그하여 시간 범위 강조|Arrastra para resaltar un intervalo
 Clear range|範囲を解除|清除范围|범위 지우기|Borrar intervalo
+Clear range (Delete)|範囲を解除（Delete）|清除范围（Delete）|범위 지우기 (Delete)|Borrar intervalo (Suprimir)
 Start (s)|開始（秒）|开始（秒）|시작 (초)|Inicio (s)
 End (s)|終了（秒）|结束（秒）|종료 (초)|Fin (s)
 Video end|動画末尾|视频结束|동영상 끝|Fin del vídeo
@@ -33,21 +50,21 @@ Zoom in|拡大|放大|확대|Ampliar
 Zoom out|縮小|缩小|축소|Reducir
 Full view|全体表示|完整视图|전체 보기|Vista completa
 Add signal|指標を追加|添加指标|신호 추가|Añadir señal
+Load settings|設定を読み込む|加载设置|설정 불러오기|Cargar ajustes
+Export settings|設定を書き出す|导出设置|설정 내보내기|Exportar ajustes
 Click to seek. Drag an amber line to set its threshold.|クリックで再生位置を移動。黄色の線をドラッグして閾値を設定。|点击跳转播放位置。拖动琥珀色线设定阈值。|클릭하여 재생 위치를 이동하고 황색 선을 드래그하여 임계값을 설정하세요.|Haz clic para saltar a un instante. Arrastra una línea ámbar para ajustar su umbral.
-Combined detections|条件を組み合わせた検出|组合检测结果|결합 검출 결과|Detecciones combinadas
+Drop a signal settings JSON anywhere to reuse metrics and thresholds.|指標設定JSONを画面にドロップすると、指標と閾値を再利用できます。|将信号设置 JSON 拖到页面任意位置即可复用指标和阈值。|신호 설정 JSON을 화면에 놓으면 지표와 임계값을 재사용할 수 있습니다.|Suelta un JSON de ajustes de señales para reutilizar métricas y umbrales.
+Drop signal settings JSON to load|指標設定JSONをドロップして読み込む|拖放信号设置 JSON 以加载|신호 설정 JSON을 놓아 불러오기|Suelta el JSON de ajustes para cargarlo
+Target gesture detections|対象ジェスチャーの検出|目标手势检测|대상 제스처 검출|Detecciones del gesto objetivo
 Export CSV|CSV を出力|导出 CSV|CSV 내보내기|Exportar CSV
 Export EAF|EAF を出力|导出 EAF|EAF 내보내기|Exportar EAF
-Match per label|ラベル内の条件|标签内匹配规则|라벨별 조건|Coincidencia por etiqueta
+Match signals|指標の組み合わせ|指标匹配|신호 조건|Combinar señales
 Any signal (OR)|いずれかの指標（OR）|任意指标（OR）|하나 이상 (OR)|Cualquier señal (OR)
 All signals (AND)|すべての指標（AND）|所有指标（AND）|모든 신호 (AND)|Todas las señales (AND)
-Min. confidence|信頼度の下限|最低置信度|최소 신뢰도|Confianza mínima
 Min. duration (s)|最小継続（秒）|最短时长（秒）|최소 지속 시간 (초)|Duración mínima (s)
 Join gaps up to (s)|結合する間隔の上限（秒）|最大合并间隔（秒）|합칠 최대 간격 (초)|Unir pausas de hasta (s)
-Combined detections and reference timeline|検出と参照のタイムライン|检测与参考时间轴|검출 및 참조 타임라인|Cronología de detecciones y referencia
-Gesture|ジェスチャー|手势|제스처|Gesto
-Self-touch|セルフタッチ|自我触摸|자기 접촉|Autocontacto
-Home|ホーム|静息|기본 위치|Reposo
-Home position|ホームポジション|静息位置|기본 위치|Posición de reposo
+Target gesture detections and reference timeline|対象ジェスチャー検出と参照のタイムライン|目标手势检测与参考时间轴|대상 제스처 검출 및 참조 타임라인|Cronología del gesto objetivo y referencia
+Target gesture|対象ジェスチャー|目标手势|대상 제스처|Gesto objetivo
 Reference|参照|参考|참조|Referencia
 Detect|検出|检测|검출|Detec.
 Ref|参照|参考|참조|Ref.
@@ -95,9 +112,7 @@ Between (two lines)|範囲内（2本線）|范围内（两条线）|범위 내 (
 Threshold|閾値|阈值|임계값|Umbral
 Lower bound|下限|下限|하한|Límite inferior
 Upper bound|上限|上限|상한|Límite superior
-Label|ラベル|标签|라벨|Etiqueta
 Join gaps (s)|短い間隔を結合（秒）|合并短间隔（秒）|짧은 간격 합치기 (초)|Unir pausas (s)
-Include missing samples|欠損も結合する|合并时包括缺失样本|누락 샘플 포함|Incluir muestras ausentes
 Remove signal|指標を削除|移除指标|신호 제거|Quitar señal
 Choose a video|動画を選択|选择视频|동영상 선택|Elegir vídeo
 No detected events|検出区間がありません|没有检测事件|검출된 이벤트 없음|No hay eventos detectados
@@ -107,6 +122,9 @@ Importing {name}…|{name} を読み込み中…|正在导入 {name}…|{name} �
 Choose a time range, then analyze pose.|時間範囲を決めて姿勢を解析してください。|选择时间范围后分析姿态。|시간 범위를 선택한 뒤 자세를 분석하세요.|Elige un intervalo y analiza la postura.
 Choose a video to begin.|動画を選択してください。|请选择视频。|동영상을 선택하세요.|Elige un vídeo para comenzar.
 Could not read this EAF file.|EAF を読み込めません。|无法读取此 EAF 文件。|이 EAF 파일을 읽을 수 없습니다.|No se pudo leer este archivo EAF.
+Could not read this signal settings JSON.|この指標設定JSONを読み込めません。|无法读取此信号设置 JSON。|이 신호 설정 JSON을 읽을 수 없습니다.|No se pudo leer este JSON de ajustes de señales.
+Choose one PANDA signal settings JSON file.|PANDAの指標設定JSONを1ファイル選んでください。|请选择一个 PANDA 信号设置 JSON 文件。|PANDA 신호 설정 JSON 파일 하나를 선택하세요.|Elige un archivo JSON de ajustes de señales de PANDA.
+Loaded {count} signals from {name}.|{name} から指標を {count} 件読み込みました。|已从 {name} 加载 {count} 个信号。|{name}에서 신호 {count}개를 불러왔습니다.|Se cargaron {count} señales desde {name}.
 Choose a supported video (up to 20 GB).|対応する動画形式を選んでください（最大 20 GB）。|请选择支持的视频（最多 20 GB）。|지원되는 동영상을 선택하세요 (최대 20 GB).|Elige un vídeo compatible de hasta 20 GB.
 Video upload interrupted.|動画の転送が中断されました。|视频上传已中断。|동영상 업로드가 중단되었습니다.|Se interrumpió la carga del vídeo.
 Choose an existing project folder.|既存のプロジェクトフォルダを選択してください。|请选择现有项目文件夹。|기존 프로젝트 폴더를 선택하세요.|Elige una carpeta de proyecto existente.
@@ -144,10 +162,10 @@ Speed (px/s)|速さ（px/s）|速率（px/s）|이동 속력 (px/s)|Rapidez (px/
 Body-relative speed (shoulder widths/s)|身体基準の速さ（肩幅／秒）|身体相对速率（肩宽/秒）|신체 기준 속력 (어깨너비/초)|Rapidez relativa (anchos de hombros/s)
 Distance to nose (shoulder widths)|鼻までの距離（肩幅）|到鼻子的距离（肩宽）|코까지의 거리 (어깨너비)|Distancia a la nariz (anchos de hombros)
 Pose keypoint confidence|姿勢点の信頼度|姿态点置信度|자세 키포인트 신뢰도|Confianza del punto corporal
+Hand openness (palm lengths)|手の開き（手のひら長）|手部张开度（掌长）|손 펼침 (손바닥 길이)|Apertura de la mano (largos de palma)
 Thumb–index distance (palm lengths)|親指と人差し指の距離（手のひら長）|拇指与食指的距离（掌长）|엄지–검지 거리 (손바닥 길이)|Distancia pulgar–índice (largos de palma)
 Finger extension (palm lengths)|指の伸び（手のひら長）|手指伸展（掌长）|손가락 펴짐 (손바닥 길이)|Extensión del dedo (largos de palma)
 Finger bend (degrees)|指の曲がり（度）|手指弯曲（度）|손가락 굽힘 (도)|Flexión del dedo (grados)
-Target phenomenon|注目する現象|目标现象|관찰할 현상|Fenómeno de interés
 e.g. R_gesture|例：R_gesture|例如 R_gesture|예: R_gesture|p. ej. R_gesture
 Choose keypoints|キーポイントを選択|选择关键点|키포인트 선택|Elegir puntos clave
 Choose keypoints to add your first signal.|キーポイントを選んで指標を追加してください。|选择关键点以添加第一个指标。|키포인트를 선택하여 첫 신호를 추가하세요.|Elige puntos clave para añadir la primera señal.

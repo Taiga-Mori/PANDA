@@ -88,6 +88,14 @@ Select a person|対象人物を選択|选择人物|인물 선택|Seleccionar per
 Person|対象人物|人物|인물|Persona
 Choose a person|人物を選択|选择人物|인물 선택|Elegir persona
 Person #{id} ({count} samples)|人物 #{id}（{count} サンプル）|人物 #{id}（{count} 个样本）|인물 #{id} (샘플 {count}개)|Persona #{id} ({count} muestras)
+Possible ID switches: {count}|ID入れ替わりの疑い: {count}件|疑似 ID 切换：{count} 处|ID 전환 의심: {count}건|Posibles cambios de ID: {count}
+No sudden jumps or size changes|急な移動・サイズ変化なし|未发现突然移动或尺寸变化|급격한 이동·크기 변화 없음|Sin saltos ni cambios bruscos de tamaño
+Previous possible ID switch|前のID入れ替わりの疑い|上一个疑似 ID 切换|이전 ID 전환 의심|Posible cambio de ID anterior
+Next possible ID switch|次のID入れ替わりの疑い|下一个疑似 ID 切换|다음 ID 전환 의심|Siguiente posible cambio de ID
+Possible ID switch at {time} · {reason}|{time} にID入れ替わりの疑い · {reason}|{time} 疑似 ID 切换 · {reason}|{time} ID 전환 의심 · {reason}|Posible cambio de ID en {time} · {reason}
+sudden torso movement|胴体の急な移動|躯干突然移动|몸통의 급격한 이동|movimiento brusco del torso
+sudden box size change|枠サイズの急変|框尺寸突变|박스 크기 급변|cambio brusco del tamaño del recuadro
+ID switch?|ID入替?|ID 切换?|ID 전환?|¿Cambio de ID?
 Sync offset (s)|同期補正（秒）|同步偏移（秒）|동기화 오프셋 (초)|Desfase de sincronía (s)
 Click a person box after analysis|解析後に人物の枠をクリック|分析后点击人物框|분석 후 인물 상자를 클릭하세요.|Haz clic en el recuadro tras el análisis.
 Cannot play this file. Try an H.264 MP4.|再生できません。H.264 の MP4 をお試しください。|无法播放该文件。请使用 H.264 MP4。|재생할 수 없습니다. H.264 MP4를 사용해 보세요.|No se puede reproducir. Prueba con un MP4 H.264.

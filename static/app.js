@@ -1,4 +1,4 @@
-import {joints, measures, metricOptions, series, indexAt, detect, validThreshold, parseEaf, exportEaf, overlap, invertDisplay} from './signals.js';
+import {joints, measures, metricOptions, series, indexAt, detect, validThreshold, parseEaf, exportEaf, overlap, invertDisplay, trackJumps} from './signals.js';
 import {tr, jointLabel, localize, getLanguage, setLanguage} from './i18n.js';
 
 import {openPointPicker, suggestSignals} from './point-picker.js';
@@ -84,7 +84,10 @@ function addView(file) {
     <div class="picture"><video playsinline preload="metadata"></video><canvas aria-label="Select a person"></canvas></div>
     <div class="view-controls"><label>Person<select><option value="">Choose a person</option></select></label>
     <label>Sync offset (s)<input type="number" step=".001" value="0"></label></div>
-    <div class="view-state"></div>`;
+    <div class="view-state"></div>
+    <div class="track-check" hidden><span class="track-count"></span>
+      <button type="button" class="prev-switch" title="Previous possible ID switch">◀</button>
+      <button type="button" class="next-switch" title="Next possible ID switch">▶</button></div>`;
   const video = card.querySelector('video');
   const canvas = card.querySelector('canvas');
   const select = card.querySelector('select');
@@ -102,6 +105,8 @@ function addView(file) {
   video.addEventListener('seeked', paint);
   video.addEventListener('volumechange', () => { if (view !== views[0]) video.muted = true; });
   select.onchange = () => { view.track = select.value; refresh(); };
+  card.querySelector('.prev-switch').onclick = () => goToSwitch(view, -1);
+  card.querySelector('.next-switch').onclick = () => goToSwitch(view, 1);
   offset.oninput = () => {
     view.offset = offset.valueAsNumber || 0;
     sync(true);
@@ -288,6 +293,62 @@ function paintVideo(view) {
     }
   }
   paintActiveKeypoints(view, ctx, frame);
+  const suspect = view.track && frame[1][view.track] && activeSwitch(view, now());
+  if (suspect) {
+    const [x, y, right, bottom] = frame[1][view.track][0];
+    const size = Math.max(14, Math.min(canvasScale(view) * 15, 32));
+    ctx.save();
+    ctx.strokeStyle = ctx.fillStyle = '#ff5a5a';
+    ctx.lineWidth = Math.max(3, size / 4);
+    ctx.setLineDash([size / 1.5, size / 3]);
+    ctx.strokeRect(x, y, right - x, bottom - y);
+    ctx.setLineDash([]);
+    ctx.font = `bold ${size}px sans-serif`;
+    ctx.fillText(tr('ID switch?'), x + 4, Math.max(size, y - 6));
+    ctx.restore();
+  }
+}
+
+// Possible tracking ID switches (sudden torso jumps or box size changes) for each view's person.
+function updateSwitches(view) {
+  const key = [view.data, view.track, view.offset];
+  if (!view.switchKey || key.some((value, i) => value !== view.switchKey[i])) {
+    view.switches = trackJumps(view);
+    view.switchKey = key;
+  }
+  const box = view.card.querySelector('.track-check');
+  box.hidden = !view.data || !view.track;
+  box.classList.toggle('found', view.switches.length > 0);
+  box.querySelector('.track-count').textContent = view.switches.length
+    ? tr('Possible ID switches: {count}', {count: view.switches.length})
+    : tr('No sudden jumps or size changes');
+}
+
+function switchReason(event) {
+  return event.reasons.map(reason => tr(reason === 'jump' ? 'sudden torso movement' : 'sudden box size change')).join(' · ');
+}
+
+function goToSwitch(view, direction) {
+  const time = now(), lead = .3;
+  const list = view.switches || [];
+  const target = direction > 0
+    ? list.find(event => event.time - lead > time + 1e-3)
+    : [...list].reverse().find(event => event.time - lead < time - 1e-3);
+  if (!target) return;
+  const [start, end] = range();
+  if (windowRange && (target.time < start || target.time > end)) {
+    const span = end - start;
+    const next = Math.max(0, Math.min(duration - span, target.time - span / 2));
+    windowRange = [next, next + span];
+  }
+  seek(Math.max(0, target.time - lead));
+  status(() => tr('Possible ID switch at {time} · {reason}', {time: timeLabel(target.time), reason: switchReason(target)}));
+  refresh();
+}
+
+function activeSwitch(view, time) {
+  const margin = (view.data?.step || .1) * 1.5;
+  return (view.switches || []).find(event => time >= event.time - margin && time <= event.end + margin);
 }
 
 const poseJointCount = joints.length - 42;
@@ -422,6 +483,7 @@ function schedule() {
 }
 
 function refresh() {
+  views.forEach(updateSwitches);
   const effective = rules.map(rule => {
     let view = views.find(item => item.uri === rule.video);
     if (!view && views.length) {
@@ -941,6 +1003,12 @@ function chart(canvas, rule) {
     }
     ctx.fillStyle = '#29394e';
     for (let i = 0; i < 4; i++) ctx.fillRect(left, y(lo + (hi - lo) * i / 3), right - left, 1);
+    ctx.fillStyle = '#ff5a5a99';
+    for (const event of rule.view?.switches || []) {
+      if (event.end < start || event.time > end) continue;
+      const from = x(event.time);
+      ctx.fillRect(from - 1, top, Math.max(2, x(event.end) - from + 2), bottom - top);
+    }
     ctx.strokeStyle = '#70d8fe';
     ctx.lineWidth = 1.5;
     ctx.beginPath();
@@ -1127,6 +1195,11 @@ function paint() {
     button.classList.toggle('active', index === activeEvent));
   const eventPlaying = master()?.paused === false && activeEvent >= 0;
   views.forEach(view => view.card.classList.toggle('detected-event-playing', eventPlaying));
+  for (const view of views) {
+    const list = view.switches || [];
+    view.card.querySelector('.prev-switch').disabled = !list.some(event => event.time - .3 < time - 1e-3);
+    view.card.querySelector('.next-switch').disabled = !list.some(event => event.time - .3 > time + 1e-3);
+  }
   views.forEach(paintVideo);
   rules.forEach(rule => chart(rule.canvas, rule));
   chart($('combined'));

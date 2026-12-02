@@ -40,3 +40,21 @@ assert(eaf.includes('<ANNOTATION_VALUE>wave</ANNOTATION_VALUE>'));
 assert.equal(eaf.includes('self-touch'), false);
 
 console.log('signal metrics and binary detection: ok');
+
+{
+  const person = (x, y, size = 100) => [[x - size / 2, y - size, x + size / 2, y + size],
+    [[x - 20, y - 50, .9], [x + 20, y - 50, .9]]];
+  const steady = Array.from({length: 10}, (_, i) => [i / 10, {'1': person(100 + i * 2, 200)}]);
+  const view = {offset: 0, track: '1', data: {frames: steady}};
+  assert.deepEqual(signals.trackJumps(view), []);
+  const jumped = steady.map(([t, people], i) => [t, i >= 5 ? {'1': person(300, 200)} : people]);
+  const jumps = signals.trackJumps({...view, data: {frames: jumped}});
+  assert.equal(jumps.length, 1);
+  assert.equal(jumps[0].time, .5);
+  assert(jumps[0].reasons.includes('jump'));
+  const resized = steady.map(([t, people], i) => [t, i >= 5 ? {'1': person(110, 200, 200)} : people]);
+  const sizes = signals.trackJumps({...view, data: {frames: resized}});
+  assert.equal(sizes.length, 1);
+  assert(sizes[0].reasons.includes('size'));
+  console.log('track jump detection: ok');
+}

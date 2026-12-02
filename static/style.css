@@ -45,6 +45,9 @@ button.primary:hover:not(:disabled) { background: #8df6d7; }
 .view-controls { margin-top: 8px; }
 .view-state, label, .legend { color: var(--muted); }
 .view-state { min-height: 1.4em; margin-top: 4px; font-size: .9rem; }
+.track-check { display: flex; align-items: center; gap: 6px; margin-top: 4px; font-size: .9rem; color: var(--muted); }
+.track-check.found .track-count { color: #ff8a8a; font-weight: 600; }
+.track-check button { padding: 2px 8px; }
 .transport { margin: 10px 0 14px; }
 .transport #play, .transport #playSelection { min-width: 96px; min-height: 44px; padding: 9px 14px; touch-action: manipulation; }
 .transport .frame-step { min-width: 44px; min-height: 44px; padding: 8px; touch-action: manipulation; }

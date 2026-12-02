@@ -253,3 +253,51 @@ export function overlap(predicted, reference, from, to) {
   }
   return [length(a) ? common / length(a) : NaN, length(b) ? common / length(b) : NaN];
 }
+
+// Flag likely tracking ID switches for the selected person: the torso (shoulder midpoint,
+// or box centre when shoulders are missing) jumps too far between samples, or the person box
+// suddenly changes size. Distances are relative to the previous box diagonal so they do not
+// depend on video resolution or how close the person stands to the camera.
+export const trackJumpLimits = {jump: .15, speed: 1.2, height: .3, area: .55, merge: .3};
+
+export function trackJumps(view, limits = trackJumpLimits) {
+  const frames = view?.data?.frames;
+  if (!frames || !view.track) return [];
+  const usable = p => p && p[2] >= .15 && Number.isFinite(p[0]) && Number.isFinite(p[1]) && (p[0] || p[1]);
+  const events = [];
+  let previous = null;
+  for (const [localTime, tracks] of frames) {
+    const track = tracks[view.track];
+    if (!track) continue;
+    const [box, points = []] = track;
+    const width = Math.max(1, box[2] - box[0]), height = Math.max(1, box[3] - box[1]);
+    const [left, right] = points;
+    const current = {time: localTime + (view.offset || 0), width, height,
+      box: [(box[0] + box[2]) / 2, (box[1] + box[3]) / 2],
+      torso: usable(left) && usable(right) ? [(left[0] + right[0]) / 2, (left[1] + right[1]) / 2] : null};
+    if (previous) {
+      const elapsed = Math.max(1e-3, current.time - previous.time);
+      const scale = Math.max(32, Math.hypot(previous.width, previous.height));
+      const [a, b] = previous.torso && current.torso ? [previous.torso, current.torso] : [previous.box, current.box];
+      const moved = Math.hypot(b[0] - a[0], b[1] - a[1]) / scale;
+      const heightChange = Math.abs(Math.log(current.height / previous.height));
+      const areaChange = Math.abs(Math.log(current.width * current.height / (previous.width * previous.height)));
+      const reasons = [];
+      if (moved > limits.jump && moved / elapsed > limits.speed) reasons.push('jump');
+      if (heightChange > limits.height || areaChange > limits.area) reasons.push('size');
+      if (reasons.length) {
+        const last = events.at(-1);
+        if (last && current.time - last.end <= limits.merge) {
+          last.end = current.time;
+          last.reasons = [...new Set([...last.reasons, ...reasons])];
+          last.moved = Math.max(last.moved, moved);
+          last.sizeRatio = Math.max(last.sizeRatio, Math.exp(areaChange));
+        } else {
+          events.push({time: current.time, end: current.time, reasons, moved, sizeRatio: Math.exp(areaChange)});
+        }
+      }
+    }
+    previous = current;
+  }
+  return events;
+}

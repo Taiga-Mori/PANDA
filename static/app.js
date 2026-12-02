@@ -192,6 +192,8 @@ function refreshVideos() {
     view.video.muted = i !== 0;
     const input = view.card.querySelector('input');
     input.disabled = i === 0 || busy;
+    // The first video is the time reference, so only the others show a sync offset.
+    input.closest('label').hidden = i === 0;
     if (i === 0) view.offset = input.value = 0;
     view.card.querySelector('button').disabled = busy;
   });
@@ -239,10 +241,8 @@ function setViewData(view, data, keepTrack) {
   view.track = keepTrack ? followTrack(previous, previousTrack, data) : '';
   view.counts = [...counts].sort((a, b) => b[1] - a[1]);
   personOptions(view);
-  personStatus(view, () => counts.size
-    ? [tr('Select a person · pose {device}', {device: view.data.device}), view.data.hand_device
-      ? tr('Hands {device}', {device: view.data.hand_device}) : null].filter(Boolean).join(' · ')
-    : tr('No person tracks in this range.'));
+  // Only problems are shown under the video.
+  personStatus(view, counts.size ? '' : 'No person tracks in this range.');
 }
 
 async function analyze() {
@@ -473,7 +473,7 @@ function updateSwitches(view) {
     view.switchKey = key;
   }
   const box = view.card.querySelector('.track-check');
-  box.hidden = !view.data || !view.track;
+  box.hidden = !view.data || !view.track || !view.switches.length;
   box.classList.toggle('found', view.switches.length > 0);
   box.querySelector('.track-count').textContent = view.switches.length
     ? tr('Possible ID switches: {count}', {count: view.switches.length})

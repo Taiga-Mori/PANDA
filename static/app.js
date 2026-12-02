@@ -507,6 +507,18 @@ function activeSwitch(view, time) {
   return (view.switches || []).find(event => time >= event.time - margin && time <= event.end + margin);
 }
 
+// Signals in the same group must all pass (AND); any passing group detects the gesture (OR).
+const signalGroups = 'ABCDEFGHIJKL'.split('');
+const groupColors = ['#55e9bc', '#9f9cfb', '#ffc375', '#70d8fe', '#ff8fb1', '#c6e36b',
+  '#f6a6ff', '#7fe3d0', '#ffb38a', '#a7c4ff', '#e6d36b', '#ff9a9a'];
+function nextGroup() {
+  const used = new Set(rules.map(rule => rule.group.value));
+  return signalGroups.find(letter => !used.has(letter)) || signalGroups.at(-1);
+}
+function paintGroup(rule) {
+  rule.card.style.setProperty('--group-color', groupColors[signalGroups.indexOf(rule.group.value)] || groupColors[0]);
+}
+
 const poseJointCount = joints.length - 42;
 let activeRule = null;
 
@@ -580,6 +592,7 @@ function addRule(joint, options = {}, update = true) {
     <label class="threshold-label"><span>Threshold</span><input class="threshold" type="number" step="any"></label>
     <label class="upper-label" hidden>Upper bound<input class="upper" type="number" step="any"></label>
     <label class="signal-gap-label">Join gaps (s)<input class="signalGap" type="number" value="0" min="0" step=".05"></label>
+    <label class="group-label">Group<select class="group"></select></label>
     <label class="enable-rule"><input class="enabled" type="checkbox"> Use in detection</label>
     <button class="remove" aria-label="Remove signal">×</button>`;
   const canvas = document.createElement('canvas');
@@ -588,7 +601,7 @@ function addRule(joint, options = {}, update = true) {
     videoName: options.videoName || null,
     videoIndex: Number.isInteger(options.videoIndex) ? options.videoIndex : null};
   attachPlot(canvas, rule);
-  for (const name of ['angle', 'joint', 'metric', 'operator', 'threshold', 'upper', 'signalGap', 'enabled']) {
+  for (const name of ['angle', 'joint', 'metric', 'operator', 'threshold', 'upper', 'signalGap', 'group', 'enabled']) {
     rule[name] = row.querySelector('.' + name);
   }
   optionList(rule.joint, joints.map((name, i) => [i, jointLabel(name)]), joint);
@@ -598,6 +611,9 @@ function addRule(joint, options = {}, update = true) {
   rule.operator.value = options.operator ?? '>=';
   rule.signalGap.value = options.signalGap ?? 0;
   rule.enabled.checked = options.enabled ?? true;
+  optionList(rule.group, signalGroups.map(letter => [letter, letter]), options.group ?? nextGroup());
+  rule.group.onchange = () => { paintGroup(rule); refresh(); };
+  paintGroup(rule);
   rule.metric.value = options.metric ?? 'bodySpeed';
   rule.angle.onchange = () => {
     const index = views.findIndex(view => view.id === rule.angle.value);
@@ -692,7 +708,7 @@ function refresh() {
     rule.threshold.closest('label').querySelector('span').textContent = tr(op === 'between' ? 'Lower bound' : 'Threshold');
     const condition = {samples: rule.samples, start: view?.data?.start + view?.offset,
       end: view?.data?.end + view?.offset, step: view?.data?.step,
-      threshold: rule.threshold.valueAsNumber, upper: rule.upper.valueAsNumber, op};
+      threshold: rule.threshold.valueAsNumber, upper: rule.upper.valueAsNumber, op, group: rule.group.value};
     const valid = validThreshold(condition);
     rule.upper.setAttribute('aria-invalid', op === 'between' && !valid);
     const signalGap = Math.max(0, rule.signalGap.valueAsNumber || 0);
@@ -702,7 +718,7 @@ function refresh() {
     }
     return condition;
   }).filter((_, i) => rules[i].enabled.checked);
-  intervals = detect(effective, duration, $('logic').value === 'all',
+  intervals = detect(effective, duration, 'groups',
     Math.max(0, number('minimum') || 0), Math.max(0, number('gap') || 0));
   const offset = number('referenceOffset') || 0;
   reference = (selectedTier()?.intervals || [])
@@ -751,7 +767,7 @@ function refresh() {
   paintProcessing();
 }
 
-const settingIds = ['logic','minimum','gap','modelMode','phenomenon'];
+const settingIds = ['minimum','gap','modelMode','phenomenon'];
 let savingReady = false, lastSettings = '', pendingSave, saveTimer, loadToken = 0;
 let saveQueue = Promise.resolve();
 
@@ -761,7 +777,7 @@ function signalSettings() {
     rules: rules.map(rule => ({joint:+rule.joint.value, other:rule.other, video:rule.video,
       videoName:rule.videoName, videoIndex:rule.videoIndex,
       metric:rule.metric.value, operator:rule.operator.value, threshold:rule.threshold.value,
-      upper:rule.upper.value, signalGap:rule.signalGap.value,
+      upper:rule.upper.value, signalGap:rule.signalGap.value, group:rule.group.value,
       enabled:rule.enabled.checked}))};
 }
 
@@ -796,15 +812,19 @@ function applySignalSettings(saved) {
   activeRule = null;
   $('emptySignals').hidden = false;
   $('autoStatus').textContent = '';
-  const defaults = {logic:'any',minimum:'.2',gap:'.15',modelMode:'pose',phenomenon:''};
+  const defaults = {minimum:'.2',gap:'.15',modelMode:'pose',phenomenon:''};
   for (const id of settingIds) $(id).value = saved?.controls?.[id] ?? defaults[id];
   processing = cleanProcessing(saved?.processing);
   paintProcessing();
   let count = 0;
+  // Settings saved before groups existed: "All signals (AND)" becomes one group,
+  // "Any signal (OR)" gives every signal its own group.
+  const legacyAll = saved?.controls?.logic === 'all';
   for (const rule of saved?.rules ?? []) {
     if (Number.isInteger(rule.joint) && joints[rule.joint] &&
         (rule.other == null || Number.isInteger(rule.other) && joints[rule.other])) {
-      addRule(rule.joint, rule, false);
+      const group = signalGroups.includes(rule.group) ? rule.group : legacyAll ? 'A' : undefined;
+      addRule(rule.joint, {...rule, group}, false);
       count++;
     }
   }
@@ -1624,7 +1644,7 @@ $('eaf').onclick = () => {
   download(stem + '.eaf', exportEaf(intervals, views, tier), 'application/xml');
 };
 $('phenomenon').oninput = saveRules;
-for (const id of ['logic','minimum','gap','labelFilter','referenceOffset','modelMode']) $(id).oninput = schedule;
+for (const id of ['minimum','gap','labelFilter','referenceOffset','modelMode']) $(id).oninput = schedule;
 document.addEventListener('keydown', event => {
   if (event.isComposing) return;
   const target = event.target;

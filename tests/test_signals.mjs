@@ -82,3 +82,21 @@ console.log('signal metrics and binary detection: ok');
   assert(xs.every(([, value]) => Number.isFinite(value)));
   console.log('keypoint preprocessing: ok');
 }
+
+{
+  // Groups: (a AND b) OR c
+  const make = values => values.map((value, i) => [i / 10, value]);
+  const base = {start: 0, end: .6, step: .1, threshold: .5, upper: NaN, op: '>='};
+  const a = {...base, group: 'A', samples: make([1, 1, 0, 0, 0, 0])};
+  const b = {...base, group: 'A', samples: make([1, 0, 0, 1, 0, 0])};
+  const c = {...base, group: 'B', samples: make([0, 0, 0, 1, 1, 0])};
+  const round = list => list.map(({start, end}) => [Math.round(start * 10) / 10, Math.round(end * 10) / 10]);
+  assert.deepEqual(round(signals.detect([a, b, c], .6, 'groups', 0, 0)), [[0, .1], [.3, .5]]);
+  // Legacy booleans still mean AND / OR over all rules.
+  assert.deepEqual(round(signals.detect([a, b], .6, true, 0, 0)), [[0, .1]]);
+  assert.deepEqual(round(signals.detect([a, b], .6, false, 0, 0)), [[0, .2], [.3, .4]]);
+  // A group with a missing value is unknown, not failed, so gaps around it are not joined.
+  const missing = {...base, group: 'A', samples: make([1, NaN, 1, 0, 0, 0])};
+  assert.deepEqual(round(signals.detect([missing], .6, 'groups', 0, .5)), [[0, .1], [.2, .3]]);
+  console.log('signal groups: ok');
+}

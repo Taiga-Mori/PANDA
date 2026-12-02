@@ -78,8 +78,9 @@ output { font-variant-numeric: tabular-nums; }
 .legend span::before { content: ''; display: inline-block; width: 10px; height: 7px; margin-right: 6px; border-radius: 2px; background: var(--green); }
 .legend .annotation::before { background: #9f9cfb; }
 #score { color: #d9e6f8; }
-.signal { margin-top: 10px; padding: 9px; border: 1px solid var(--line); border-radius: 8px; background: #101a28; }
-.signal.active-signal { border-color: #ff4fd8; box-shadow: 0 0 0 1px #ff4fd8, 0 0 12px #ff4fd855; }
+.signal { margin-top: 10px; padding: 9px; border: 1px solid var(--line); border-left: 4px solid var(--group-color, var(--line)); border-radius: 8px; background: #101a28; }
+.group-label select { color: var(--group-color); font-weight: 700; }
+.signal.active-signal { border-top-color: #ff4fd8; border-right-color: #ff4fd8; border-bottom-color: #ff4fd8; box-shadow: 0 0 0 1px #ff4fd8, 0 0 12px #ff4fd855; }
 .rule { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)) auto; align-items: end; gap: 6px 8px; margin-bottom: 8px; }
 .rule label, .settings-grid label { min-width: 0; display: grid; gap: 3px; font-size: .89rem; }
 .rule select, .rule input, .settings-grid select, .settings-grid input { width: 100%; min-width: 0; }

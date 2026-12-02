@@ -133,8 +133,13 @@ export function validThreshold({threshold, upper, op}) {
   return Number.isFinite(threshold) && (op !== 'between' || Number.isFinite(upper) && upper >= threshold);
 }
 
-export function detect(rules, duration, all, minimum, gap, bridgeMissing = false) {
+// `logic` combines the rules: 'groups' = AND inside each rule.group, OR between groups;
+// true or 'all' = every rule (AND); false or 'any' = any rule (OR).
+export function detect(rules, duration, logic, minimum, gap, bridgeMissing = false) {
   if (!rules.length || rules.some(rule => !rule.samples || !validThreshold(rule))) return [];
+  const groupKeys = rules.map((rule, index) => logic === 'groups' ? String(rule.group ?? 'A')
+    : logic === true || logic === 'all' ? 'all' : index);
+  const groups = [...new Set(groupKeys)].map(key => groupKeys.flatMap((value, index) => value === key ? [index] : []));
   const boundaries = new Set([0, duration]);
   for (const {samples, start, end, step} of rules) {
     if (start > 0 && start < duration) boundaries.add(start);
@@ -163,8 +168,11 @@ export function detect(rules, duration, all, minimum, gap, bridgeMissing = false
       if (op === 'between') return sample[1] >= threshold && sample[1] <= upper;
       return op === '>=' ? sample[1] >= threshold : sample[1] <= threshold;
     });
-    const pass = all ? flags.every(flag => flag === true) : flags.includes(true);
-    const unknown = flags.includes(null) && (all ? !flags.includes(false) : !pass);
+    // A group passes when all its rules pass; it is unknown when none fails but some are missing.
+    const states = groups.map(members => members.some(i => flags[i] === false) ? false
+      : members.some(i => flags[i] === null) ? null : true);
+    const pass = states.includes(true);
+    const unknown = !pass && states.includes(null);
     const last = intervals.at(-1);
     if (pass) {
       if (last && !missing && start - last.end <= gap + 1e-9) last.end = end;

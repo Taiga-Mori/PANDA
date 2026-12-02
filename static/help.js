@@ -152,7 +152,8 @@ const topics = {
     body: {
       en: `<h3>Signals</h3><ul>
 <li><b>Add signal</b>: click one keypoint, or drag between two keypoints for a distance or offset, then choose the metric. <b>Auto</b> suggests signals.</li>
-<li>Each card sets the video, keypoints, metric, pass condition (at or above, at or below, between), threshold, <b>Join gaps</b> and whether it is used in detection.</li>
+<li>Each card sets the video, keypoints, metric, pass condition (at or above, at or below, between), threshold, <b>Join gaps</b>, <b>Group</b> and whether it is used in detection.</li>
+<li><b>Group</b>: signals with the same letter must all pass together (AND); different groups are alternatives (OR). Example: A = wrist up and fast, B = fingers open → (A) or (B). The card's left edge shows its group colour.</li>
 <li>Clicking a card makes it active and highlights its keypoints on the video.</li></ul>
 <h3>Reading the plot</h3><ul>
 <li>Blue line: the metric. Amber line(s): the threshold. Green shading: where the signal passes. Red bands: possible person ID switches.</li>
@@ -165,7 +166,8 @@ const topics = {
 <li><b>Export settings</b> saves signals, thresholds and detection/processing settings as JSON. <b>Load settings</b> or drop the JSON anywhere to reuse it.</li></ul>`,
       ja: `<h3>指標</h3><ul>
 <li><b>指標を追加</b>：キーポイントを1つクリックするか、2点間をドラッグして（距離や位置の差）、指標の種類を選びます。<b>自動</b>で指標の候補を提案します。</li>
-<li>各カードで、動画、キーポイント、指標の種類、通過条件（以上・以下・範囲内）、閾値、<b>短い間隔を結合</b>、検出に使うかを設定します。</li>
+<li>各カードで、動画、キーポイント、指標の種類、通過条件（以上・以下・範囲内）、閾値、<b>短い間隔を結合</b>、<b>グループ</b>、検出に使うかを設定します。</li>
+<li><b>グループ</b>：同じ文字の指標はすべて同時に満たす必要があり（AND）、違うグループは「どれか」として扱います（OR）。例：A＝手首が上かつ速い、B＝指が開く → A または B。カード左端の色がグループを表します。</li>
 <li>カードをクリックするとアクティブになり、そのキーポイントが動画上で強調表示されます。</li></ul>
 <h3>グラフの見方</h3><ul>
 <li>青い線：指標の値。黄色の線：閾値。緑の塗り：条件を満たす範囲。赤い帯：人物IDの入れ替わりの疑い。</li>
@@ -178,7 +180,8 @@ const topics = {
 <li><b>設定を書き出す</b>で、指標・閾値・検出と処理の設定をJSONに保存します。<b>設定を読み込む</b>か、JSONを画面にドロップすると再利用できます。</li></ul>`,
       zh: `<h3>指标</h3><ul>
 <li><b>添加指标</b>：点击一个关键点，或在两个关键点之间拖动（距离或位置差），然后选择指标类型。<b>自动</b>会推荐指标。</li>
-<li>每张卡片设置视频、关键点、指标类型、通过条件（不低于、不高于、介于）、阈值、<b>合并短间隔</b>以及是否用于检测。</li>
+<li>每张卡片设置视频、关键点、指标类型、通过条件（不低于、不高于、介于）、阈值、<b>合并短间隔</b>、<b>分组</b>以及是否用于检测。</li>
+<li><b>分组</b>：同一字母的指标必须同时满足（AND），不同分组之间为“任一”（OR）。例：A＝手腕抬起且快速，B＝手指张开 → A 或 B。卡片左边的颜色表示分组。</li>
 <li>点击卡片使其成为当前指标，其关键点会在视频上高亮。</li></ul>
 <h3>读图</h3><ul>
 <li>蓝线：指标值。琥珀色线：阈值。绿色阴影：满足条件的范围。红色带：疑似人物 ID 切换。</li>
@@ -191,7 +194,8 @@ const topics = {
 <li><b>导出设置</b>将指标、阈值以及检测和处理设置保存为 JSON。用<b>加载设置</b>或把 JSON 拖到页面即可复用。</li></ul>`,
       ko: `<h3>신호</h3><ul>
 <li><b>신호 추가</b>: 키포인트 하나를 클릭하거나 두 키포인트 사이를 드래그(거리·위치 차)한 뒤 지표를 고릅니다. <b>자동</b>은 신호를 제안합니다.</li>
-<li>각 카드에서 동영상, 키포인트, 지표, 통과 조건(이상·이하·사이), 임계값, <b>짧은 간격 합치기</b>, 검출 사용 여부를 정합니다.</li>
+<li>각 카드에서 동영상, 키포인트, 지표, 통과 조건(이상·이하·사이), 임계값, <b>짧은 간격 합치기</b>, <b>그룹</b>, 검출 사용 여부를 정합니다.</li>
+<li><b>그룹</b>: 같은 문자의 신호는 모두 동시에 만족해야 하고(AND), 다른 그룹은 ‘어느 것이든’으로 처리합니다(OR). 예: A＝손목이 위이고 빠름, B＝손가락이 펴짐 → A 또는 B. 카드 왼쪽 색이 그룹을 나타냅니다.</li>
 <li>카드를 클릭하면 활성화되어 해당 키포인트가 동영상에 강조됩니다.</li></ul>
 <h3>그래프 보기</h3><ul>
 <li>파란 선: 지표 값. 황색 선: 임계값. 초록 음영: 조건을 만족하는 범위. 빨간 띠: 인물 ID 전환 의심.</li>
@@ -204,7 +208,8 @@ const topics = {
 <li><b>설정 내보내기</b>는 신호, 임계값, 검출·처리 설정을 JSON으로 저장합니다. <b>설정 불러오기</b>나 JSON을 화면에 놓으면 다시 쓸 수 있습니다.</li></ul>`,
       es: `<h3>Señales</h3><ul>
 <li><b>Añadir señal</b>: haz clic en un punto clave o arrastra entre dos (distancia o desplazamiento) y elige la métrica. <b>Auto</b> sugiere señales.</li>
-<li>Cada tarjeta fija el vídeo, los puntos, la métrica, la condición (mayor o igual, menor o igual, entre), el umbral, <b>Unir pausas</b> y si se usa en la detección.</li>
+<li>Cada tarjeta fija el vídeo, los puntos, la métrica, la condición (mayor o igual, menor o igual, entre), el umbral, <b>Unir pausas</b>, el <b>Grupo</b> y si se usa en la detección.</li>
+<li><b>Grupo</b>: las señales con la misma letra deben cumplirse a la vez (AND); los grupos distintos son alternativas (OR). Ejemplo: A = muñeca arriba y rápida, B = dedos abiertos → A o B. El borde izquierdo de la tarjeta muestra el color del grupo.</li>
 <li>Al hacer clic en una tarjeta se activa y sus puntos se resaltan en el vídeo.</li></ul>
 <h3>Cómo leer el gráfico</h3><ul>
 <li>Línea azul: la métrica. Línea(s) ámbar: el umbral. Sombra verde: donde la señal se cumple. Bandas rojas: posibles cambios de ID de persona.</li>
@@ -224,7 +229,7 @@ const topics = {
 <li><b>Detect</b> row: gesture intervals detected from the signals. <b>Ref</b> row: intervals from a reference EAF.</li>
 <li>Click or drag on it like a signal plot to seek, pan and zoom.</li></ul>
 <h3>Detection settings</h3><ul>
-<li><b>Match signals</b>: detect when any signal passes (OR) or when all pass (AND).</li>
+<li>Signals are combined by their <b>Group</b> (set on each signal card in the Signals panel): signals in the same group must all pass (AND), and the gesture is detected when any group passes (OR).</li>
 <li><b>Min. duration</b>: shorter intervals are dropped. <b>Join gaps up to</b>: intervals separated by a shorter gap are merged.</li></ul>
 <h3>Events</h3><ul>
 <li><b>◀ Previous event</b>, <b>Play event</b>, <b>Next event ▶</b>, or click an interval in the list to jump to it.</li>
@@ -236,7 +241,7 @@ const topics = {
 <li><b>検出</b>の行：指標から検出したジェスチャーの区間。<b>参照</b>の行：参照EAFの区間。</li>
 <li>信号のグラフと同じように、クリック・ドラッグ・ピンチで移動や拡大ができます。</li></ul>
 <h3>検出の設定</h3><ul>
-<li><b>指標の組み合わせ</b>：いずれかの指標が条件を満たせば検出（OR）、すべて満たしたときに検出（AND）。</li>
+<li>指標は<b>グループ</b>（信号パネルの各カードで設定）で組み合わせます。同じグループの指標はすべて満たす必要があり（AND）、いずれかのグループが満たされればジェスチャーとして検出します（OR）。</li>
 <li><b>最小継続</b>：これより短い区間は除外します。<b>結合する間隔の上限</b>：これより短い隙間で分かれた区間を1つにまとめます。</li></ul>
 <h3>イベント</h3><ul>
 <li><b>◀ 前のイベント</b>、<b>イベントを再生</b>、<b>次のイベント ▶</b>、または一覧の区間をクリックして移動します。</li>
@@ -248,7 +253,7 @@ const topics = {
 <li><b>检测</b>行：根据指标检测到的手势区间。<b>参考</b>行：参考 EAF 中的区间。</li>
 <li>可以像信号图一样点击、拖动和捏合来跳转、平移和缩放。</li></ul>
 <h3>检测设置</h3><ul>
-<li><b>指标匹配</b>：任一指标满足即检测（OR），或全部满足才检测（AND）。</li>
+<li>指标按<b>分组</b>（在信号面板的每张卡片上设置）组合：同一组内的指标必须全部满足（AND），任一组满足即检测为手势（OR）。</li>
 <li><b>最短时长</b>：更短的区间会被丢弃。<b>最大合并间隔</b>：间隔更短的区间会被合并。</li></ul>
 <h3>事件</h3><ul>
 <li><b>◀ 上一个事件</b>、<b>播放事件</b>、<b>下一个事件 ▶</b>，或点击列表中的区间跳转。</li>
@@ -260,7 +265,7 @@ const topics = {
 <li><b>검출</b> 행: 신호로 검출한 제스처 구간. <b>참조</b> 행: 참조 EAF의 구간.</li>
 <li>신호 그래프처럼 클릭·드래그·핀치로 이동하고 확대할 수 있습니다.</li></ul>
 <h3>검출 설정</h3><ul>
-<li><b>신호 조건</b>: 하나라도 만족하면 검출(OR), 모두 만족해야 검출(AND).</li>
+<li>신호는 <b>그룹</b>(신호 패널의 각 카드에서 설정)으로 조합합니다. 같은 그룹의 신호는 모두 만족해야 하고(AND), 어느 그룹이든 만족하면 제스처로 검출합니다(OR).</li>
 <li><b>최소 지속 시간</b>: 더 짧은 구간은 버립니다. <b>합칠 최대 간격</b>: 더 짧은 틈으로 나뉜 구간을 합칩니다.</li></ul>
 <h3>이벤트</h3><ul>
 <li><b>◀ 이전 이벤트</b>, <b>이벤트 재생</b>, <b>다음 이벤트 ▶</b>, 또는 목록의 구간을 클릭해 이동합니다.</li>
@@ -272,7 +277,7 @@ const topics = {
 <li>Fila <b>Detec.</b>: intervalos del gesto detectados con las señales. Fila <b>Ref.</b>: intervalos de un EAF de referencia.</li>
 <li>Haz clic, arrastra o pellizca como en los gráficos de señales para saltar, desplazar y ampliar.</li></ul>
 <h3>Ajustes de detección</h3><ul>
-<li><b>Combinar señales</b>: detectar cuando se cumple cualquier señal (OR) o todas (AND).</li>
+<li>Las señales se combinan por <b>Grupo</b> (en cada tarjeta del panel Señales): las del mismo grupo deben cumplirse todas (AND) y el gesto se detecta cuando se cumple cualquier grupo (OR).</li>
 <li><b>Duración mínima</b>: se descartan los intervalos más cortos. <b>Unir pausas de hasta</b>: se unen los intervalos separados por huecos más cortos.</li></ul>
 <h3>Eventos</h3><ul>
 <li><b>◀ Evento anterior</b>, <b>Reproducir evento</b>, <b>Evento siguiente ▶</b>, o haz clic en un intervalo de la lista.</li>

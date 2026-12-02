@@ -16,6 +16,7 @@ Use this folder|このフォルダを使う|使用此文件夹|이 폴더 사용
 Parent folder|親フォルダ|上级文件夹|상위 폴더|Carpeta superior
 Videos|動画|视频|동영상|Vídeos
 Detections|検出結果|检测结果|검출 결과|Detecciones
+Group|グループ|分组|그룹|Grupo
 Gesture|ジェスチャー|手势|제스처|Gesto
 Help|ヘルプ|帮助|도움말|Ayuda
 Gesture detections and reference timeline|ジェスチャー検出と参照のタイムライン|手势检测与参考时间轴|제스처 검출과 참조 타임라인|Detecciones del gesto y línea de referencia

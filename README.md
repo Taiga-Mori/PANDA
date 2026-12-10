@@ -14,14 +14,7 @@ PANDA is a local browser workbench for finding, reviewing, and exporting hand ac
 
 ![PANDA with a video, signal plots, and combined detections](docs/media/panda-workbench.png)
 
-<details>
-<summary>Selecting a keypoint and adding signal suggestions for a highlighted interval</summary>
-
-![Selecting a keypoint and adding signal suggestions for a highlighted interval](docs/media/panda-workflow.gif)
-
-</details>
-
-The preview and demo use synthetic video and landmarks.
+The video in the screenshots is an illustration.
 
 ## Quick start
 
@@ -40,12 +33,41 @@ Use **Safari** or **Google Chrome** (current versions); PANDA is tested in both.
 
 ## Workflow
 
-1. **Choose project folder** selects a folder (on macOS with the Finder picker). PANDA keeps the project data in a `<folder name>.panda` folder inside it, shown with a panda icon on macOS and Windows; choosing a folder whose name already ends in `.panda` uses it directly. An older hidden `.gesture-cache/` is moved into it automatically. Results get readable names such as `body-video-0s-end-10sps-….json`. It reuses results across restarts when the video contents, weights, time range, and sample rate match. If body pose is cached, switching to **Body + fingers** runs only hand analysis. The default cache is `.work/cache/`.
-2. **Open videos** imports one or more videos. All videos are assumed to be recorded in sync and share one clock; the first one provides the audio.
-3. Select **Analyze pose…** in the top bar, choose **Body pose** or **Body + fingers**, set a time range and sampling rate, and run the analysis. The window is split into four areas (videos, events, detections, signals); drag the borders between them to resize, and double-click a border to reset. Click a tracked person box in each view or use its **Person** menu.
-4. Drag the time bar below the videos to highlight a range across the signal charts. Click a chart to seek and drag it to pan. Pinch horizontally to zoom time, vertically to zoom values, or diagonally for both (on a trackpad, hold Shift for time only or Option for values only). Each signal has one threshold: type it or drag its amber line, and double-click above or below the line to pass at or above / at or below it. For a range, add the same signal twice and combine the two with AND in the formula. Signal cards show their video, keypoints, and metric as fixed text; drag a card's header (or press Option+↑/↓) to reorder. **Close-up** on a video zooms to the area the selected person moves in. Screen-coordinate Y signals are drawn with the display direction reversed so chart movement matches physical up and down; their stored values and thresholds are unchanged.
-5. Build the detection **Formula** in the Detections panel: drag signal numbers, AND, OR, and parentheses into it like puzzle pieces (AND binds before OR). Only signals in the formula are used. Use **Join gaps** to bridge short breaks per signal; missing samples are included automatically. Then set the final minimum duration and gap.
-6. Review the target-gesture timeline and the duration, share of analyzed time, and event frequency for the visible range. Use **Previous event**, **Play event**, and **Next event** to navigate and play only a detected interval. While playback is inside a detected event, the video frame glows mint green. Load a reference EAF and select a tier and optional label to compare time-based precision and recall. Export all positive intervals as CSV or ELAN EAF.
+### 1. Set up the project
+
+![Step 1: name the target gesture and choose the project folder](docs/media/panda-step1-en.png)
+
+Type the **Target gesture** name; it becomes the CSV `tier` value, the EAF tier ID and the export filename. Choose the project folder (on macOS with the Finder picker). PANDA keeps the project data in a `<folder name>.panda` folder inside it, shown with a panda icon on macOS and Windows; choosing a folder whose name already ends in `.panda` uses it directly, and an older hidden `.gesture-cache/` is moved into it automatically. Analysis results are reused when the video contents, pose model, time range and sample rate match.
+
+### 2. Open videos and analyze pose
+
+![Step 2: open videos, analyze pose and pick the person](docs/media/panda-step2-en.png)
+
+**Open videos** adds one or more videos; all videos are assumed to be recorded in sync, and the first one provides the audio. **Analyze pose…** sets the time range, sample rate, keypoints (**Body pose** or **Body + fingers**) and the pose model, with meters for the speed / accuracy trade-off. Pick the person to follow in each video from **Person** or by clicking their box; with **Body + fingers**, that person's fingers are analysed right away. A stop button appears while an analysis runs. The window has four areas (videos, events, detections, signals); drag the borders between them to resize, and double-click a border to reset.
+
+### 3. Add signals and set thresholds
+
+![Step 3: add signals and set each threshold](docs/media/panda-step3-en.png)
+
+**Add signal** (＋) opens the keypoint diagrams: click a point for its position, speed or confidence, or drag between two points for their distance or separation. **Auto** (wand) suggests signals that behave differently inside a range selected on the time bar under the videos. Each card shows its video, keypoints and metric as fixed text and has one threshold: type it or drag the amber line, and double-click above or below the line to pass at or above / at or below it. For a range, add the same signal twice and combine the two with AND. On a plot, click to seek, drag to pan, and pinch horizontally (time), vertically (values) or diagonally (both); on a trackpad hold Shift for time only or Option for values only. Drag a card's header (or press Option+↑/↓) to reorder. Screen-coordinate Y signals are drawn reversed so that up on the plot is up in the video.
+
+### 4. Build the detection formula
+
+![Step 4: build the detection formula from pieces](docs/media/panda-step4-en.png)
+
+Drag (or click) pieces into the **Formula**: signal numbers, AND, OR and parentheses, like a puzzle; AND binds before OR, and a red mark shows where the formula is incomplete. Only signals in the formula are used. **Join gaps** on a card bridges short breaks in that signal; **Min. duration** drops short events and **Join gaps up to** merges events separated by short gaps.
+
+### 5. Review the events
+
+![Step 5: review and label the detected events](docs/media/panda-step5-en.png)
+
+Detected events appear on the timeline and in the event list, which follows playback: the event under the playhead is highlighted and kept in the middle, and between events a red line marks the position. **Previous event**, **Play event** and **Next event** move between events; while an event plays, the video glows mint green. Type a label for each event (for example beat, deictic, iconic or metaphoric). The stats show the share of time detected, events per minute and the number of events for the visible range.
+
+### 6. Compare and export
+
+![Step 6: compare with a reference EAF and export](docs/media/panda-step6-en.png)
+
+**Reference EAF…** loads an ELAN annotation; choose a tier, an optional label and an offset to see time-overlap precision and recall. **CSV** and **EAF** export the detected events: the CSV has a `label` column, and in the EAF each event's label is the annotation value (the target gesture name when empty).
 
 ## Building and saving signals
 

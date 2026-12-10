@@ -14,14 +14,7 @@ PANDA permite revisar vídeos sincronizados, detectar actividad de las manos y e
 
 ![PANDA con vídeo, gráficas y detecciones combinadas](media/panda-workbench.png)
 
-<details>
-<summary>Seleccionar un punto clave y añadir señales para un intervalo resaltado</summary>
-
-![Seleccionar un punto clave y añadir señales para un intervalo resaltado](media/panda-workflow.gif)
-
-</details>
-
-La demostración utiliza vídeo y puntos clave sintéticos.
+El vídeo de las capturas es una ilustración.
 
 ## Inicio
 
@@ -35,6 +28,33 @@ panda
 Abre [http://127.0.0.1:8765](http://127.0.0.1:8765). Los modelos predeterminados se descargan al usarlos por primera vez.
 
 ## Uso
+
+Las notas de las capturas están en inglés.
+
+### 1. Preparar el proyecto
+
+![Preparar el proyecto](media/panda-step1-en.png)
+
+### 2. Abrir vídeos y analizar la postura
+
+![Abrir vídeos y analizar la postura](media/panda-step2-en.png)
+
+### 3. Añadir señales y fijar umbrales
+
+![Añadir señales y fijar umbrales](media/panda-step3-en.png)
+
+### 4. Construir la fórmula de detección
+
+![Construir la fórmula de detección](media/panda-step4-en.png)
+
+### 5. Revisar los eventos
+
+![Revisar los eventos](media/panda-step5-en.png)
+
+### 6. Comparar y exportar
+
+![Comparar y exportar](media/panda-step6-en.png)
+
 
 1. Elige una carpeta de proyecto del servidor. PANDA guarda los resultados en `<carpeta>.panda/`. Puedes reutilizarlos después de reiniciar si coinciden el contenido del vídeo, el modelo, el intervalo y la frecuencia de muestreo.
 2. Abre uno o más vídeos. El primero fija el reloj y el audio. Configura el desfase de los vídeos secundarios. Elige un modo de análisis y selecciona una persona en cada vista.

@@ -64,3 +64,7 @@ panda
 同じプロジェクトの別収録でも、保存済みの指標と閾値を再利用できます。動画はファイル名、表示順の順に対応付けますが、姿勢キャッシュは動画内容ごとです。再生／一時停止は Space、範囲再生は macOS で Command+Space、Windows/Linux で Ctrl+Space、範囲解除は Delete/Backspace、1コマ送りは左右矢印キーです。
 
 キーポイントの確信度が低くても、座標が存在する限り他の指標は途切れず表示されます。確信度を判定に使いたい場合は、独立した **姿勢点の信頼度** 指標として追加します。座標自体が欠損している点だけが欠損サンプルになります。
+
+## ライセンス
+
+PANDA は [GNU Affero General Public License v3.0 以降](../LICENSE) のもとで公開されるフリーソフトウェアです。利用している [Ultralytics YOLO](https://github.com/ultralytics/ultralytics) も AGPL-3.0 です。

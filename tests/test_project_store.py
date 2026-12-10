@@ -3,7 +3,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from panda_gesture import project_store
+from pandagesture import project_store
 
 
 class ProjectStoreTest(unittest.TestCase):

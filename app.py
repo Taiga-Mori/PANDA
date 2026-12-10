@@ -8,7 +8,7 @@ from pathlib import Path
 
 os.environ.setdefault("PANDA_HOME", str(Path(__file__).resolve().parent / ".work"))
 
-from panda_gesture.app import main  # noqa: E402
+from pandagesture.app import main  # noqa: E402
 
 if __name__ == "__main__":
     main(open_browser=False)

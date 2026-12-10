@@ -1,12 +1,14 @@
 [build-system]
-requires = ["setuptools>=69"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "panda-gesture"
+name = "pandagesture"
 dynamic = ["version"]
 description = "PANDA: a local browser workbench for finding, reviewing and exporting hand gestures in synchronized videos"
 readme = "README.md"
+license = "AGPL-3.0-or-later"
+license-files = ["LICENSE"]
 requires-python = ">=3.10"
 dependencies = [
   "ultralytics>=8.4,<9",
@@ -25,14 +27,14 @@ classifiers = [
 ]
 
 [project.scripts]
-panda = "panda_gesture.app:cli"
+panda = "pandagesture.app:cli"
 
 [tool.setuptools.packages.find]
-include = ["panda_gesture*"]
+include = ["pandagesture*"]
 namespaces = true
 
 [tool.setuptools.dynamic]
-version = {attr = "panda_gesture.__version__"}
+version = {attr = "pandagesture.__version__"}
 
 [tool.setuptools.package-data]
-panda_gesture = ["static/*"]
+pandagesture = ["static/*"]

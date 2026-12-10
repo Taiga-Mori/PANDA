@@ -1,7 +1,8 @@
 # Publish a release when a version tag such as v0.1.0 is pushed:
 #   1. build the wheel and source distribution and check them,
 #   2. publish them to PyPI with Trusted Publishing (no stored password or token),
-#   3. create the GitHub release with the files attached.
+#   3. build the desktop apps for macOS and Windows (desktop.yml),
+#   4. create the GitHub release with the Python packages and the app zips attached.
 #
 # One-time PyPI setup (Your projects → Publishing → Add a new pending publisher):
 #   project pandagesture, owner Taiga-Mori, repository PANDA,
@@ -56,9 +57,15 @@ jobs:
           path: dist/
       - uses: pypa/gh-action-pypi-publish@release/v1
 
+  desktop:
+    name: Desktop apps
+    uses: ./.github/workflows/desktop.yml
+    permissions:
+      contents: read
+
   github-release:
     name: Create the GitHub release
-    needs: publish
+    needs: [publish, desktop]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -68,6 +75,11 @@ jobs:
         with:
           name: dist
           path: dist/
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: PANDA-*
+          path: dist/
+          merge-multiple: true
       - name: Create the release, or attach the files to one made on GitHub
         env:
           GH_TOKEN: ${{ github.token }}

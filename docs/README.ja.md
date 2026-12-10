@@ -29,6 +29,8 @@ panda
 
 ### デスクトップアプリ
 
+macOS（Apple Silicon）と Windows 用のアプリは、各 [GitHub リリース](https://github.com/Taiga-Mori/PANDA/releases) に添付されています。zip をダウンロードして展開し、PANDA を開いてください。
+
 `pip install "pandagesture[desktop]"` でインストールすると `panda-app` コマンドが使え、ブラウザではなく専用のウィンドウで PANDA が開きます（macOS は WebKit、Windows は WebView2）。ウィンドウを閉じると PANDA も終了します。
 
 Python と依存ライブラリをすべて含む単体のアプリ（約900MB）を作るには、`pip install ".[desktop]" pyinstaller` のあと、配布先と同じ OS で `pyinstaller packaging/PANDA.spec` を実行します。macOS では `dist/PANDA.app`、Windows では `dist/PANDA/PANDA.exe` ができます。アプリには署名がないため、macOS では初回に確認が出ます（右クリック →「開く」）。

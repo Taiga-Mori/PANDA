@@ -30,8 +30,70 @@ def _wait_until_serving(url, timeout=60):
     return False
 
 
+def self_test(report):
+    """Check that a packaged app has everything it needs, without opening a window.
+
+    Writes a JSON report to `report` (packaged Windows apps have no console) and exits
+    with status 0 when every check passed."""
+    import json
+    import subprocess
+
+    results = {}
+
+    def check(name, action):
+        try:
+            results[name] = {"ok": True, "detail": action()}
+        except Exception as error:  # report every failure, keep checking the rest
+            results[name] = {"ok": False, "detail": f"{type(error).__name__}: {error}"}
+
+    def torch_ops():
+        import torch
+        import torchvision
+
+        kept = torchvision.ops.nms(torch.tensor([[0., 0., 10., 10.], [1., 1., 10., 10.]]),
+                                   torch.tensor([.9, .8]), .5)
+        return f"torch {torch.__version__}, torchvision {torchvision.__version__}, nms {kept.tolist()}"
+
+    def ultralytics_import():
+        import ultralytics
+        from ultralytics import YOLO  # noqa: F401
+        return ultralytics.__version__
+
+    def mediapipe_import():
+        import mediapipe as mp
+        return f"{mp.__version__}, HandLandmarker {mp.tasks.vision.HandLandmarker.__name__}"
+
+    def ffmpeg():
+        from .pose import ffmpeg_exe
+        output = subprocess.run([ffmpeg_exe(), "-version"], capture_output=True, text=True, timeout=60)
+        return output.stdout.splitlines()[0]
+
+    def web_interface():
+        from .app import ROOT
+        missing = [name for name in ("index.html", "app.js", "signals.js", "style.css", "help.js")
+                   if not (ROOT / "static" / name).is_file()]
+        if missing:
+            raise FileNotFoundError(", ".join(missing))
+        return "static files present"
+
+    def window_toolkit():
+        import webview
+        return webview.__name__
+
+    for name, action in [("torch", torch_ops), ("ultralytics", ultralytics_import),
+                         ("mediapipe", mediapipe_import), ("ffmpeg", ffmpeg),
+                         ("web interface", web_interface), ("pywebview", window_toolkit)]:
+        check(name, action)
+    passed = all(item["ok"] for item in results.values())
+    with open(report, "w", encoding="utf-8") as stream:
+        json.dump({"ok": passed, "checks": results}, stream, indent=2)
+    raise SystemExit(0 if passed else 1)
+
+
 def main():
     multiprocessing.freeze_support()  # worker processes of the packaged app start here
+    if "--self-test" in sys.argv:
+        self_test(sys.argv[sys.argv.index("--self-test") + 1])
     import webview
 
     from . import app

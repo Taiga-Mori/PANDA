@@ -29,6 +29,8 @@ panda
 
 ### Desktop app
 
+Ready-made apps for macOS (Apple Silicon) and Windows are attached to each [GitHub release](https://github.com/Taiga-Mori/PANDA/releases): download the zip, unpack it and open PANDA.
+
 `pip install "pandagesture[desktop]"` adds `panda-app`, which opens PANDA in its own window instead of the browser (WebKit on macOS, WebView2 on Windows); closing the window stops PANDA.
 
 To build a standalone app that includes Python and all dependencies (about 900 MB), install `pip install ".[desktop]" pyinstaller` and run `pyinstaller packaging/PANDA.spec` on the target system: macOS produces `dist/PANDA.app`, Windows `dist/PANDA/PANDA.exe`. The app is not signed, so macOS asks for confirmation the first time (right-click → Open).

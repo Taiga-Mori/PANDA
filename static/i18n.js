@@ -17,6 +17,30 @@ Parent folder|親フォルダ|上级文件夹|상위 폴더|Carpeta superior
 Videos|動画|视频|동영상|Vídeos
 Detections|検出結果|检测结果|검출 결과|Detecciones
 Formula|式|公式|수식|Fórmula
+Clear formula|式をクリア|清除公式|수식 지우기|Borrar fórmula
+Set the time range and model, then analyze pose|解析範囲とモデルを決めて姿勢を解析|设置时间范围和模型后分析姿态|시간 범위와 모델을 정하고 자세 분석|Fija el rango y el modelo y analiza la postura
+Person tracking, keypoint confidence and gap filling|人物の追跡、キーポイントの信頼度、欠損の補完|人物跟踪、关键点置信度和缺失补全|인물 추적, 키포인트 신뢰도, 결측 보간|Seguimiento de personas, confianza de puntos y relleno de huecos
+Add video files|動画ファイルを追加|添加视频文件|동영상 파일 추가|Añadir archivos de vídeo
+Zoom in on the area the selected person moves in|選択中の人物が動く範囲を拡大|放大所选人物的活动范围|선택한 인물이 움직이는 범위를 확대|Ampliar la zona por la que se mueve la persona elegida
+Compare with annotations from an ELAN (EAF) file|ELAN（EAF）の注釈と比較|与 ELAN（EAF）标注比较|ELAN(EAF) 주석과 비교|Comparar con anotaciones de un archivo ELAN (EAF)
+Save the detected events as CSV|検出したイベントを CSV で保存|将检测到的事件保存为 CSV|검출된 이벤트를 CSV로 저장|Guardar los eventos detectados como CSV
+Save the detected events as an ELAN (EAF) file|検出したイベントを ELAN（EAF）で保存|将检测到的事件保存为 ELAN（EAF）文件|검출된 이벤트를 ELAN(EAF) 파일로 저장|Guardar los eventos detectados como archivo ELAN (EAF)
+Remove all pieces from the formula|式のピースをすべて外す|移除公式中的所有拼块|수식의 조각을 모두 빼기|Quitar todas las piezas de la fórmula
+AND: both sides must pass|AND：両方を満たすとき|AND：两边都满足|AND: 양쪽을 모두 만족|AND: deben cumplirse ambos lados
+OR: either side passes|OR：どちらかを満たすとき|OR：任一边满足|OR: 어느 한쪽을 만족|OR: basta con un lado
+Start a group|グループの始まり|分组开始|그룹 시작|Abrir grupo
+End a group|グループの終わり|分组结束|그룹 끝|Cerrar grupo
+Drop events shorter than this|これより短いイベントは除外|丢弃短于此值的事件|이보다 짧은 이벤트는 제외|Descartar eventos más cortos que esto
+Merge events separated by a shorter gap|これより短い間隔で分かれたイベントをまとめる|合并间隔短于此值的事件|이보다 짧은 간격으로 나뉜 이벤트를 합치기|Unir eventos separados por un hueco más corto
+Reset the zoom of all plots|すべてのグラフの拡大をリセット|重置所有图表的缩放|모든 그래프의 확대를 초기화|Restablecer el zoom de todos los gráficos
+Choose keypoints and a metric to add a signal|キーポイントと指標の種類を選んで追加|选择关键点和指标类型来添加|키포인트와 지표를 골라 신호 추가|Elige puntos clave y una métrica para añadir una señal
+Suggest signals that differ inside the selected time range|選択した時間範囲で差が出る指標を提案|推荐在所选时间范围内有差异的指标|선택한 시간 범위에서 차이가 나는 신호를 제안|Sugerir señales que cambian dentro del rango seleccionado
+Load signals and thresholds from a JSON file|JSON ファイルから指標と閾値を読み込む|从 JSON 文件加载指标和阈值|JSON 파일에서 신호와 임계값 불러오기|Cargar señales y umbrales desde un archivo JSON
+Save signals, thresholds and settings as JSON|指標・閾値・設定を JSON で保存|将指标、阈值和设置保存为 JSON|신호, 임계값, 설정을 JSON으로 저장|Guardar señales, umbrales y ajustes como JSON
+Double-click the plot above the line for at or above, below it for at or below|グラフの線より上をダブルクリックで「以上」、下で「以下」|在图中线的上方双击为“不低于”，下方为“不高于”|그래프에서 선 위를 더블클릭하면 ‘이상’, 아래는 ‘이하’|Doble clic encima de la línea para «mayor o igual», debajo para «menor o igual»
+Bridge short gaps in this signal before combining|組み合わせる前に、この指標の短い途切れをつなぐ|组合前合并该指标的短间隔|조합 전에 이 신호의 짧은 끊김을 잇기|Unir pausas cortas de esta señal antes de combinar
+Jump to this event|このイベントへ移動|跳到此事件|이 이벤트로 이동|Ir a este evento
+Label for this event (exported to CSV and EAF)|このイベントのラベル（CSV と EAF に出力）|此事件的标签（导出到 CSV 和 EAF）|이 이벤트의 라벨 (CSV와 EAF로 출력)|Etiqueta de este evento (se exporta a CSV y EAF)
 Event list|イベント|事件|이벤트|Eventos
 Analyze pose…|姿勢を解析…|分析姿态…|자세 분석…|Analizar postura…
 Reference EAF…|参照 EAF…|参考 EAF…|참조 EAF…|EAF de referencia…

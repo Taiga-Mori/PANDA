@@ -138,6 +138,7 @@ function addView(file) {
   select.onchange = () => { view.track = select.value; refresh(); };
   card.querySelector('.prev-switch').onclick = () => goToSwitch(view, -1);
   card.querySelector('.next-switch').onclick = () => goToSwitch(view, 1);
+  iconButton(card.querySelector('.closeup'), 'zoom', 'Close-up', 'Zoom in on the area the selected person moves in');
   card.querySelector('.closeup').onclick = () => {
     view.closeUp = !view.closeUp;
     applyCloseUp(view);
@@ -567,6 +568,7 @@ function renderEvents() {
     time.type = 'button';
     time.className = 'segment';
     time.textContent = `${timeLabel(interval.start)} – ${timeLabel(interval.end)}`;
+    time.title = tr('Jump to this event');
     time.onclick = () => seek(interval.start);
     const label = document.createElement('input');
     label.className = 'event-label';
@@ -575,6 +577,7 @@ function renderEvents() {
     label.value = interval.label || '';
     label.placeholder = $('phenomenon').value.trim() || tr('Gesture label');
     label.setAttribute('aria-label', tr('Gesture label') + ' ' + (index + 1));
+    label.title = tr('Label for this event (exported to CSV and EAF)');
     label.oninput = () => { interval.label = label.value; storeLabels(); };
     label.onkeydown = event => { if (event.key === 'Enter' || event.key === 'Escape') label.blur(); };
     row.append(time, label);
@@ -613,6 +616,8 @@ function syncEventList(time, active) {
 
 // ---- Formula editor: drag pieces from the palette into the formula (or click to append). ----
 const operatorPieces = ['AND', 'OR', '(', ')'];
+const pieceHints = {AND: 'AND: both sides must pass', OR: 'OR: either side passes',
+  '(': 'Start a group', ')': 'End a group'};
 const formulaErrors = {
   empty: 'Drag pieces here',
   operand: 'A signal or ( is needed here',
@@ -641,7 +646,7 @@ function makePiece(piece, from, index) {
   element.type = 'button';
   element.className = 'piece ' + (isSignalPiece(piece) ? 'signal-piece' : piece === 'AND' || piece === 'OR' ? 'operator-piece' : 'paren-piece');
   element.textContent = pieceLabel(piece);
-  element.title = pieceTitle(piece);
+  element.title = isSignalPiece(piece) ? pieceTitle(piece) : tr(pieceHints[piece]);
   element.dataset.from = from;
   element.addEventListener('pointerdown', event => startPieceDrag(event, piece, from, index, element));
   element.addEventListener('click', event => {
@@ -840,8 +845,8 @@ function addRule(joint, options = {}, update = true) {
   remove.textContent = '×';
   const row = document.createElement('div');
   row.className = 'rule';
-  row.innerHTML = `<label class="threshold-label">Threshold<input class="threshold" type="number" step="any"></label>
-    <label class="signal-gap-label">Join gaps (s)<input class="signalGap" type="number" value="0" min="0" step=".05"></label>`;
+  row.innerHTML = `<label class="threshold-label" title="Double-click the plot above the line for at or above, below it for at or below">Threshold<input class="threshold" type="number" step="any"></label>
+    <label class="signal-gap-label" title="Bridge short gaps in this signal before combining">Join gaps (s)<input class="signalGap" type="number" value="0" min="0" step=".05"></label>`;
   const canvas = document.createElement('canvas');
   canvas.className = 'plot';
   const rule = {canvas, card, title, other: options.other ?? null, video: options.video || null,
@@ -1670,6 +1675,10 @@ const transportIcons = {
   pauseRange: '<path d="M1 2h2.6v1.4H2.4v9.2h1.2V14H1zM15 2h-2.6v1.4h1.2v9.2h-1.2V14H15zM5.3 4.6h2v6.8h-2zM8.7 4.6h2v6.8h-2z"/>',
   frameBack: '<path d="M2.5 3h2v10h-2zM13.5 3v10L6 8z"/>',
   frameForward: '<path d="M11.5 3h2v10h-2zM2.5 3v10L10 8z"/>',
+  previousEvent: '<path d="M1.5 3h2v10h-2zM9 3v10L3.5 8zM14.5 3v10L9 8z"/>',
+  nextEvent: '<path d="M12.5 3h2v10h-2zM1.5 3v10L7 8zM7 3v10l5.5-5z"/>',
+  playEvent: '<path d="M4.5 1.5v9.5l7.5-4.75zM2 13h12v1.8H2z"/>',
+  pauseEvent: '<path d="M4 1.5h2.8v9.5H4zM9.2 1.5H12v9.5H9.2zM2 13h12v1.8H2z"/>',
 };
 function setButtonIcon(id, icon, label, shortcut = '') {
   const button = $(id);
@@ -1684,6 +1693,60 @@ function setButtonIcon(id, icon, label, shortcut = '') {
   }
 }
 
+// Outline icons for the other buttons. Each icon button gets "name — hint" as its tooltip.
+const lineIcons = {
+  analyze: '<circle cx="8" cy="3" r="1.7"/><path d="M8 5.2v4.8M4.2 7.2 8 6l3.8 1.2M8 10l-2.6 4M8 10l2.6 4"/>',
+  sliders: '<path d="M2 4h6.5M12.5 4H14M2 8h1.5M7.5 8H14M2 12h8.5M14 12h0"/><circle cx="10.5" cy="4" r="1.6"/><circle cx="5.5" cy="8" r="1.6"/><circle cx="12.4" cy="12" r="1.6"/>',
+  folder: '<path d="M1.8 4.3a1 1 0 0 1 1-1h3.4l1.5 1.6h5.5a1 1 0 0 1 1 1v6.4a1 1 0 0 1-1 1H2.8a1 1 0 0 1-1-1z"/>',
+  power: '<path d="M8 1.8v6M4.3 4.1a5.3 5.3 0 1 0 7.4 0"/>',
+  addVideo: '<rect x="1.5" y="3.5" width="9" height="9" rx="1.6"/><path d="M10.5 7.1 14.5 5v6l-4-2.1M6 6v4M4 8h4"/>',
+  zoom: '<circle cx="7" cy="7" r="4.6"/><path d="M10.4 10.4 14.2 14.2M7 5v4M5 7h4"/>',
+  clearRange: '<path d="M2 3v10M14 3v10M5.6 5.6l4.8 4.8M10.4 5.6l-4.8 4.8"/>',
+  reference: '<rect x="1.5" y="1.8" width="8.5" height="10.4" rx="1.2"/><path d="M6.5 14.2h6.8a1.2 1.2 0 0 0 1.2-1.2V5.2M3.8 5h4M3.8 7.6h4M3.8 10.2h2.4"/>',
+  download: '<path d="M8 2v8M4.5 6.6 8 10l3.5-3.4M2.5 13.6h11"/>',
+  upload: '<path d="M8 10.2V2M4.5 5.4 8 2l3.5 3.4M2.5 13.6h11"/>',
+  trash: '<path d="M2.5 4h11M6.2 4V2.4h3.6V4M4 4l.8 9.6h6.4L12 4M6.8 6.6v4.6M9.2 6.6v4.6"/>',
+  fit: '<path d="M2 6V2h4M14 6V2h-4M2 10v4h4M14 10v4h-4"/>',
+  plus: '<path d="M8 2.5v11M2.5 8h11"/>',
+  wand: '<path d="M2.4 13.6 10 6M9.6 1.8v2.4M13.2 3.1l-1.7 1.7M14.2 6.4h-2.4M5.4 2.4l.6 1.7M2.2 5.8l1.7.6"/>',
+};
+function lineIcon(name) {
+  return `<svg viewBox="0 0 16 16" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${lineIcons[name]}</svg>`;
+}
+function iconButton(element, icon, label, hint = '', text = '') {
+  if (!element) return;
+  const target = element.querySelector('.icon-slot') || element;
+  if (element.dataset.icon !== icon) {
+    element.dataset.icon = icon;
+    target.innerHTML = lineIcon(icon) + (text ? `<span class="icon-text">${text}</span>` : '');
+    element.classList.add('icon-button');
+  }
+  const name = tr(label);
+  element.title = hint ? `${name} — ${tr(hint)}` : name;
+  element.setAttribute('aria-label', name);
+}
+const staticIconButtons = [
+  ['openAnalyze', 'analyze', 'Analyze pose…', 'Set the time range and model, then analyze pose'],
+  ['openProcessing', 'sliders', 'Processing settings', 'Person tracking, keypoint confidence and gap filling'],
+  ['shutdown', 'power', 'Exit', 'Stop PANDA'],
+  ['openVideos', 'addVideo', 'Open videos', 'Add video files'],
+  ['clearSelection', 'clearRange', 'Clear range', 'Delete'],
+  ['openReference', 'reference', 'Reference EAF…', 'Compare with annotations from an ELAN (EAF) file'],
+  ['csv', 'download', 'Export CSV', 'Save the detected events as CSV', 'CSV'],
+  ['eaf', 'download', 'Export EAF', 'Save the detected events as an ELAN (EAF) file', 'EAF'],
+  ['clearFormula', 'trash', 'Clear formula', 'Remove all pieces from the formula'],
+  ['fit', 'fit', 'Full view', 'Reset the zoom of all plots'],
+  ['addRule', 'plus', 'Add signal', 'Choose keypoints and a metric to add a signal'],
+  ['autoSignals', 'wand', 'Auto', 'Suggest signals that differ inside the selected time range'],
+  ['loadSignals', 'upload', 'Load settings', 'Load signals and thresholds from a JSON file'],
+  ['exportSignals', 'download', 'Export settings', 'Save signals, thresholds and settings as JSON'],
+];
+function applyIcons() {
+  for (const [id, icon, label, hint, text] of staticIconButtons) iconButton($(id), icon, label, hint, text);
+  for (const view of views) iconButton(view.card.querySelector('.closeup'), 'zoom', 'Close-up', 'Zoom in on the area the selected person moves in');
+  showProject();
+}
+
 function paint() {
   const time = now();
   $('seek').value = time;
@@ -1694,7 +1757,10 @@ function paint() {
     playing && playbackKind === 'selection' ? 'Pause range' : 'Play range', '⌘/Ctrl + Space');
   setButtonIcon('previousFrame', 'frameBack', 'Previous frame', '←');
   setButtonIcon('nextFrame', 'frameForward', 'Next frame', '→');
-  setButtonText('playEvent', master()?.paused === false && playbackKind === 'event' ? 'Pause event' : 'Play event');
+  const eventPlayback = playing && playbackKind === 'event';
+  setButtonIcon('playEvent', eventPlayback ? 'pauseEvent' : 'playEvent', eventPlayback ? 'Pause event' : 'Play event');
+  setButtonIcon('previousEvent', 'previousEvent', 'Previous event');
+  setButtonIcon('nextEvent', 'nextEvent', 'Next event');
   $('playEvent').disabled = !intervals.length;
   $('previousEvent').disabled = previousEventIndex(time) < 0;
   $('nextEvent').disabled = nextEventIndex(time) < 0;
@@ -1771,7 +1837,11 @@ function download(name, text, type) {
 
 function showProject() {
   const button = $('project');
-  button.textContent = project ? project.split(/[\\/]/).filter(Boolean).at(-1) || project : tr('Choose project folder');
+  const name = document.createElement('span');
+  name.textContent = project ? project.split(/[\\/]/).filter(Boolean).at(-1) || project : tr('Choose project folder');
+  button.innerHTML = lineIcon('folder');
+  button.append(name);
+  button.classList.add('icon-button', 'with-text');
   button.title = project || tr('Choose where to save analysis results');
 }
 
@@ -2130,6 +2200,7 @@ window.addEventListener('resize', () => { views.forEach(applyCloseUp); paint(); 
 $('language').value = getLanguage();
 $('language').onchange = () => {
   setLanguage($('language').value);
+  applyIcons();
   if ($('helpDialog').open) showHelp($('helpDialog'), $('helpDialog').dataset.topic, getLanguage());
   $('status').textContent = statusMessage();
   showProject();
@@ -2145,7 +2216,7 @@ $('language').onchange = () => {
   refresh();
 };
 setLanguage(getLanguage());
-showProject();
+applyIcons();
 attachPlot($('combined'));
 attachRangeSelection();
 loadRules();

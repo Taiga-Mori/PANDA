@@ -11,8 +11,8 @@
 <body>
 <header class="masthead"><img class="mark" src="/panda-app-icon.png" alt=""><h1>PANDA</h1>
   <label class="gesture-name">Target gesture<input id="phenomenon" type="text" maxlength="150" placeholder="e.g. right_gesture"></label>
-  <button id="openAnalyze" class="primary" disabled>Analyze pose…</button>
-  <button id="openProcessing">Processing settings</button>
+  <button id="openAnalyze" class="primary" title="Set the time range and model, then analyze pose" disabled>Analyze pose…</button>
+  <button id="openProcessing" title="Person tracking, keypoint confidence and gap filling">Processing settings</button>
   <button id="project" class="project" title="Choose where to save analysis results">Choose project folder</button>
   <button id="shutdown" class="shutdown" type="button" title="Stop PANDA">Exit</button>
   <select id="language" aria-label="Language"><option value="en">English</option><option value="ja">日本語</option>
@@ -34,7 +34,7 @@
     <section class="panel videos-panel" aria-labelledby="video-title">
       <div class="section-head"><div class="panel-title"><button class="help" data-help="videos" aria-label="Help" title="Help">?</button><h2 id="video-title">Videos</h2></div>
         <div class="actions">
-          <label class="button">Open videos<input id="files" type="file" multiple accept="video/*,.mkv"></label>
+          <label id="openVideos" class="button"><span class="icon-slot"></span><input id="files" type="file" multiple accept="video/*,.mkv"></label>
         </div>
       </div>
       <div class="panel-body videos-body">
@@ -50,7 +50,7 @@
         <output id="clock">00:00.000 / 00:00.000</output>
       </div>
       <div class="selection-controls">
-        <canvas id="timeSelection" aria-label="Drag to highlight a time range"></canvas>
+        <canvas id="timeSelection" aria-label="Drag to highlight a time range" title="Drag to highlight a time range"></canvas>
         <output id="selectionTime"></output>
         <button id="clearSelection" aria-keyshortcuts="Delete Backspace" title="Clear range (Delete)" disabled>Clear range</button>
       </div>
@@ -60,9 +60,9 @@
     <section class="panel events-panel" aria-labelledby="events-title">
       <div class="section-head"><div class="panel-title"><button class="help" data-help="detections" aria-label="Help" title="Help">?</button><h2 id="events-title">Event list</h2></div>
         <div class="actions event-nav">
-          <button id="previousEvent" disabled>◀ Previous event</button>
-          <button id="playEvent" disabled>Play event</button>
-          <button id="nextEvent" disabled>Next event ▶</button>
+          <button id="previousEvent" class="icon-button" aria-label="Previous event" disabled></button>
+          <button id="playEvent" class="icon-button" aria-label="Play event" disabled></button>
+          <button id="nextEvent" class="icon-button" aria-label="Next event" disabled></button>
         </div>
       </div>
       <div id="intervals" class="panel-body" aria-label="Detected intervals"></div>
@@ -83,9 +83,9 @@
       <div class="section-head">
         <div class="panel-title"><button class="help" data-help="detections" aria-label="Help" title="Help">?</button><h2 id="results-title">Detections</h2></div>
         <div class="actions">
-          <button id="openReference">Reference EAF…</button>
-          <button id="csv" disabled>Export CSV</button>
-          <button id="eaf" disabled>Export EAF</button>
+          <button id="openReference" title="Compare with annotations from an ELAN (EAF) file">Reference EAF…</button>
+          <button id="csv" title="Save the detected events as CSV" disabled>Export CSV</button>
+          <button id="eaf" title="Save the detected events as an ELAN (EAF) file" disabled>Export EAF</button>
         </div>
       </div>
       <div class="panel-body detections-body">
@@ -94,10 +94,10 @@
         <div class="formula-box">
           <div class="formula-head"><span class="formula-label">Formula</span>
             <div class="settings-grid">
-              <label>Min. duration (s)<input id="minimum" type="number" min="0" step=".05" value=".2"></label>
-              <label>Join gaps up to (s)<input id="gap" type="number" min="0" step=".05" value=".15"></label>
+              <label title="Drop events shorter than this">Min. duration (s)<input id="minimum" type="number" min="0" step=".05" value=".2"></label>
+              <label title="Merge events separated by a shorter gap">Join gaps up to (s)<input id="gap" type="number" min="0" step=".05" value=".15"></label>
             </div>
-            <button id="clearFormula" type="button" disabled>Clear</button></div>
+            <button id="clearFormula" type="button" title="Remove all pieces from the formula" disabled>Clear</button></div>
           <div id="formulaPalette" class="pieces palette" aria-label="Formula pieces"></div>
           <div id="formula" class="pieces formula" aria-label="Formula"></div>
           <p id="formulaError" role="status"></p>
@@ -108,12 +108,12 @@
     <section class="panel signals-panel" aria-labelledby="timeline-title">
       <div class="section-head"><div class="panel-title"><button class="help" data-help="signals" aria-label="Help" title="Help">?</button><h2 id="timeline-title">Signals</h2></div>
         <div class="actions">
-          <button id="fit">Full view</button>
-          <button id="addRule">Add signal</button>
-          <button id="autoSignals" disabled>Auto</button>
-          <button id="loadSignals">Load settings</button>
+          <button id="fit" title="Reset the zoom of all plots">Full view</button>
+          <button id="addRule" title="Choose keypoints and a metric to add a signal">Add signal</button>
+          <button id="autoSignals" title="Suggest signals that differ inside the selected time range" disabled>Auto</button>
+          <button id="loadSignals" title="Load signals and thresholds from a JSON file">Load settings</button>
           <input id="importSignals" type="file" accept=".json,application/json" hidden>
-          <button id="exportSignals" disabled>Export settings</button>
+          <button id="exportSignals" title="Save signals, thresholds and settings as JSON" disabled>Export settings</button>
         </div>
       </div>
       <div class="panel-body signals-body">

@@ -18,6 +18,7 @@ const topics = {
 <li><b>Processing settings</b> (top bar) tune person ID tracking, keypoint confidence and gap filling.</li>
 <li>The gesture name at the top is used as the tier and label in exports.</li>
 <li><b>Exit</b> stops PANDA.</li>
+<li>Most buttons show an icon; hover over one to see its name and what it does. The help refers to buttons by these names.</li>
 <li>Drag the borders between the four areas to resize them (double-click a border to reset). Each area scrolls on its own.</li></ul>`,
       ja: `<h3>作業の流れ</h3><ol>
 <li>右上の<b>プロジェクトフォルダ</b>を選びます。解析結果と指標の設定はここに保存されます。</li>
@@ -32,6 +33,7 @@ const topics = {
 <li>上部の<b>処理設定</b>で、人物IDの追跡、キーポイントの信頼度、欠損の補完を調整できます。</li>
 <li>上部のジェスチャー名は、書き出し時のティア名・ラベルに使われます。</li>
 <li><b>終了</b>で PANDA を停止します。</li>
+<li>ほとんどのボタンはアイコンで表示されます。カーソルを置くと名前と働きが出ます。このヘルプではその名前で説明しています。</li>
 <li>4つの領域の境界をドラッグすると大きさを変えられます（境界をダブルクリックで元に戻す）。各領域はそれぞれスクロールします。</li></ul>`,
       zh: `<h3>流程</h3><ol>
 <li>在右上角<b>选择项目文件夹</b>。分析结果和指标设置都保存在这里。</li>
@@ -46,6 +48,7 @@ const topics = {
 <li>顶部的<b>处理设置</b>可调整人物 ID 跟踪、关键点置信度和缺失补全。</li>
 <li>顶部的手势名称会用作导出时的层名和标签。</li>
 <li><b>退出</b>会停止 PANDA。</li>
+<li>大多数按钮以图标显示，将鼠标悬停其上可查看名称和作用。本帮助使用这些名称说明按钮。</li>
 <li>拖动四个区域之间的边界可调整大小（双击边界恢复）。每个区域可单独滚动。</li></ul>`,
       ko: `<h3>작업 순서</h3><ol>
 <li>오른쪽 위에서 <b>프로젝트 폴더</b>를 선택합니다. 분석 결과와 신호 설정이 여기에 저장됩니다.</li>
@@ -60,6 +63,7 @@ const topics = {
 <li>위쪽의 <b>처리 설정</b>에서 인물 ID 추적, 키포인트 신뢰도, 결측 보간을 조정합니다.</li>
 <li>위쪽의 제스처 이름은 내보낼 때 티어 이름과 라벨로 쓰입니다.</li>
 <li><b>종료</b>를 누르면 PANDA가 멈춥니다.</li>
+<li>대부분의 버튼은 아이콘으로 표시됩니다. 마우스를 올리면 이름과 기능이 보입니다. 이 도움말은 그 이름으로 버튼을 설명합니다.</li>
 <li>네 영역 사이의 경계를 드래그하면 크기를 바꿀 수 있습니다(경계를 더블클릭하면 초기화). 각 영역은 따로 스크롤됩니다.</li></ul>`,
       es: `<h3>Flujo de trabajo</h3><ol>
 <li><b>Elegir carpeta del proyecto</b> (arriba a la derecha). Ahí se guardan los análisis y los ajustes de señales.</li>
@@ -74,6 +78,7 @@ const topics = {
 <li><b>Ajustes de procesamiento</b> (barra superior) ajustan el seguimiento de personas, la confianza de puntos y el relleno de huecos.</li>
 <li>El nombre del gesto de arriba se usa como capa y etiqueta al exportar.</li>
 <li><b>Salir</b> detiene PANDA.</li>
+<li>La mayoría de los botones muestran un icono; pasa el ratón por encima para ver su nombre y su función. Esta ayuda usa esos nombres.</li>
 <li>Arrastra los bordes entre las cuatro áreas para cambiar su tamaño (doble clic en un borde para restablecer). Cada área se desplaza por separado.</li></ul>`,
     },
   },

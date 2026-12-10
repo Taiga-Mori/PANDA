@@ -231,3 +231,10 @@ button.help { display: inline-grid; place-items: center; flex: none; width: 28px
 .point-field button:hover, .point-field button[aria-pressed=true] { background: #ffc375; border-color: #ffc375; }
 #autoStatus:empty { display:none; }
 #helpBody code { padding: 0 4px; border-radius: 4px; background: #0e1826; font: .9em ui-monospace, monospace; }
+
+/* Icon buttons: the icon (and at most a short tag) inside; the name is in the tooltip. */
+.icon-button, .icon-button .icon-slot { display: inline-flex; align-items: center; justify-content: center; gap: 5px; }
+.icon-button { min-width: 36px; padding: 5px 8px; }
+.icon-button svg { display: block; flex: none; }
+.icon-button .icon-text { font-size: .78rem; font-weight: 700; letter-spacing: .02em; }
+.icon-button.with-text span { max-width: 32vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

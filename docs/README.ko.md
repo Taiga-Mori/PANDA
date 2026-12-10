@@ -25,11 +25,11 @@ PANDA는 동기화된 동영상을 보면서 손동작을 검출하고 구간을
 
 ## 실행
 
-Python 3.10 이상과 FFmpeg를 설치한 뒤 실행합니다.
+Python 3.10 이상을 설치한 뒤 이 폴더에서 PANDA를 설치하고 실행합니다. `panda`를 실행하면 브라우저가 자동으로 열립니다. FFmpeg가 없으면 `imageio-ffmpeg`에 포함된 것을 사용합니다.
 
 ```bash
-python -m pip install -r requirements.txt
-python app.py
+python -m pip install .
+panda
 ```
 
 [http://127.0.0.1:8765](http://127.0.0.1:8765)를 엽니다. 기본 모델 파일은 처음 사용할 때 내려받습니다.

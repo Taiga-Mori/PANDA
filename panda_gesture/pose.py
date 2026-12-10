@@ -5,7 +5,6 @@ from pathlib import Path
 import shutil
 import subprocess
 
-os.environ.setdefault("YOLO_CONFIG_DIR", str(Path(__file__).resolve().parent / ".work" / "ultralytics"))
 os.environ.setdefault("YOLO_AUTOINSTALL", "false")
 os.environ.setdefault("PYTORCH_ENABLE_MPS_FALLBACK", "1")
 
@@ -58,6 +57,18 @@ def tracker_config(rate, folder):
     return str(path)
 
 
+def ffmpeg_exe():
+    """FFmpeg on PATH, or the copy bundled with the imageio-ffmpeg package."""
+    found = shutil.which("ffmpeg")
+    if found:
+        return found
+    try:
+        import imageio_ffmpeg
+        return imageio_ffmpeg.get_ffmpeg_exe()
+    except Exception as error:
+        raise RuntimeError("Install FFmpeg (or the imageio-ffmpeg package).") from error
+
+
 def resolve_device(requested):
     import torch
 
@@ -89,7 +100,7 @@ def video_info(path):
 def _decode(path, width, height, start, end, rate, hwaccel):
     import numpy as np
 
-    command = ["ffmpeg", "-loglevel", "error", "-nostdin", "-threads", "0"]
+    command = [ffmpeg_exe(), "-loglevel", "error", "-nostdin", "-threads", "0"]
     if hwaccel:
         command += ["-hwaccel", "videotoolbox"]
     command += [
@@ -358,7 +369,8 @@ def stabilize_tracks(frames, max_gap=1.0, cost_limit=2.35, limits=None):
 def load_model(weights, device, half):
     from ultralytics import YOLO
 
-    Path(os.environ["YOLO_CONFIG_DIR"]).mkdir(parents=True, exist_ok=True)
+    if os.environ.get("YOLO_CONFIG_DIR"):
+        Path(os.environ["YOLO_CONFIG_DIR"]).mkdir(parents=True, exist_ok=True)
     return YOLO(weights)
 
 
@@ -366,8 +378,7 @@ def extract(path, weights, start, end, rate, progress, device="auto", work=None)
     import cv2
     import torch
 
-    if not shutil.which("ffmpeg"):
-        raise RuntimeError("Install FFmpeg and make it available on PATH.")
+    ffmpeg_exe()  # fails early with a clear message when no FFmpeg is available
     width, height, duration, source_fps = video_info(path)
     end = min(duration, end) if end is not None else duration
     if end <= start:

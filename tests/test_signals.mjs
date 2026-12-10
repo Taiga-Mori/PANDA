@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 
-const source = await fs.readFile(new URL('../static/signals.js', import.meta.url), 'utf8');
+const source = await fs.readFile(new URL('../panda_gesture/static/signals.js', import.meta.url), 'utf8');
 const signals = await import('data:text/javascript;base64,' + Buffer.from(source).toString('base64'));
 
 const hand = [

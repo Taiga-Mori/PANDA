@@ -56,7 +56,6 @@ Double-click the plot above the line for at or above, below it for at or below|�
 Bridge short gaps in this signal before combining|組み合わせる前に、この指標の短い途切れをつなぐ|组合前合并该指标的短间隔|조합 전에 이 신호의 짧은 끊김을 잇기|Unir pausas cortas de esta señal antes de combinar
 Jump to this event|このイベントへ移動|跳到此事件|이 이벤트로 이동|Ir a este evento
 Label for this event (exported to CSV and EAF)|このイベントのラベル（CSV と EAF に出力）|此事件的标签（导出到 CSV 和 EAF）|이 이벤트의 라벨 (CSV와 EAF로 출력)|Etiqueta de este evento (se exporta a CSV y EAF)
-Event list|イベント|事件|이벤트|Eventos
 Analyze pose…|姿勢を解析…|分析姿态…|자세 분석…|Analizar postura…
 Reference EAF…|参照 EAF…|参考 EAF…|참조 EAF…|EAF de referencia…
 Reference EAF|参照 EAF|参考 EAF|참조 EAF|EAF de referencia
@@ -135,7 +134,8 @@ All labels|すべてのラベル|所有标签|모든 라벨|Todas las etiquetas
 Offset (s)|補正（秒）|偏移（秒）|오프셋 (초)|Desfase (s)
 Time detected|検出時間の割合|检测时间占比|검출 시간 비율|Proporción detectada
 Events/min|件／分|事件/分钟|건/분|Eventos/min
-Events|検出件数|事件数|검출 건수|Eventos
+Count|件数|数量|건수|Cantidad
+Events|イベント|事件|이벤트|Eventos
 Detected time|検出時間|检测时长|검출 시간|Tiempo detectado
 Stats appear after analysis.|解析後に統計が表示されます。|分析后显示统计信息。|분석 후 통계가 표시됩니다.|Las estadísticas aparecen tras el análisis.
 Stats appear in the analyzed time range.|解析済み範囲の統計が表示されます。|统计仅显示已分析时段。|분석된 시간 범위의 통계를 표시합니다.|Las estadísticas se muestran en el intervalo analizado.

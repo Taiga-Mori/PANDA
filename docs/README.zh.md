@@ -25,11 +25,11 @@ PANDA 是一个本地浏览器应用，用于查看同步视频、检测手部�
 
 ## 启动
 
-安装 Python 3.10 或更高版本和 FFmpeg，然后运行：
+安装 Python 3.10 或更高版本后，在此文件夹中安装并运行 PANDA。运行 `panda` 会自动打开浏览器。若未安装 FFmpeg，将使用 `imageio-ffmpeg` 自带的版本：
 
 ```bash
-python -m pip install -r requirements.txt
-python app.py
+python -m pip install .
+panda
 ```
 
 打开 [http://127.0.0.1:8765](http://127.0.0.1:8765)。默认模型文件在首次使用时下载。

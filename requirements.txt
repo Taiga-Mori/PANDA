@@ -1,5 +1,5 @@
 ultralytics>=8.4,<9
 lap>=0.5.12
 opencv-python>=4.8
-
 mediapipe>=0.10.14,<0.11
+imageio-ffmpeg>=0.5

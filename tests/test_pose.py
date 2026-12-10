@@ -1,6 +1,6 @@
 import unittest
 
-from pose import stabilize_tracks, tracking_params
+from panda_gesture.pose import stabilize_tracks, tracking_params
 
 
 def person(center_x):

@@ -3,7 +3,7 @@
 from pathlib import Path
 from urllib.request import urlretrieve
 
-from pose import sampled_frames
+from .pose import sampled_frames
 
 HAND_WEIGHTS_URL = (
     "https://storage.googleapis.com/mediapipe-models/hand_landmarker/"
@@ -101,7 +101,7 @@ def track_hands(path, width, height, start, end, rate, detections, weights, prog
 
     import cv2
 
-    from pose import prefetch
+    from .pose import prefetch
 
     model = str(ensure_hand_weights(Path(weights)))
     workers = workers or max(1, min(8, (os.cpu_count() or 2) - 1))

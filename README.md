@@ -25,14 +25,16 @@ The preview and demo use synthetic video and landmarks.
 
 ## Quick start
 
-Install Python 3.10 or newer and FFmpeg, then run:
+Install Python 3.10 or newer, then install PANDA from this folder and start it:
 
 ```bash
-python -m pip install -r requirements.txt
-python app.py
+python -m pip install .
+panda
 ```
 
-Open [http://127.0.0.1:8765](http://127.0.0.1:8765). Use SSH port forwarding if the app runs on another machine. The default model files download on first use. You can supply local weights with `--model` and `--hands-model`.
+`panda` starts the local server and opens [http://127.0.0.1:8765](http://127.0.0.1:8765) in your browser (`--no-browser` to skip, `--port` to change the port). FFmpeg is used from your PATH when installed, otherwise the copy bundled with `imageio-ffmpeg`. Models download on first use. Models, uploaded videos and caches for work without a project folder are kept in a per-user data folder (macOS: `~/Library/Application Support/PANDA`, Windows: `%LOCALAPPDATA%\PANDA`, Linux: `~/.local/share/panda`); change it with `--data-dir` or `PANDA_HOME`. You can supply local weights with `--model` and `--hands-model`. Use SSH port forwarding if the app runs on another machine.
+
+To work on the code, install the dependencies with `python -m pip install -r requirements.txt` and run `python app.py` from the checkout; it keeps its data in `.work/` and does not open a browser.
 
 Use **Safari** or **Google Chrome** (current versions); PANDA is tested in both. On macOS, **Choose project folder** opens the Finder folder picker.
 

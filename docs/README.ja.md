@@ -25,14 +25,16 @@
 
 ## 起動
 
-Python 3.10 以上と FFmpeg を用意し、ワークスペースで実行します。
+Python 3.10 以上を用意し、このフォルダで PANDA をインストールして起動します。
 
 ```bash
-python -m pip install -r requirements.txt
-python app.py
+python -m pip install .
+panda
 ```
 
-[http://127.0.0.1:8765](http://127.0.0.1:8765) を開きます。サーバーが別のマシンで動いている場合は、SSH のポート転送でブラウザを接続できます。
+`panda` を実行するとローカルサーバーが起動し、ブラウザで [http://127.0.0.1:8765](http://127.0.0.1:8765) が開きます（`--no-browser` で開かない、`--port` でポート変更）。FFmpeg は PC にインストールされていればそれを、なければ `imageio-ffmpeg` に同梱されたものを使います。モデルは初回利用時にダウンロードされます。モデル・アップロードした動画・プロジェクトなしで作業したときのキャッシュは、ユーザーごとのデータフォルダ（macOS: `~/Library/Application Support/PANDA`、Windows: `%LOCALAPPDATA%\PANDA`、Linux: `~/.local/share/panda`）に保存されます。`--data-dir` または環境変数 `PANDA_HOME` で変更できます。サーバーが別のマシンで動いている場合は、SSH のポート転送でブラウザを接続できます。
+
+開発時は `python -m pip install -r requirements.txt` で依存ライブラリを入れ、チェックアウトしたフォルダで `python app.py` を実行します。この場合、データは `.work/` に保存され、ブラウザは自動では開きません。
 
 ブラウザは **Safari** または **Google Chrome**（最新版）を推奨します。動作確認はこの2つで行っています。macOS では **プロジェクトフォルダを選択** から Finder のフォルダ選択ダイアログが開きます。
 

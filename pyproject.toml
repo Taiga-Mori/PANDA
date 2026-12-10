@@ -1,0 +1,38 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "panda-gesture"
+dynamic = ["version"]
+description = "PANDA: a local browser workbench for finding, reviewing and exporting hand gestures in synchronized videos"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+  "ultralytics>=8.4,<9",
+  "lap>=0.5.12",
+  "opencv-python>=4.8",
+  "mediapipe>=0.10.14,<0.11",
+  "imageio-ffmpeg>=0.5",
+]
+keywords = ["gesture", "pose estimation", "annotation", "ELAN", "video"]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "Operating System :: MacOS",
+  "Operating System :: Microsoft :: Windows",
+  "Operating System :: POSIX :: Linux",
+  "Topic :: Scientific/Engineering :: Image Recognition",
+]
+
+[project.scripts]
+panda = "panda_gesture.app:cli"
+
+[tool.setuptools.packages.find]
+include = ["panda_gesture*"]
+namespaces = true
+
+[tool.setuptools.dynamic]
+version = {attr = "panda_gesture.__version__"}
+
+[tool.setuptools.package-data]
+panda_gesture = ["static/*"]

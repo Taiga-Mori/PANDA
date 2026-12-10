@@ -25,11 +25,11 @@ La demostración utiliza vídeo y puntos clave sintéticos.
 
 ## Inicio
 
-Instala Python 3.10 o superior y FFmpeg. Luego ejecuta:
+Instala Python 3.10 o superior; después instala PANDA desde esta carpeta y ejecútalo. `panda` abre el navegador automáticamente. Si no tienes FFmpeg, se usa el incluido en `imageio-ffmpeg`:
 
 ```bash
-python -m pip install -r requirements.txt
-python app.py
+python -m pip install .
+panda
 ```
 
 Abre [http://127.0.0.1:8765](http://127.0.0.1:8765). Los modelos predeterminados se descargan al usarlos por primera vez.

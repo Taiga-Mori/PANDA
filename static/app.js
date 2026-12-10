@@ -184,13 +184,14 @@ function refreshVideos() {
   $('play').disabled = $('seek').disabled = !duration;
   $('playSelection').disabled = !duration || !timeSelection;
   $('previousFrame').disabled = $('nextFrame').disabled = !duration;
-  $('analyze').disabled = busy || !views.length;
+  $('analyze').disabled = $('openAnalyze').disabled = busy || !views.length;
   $('files').disabled = $('project').disabled = $('modelMode').disabled = busy;
   views.forEach((view, i) => {
     view.video.muted = i !== 0;
     view.offset = 0; // all videos are assumed to be recorded in sync
     view.card.querySelector('.remove').disabled = busy;
   });
+  fitVideos();
   paint();
 }
 
@@ -1859,7 +1860,92 @@ $('fit').onclick = () => {
   rules.forEach(rule => { rule.yWindow = null; });
   refresh();
 };
-$('analyze').onclick = analyze;
+$('openAnalyze').onclick = () => $('analyzeDialog').showModal();
+$('closeAnalyze').onclick = () => $('analyzeDialog').close();
+$('analyze').onclick = () => { $('analyzeDialog').close(); analyze(); };
+$('openReference').onclick = () => $('referenceDialog').showModal();
+$('closeReference').onclick = () => $('referenceDialog').close();
+
+// ---- Workbench layout: draggable borders between the four areas ----
+// Sizes are fractions of the workbench (left column width) or of each column (top area height),
+// remembered per browser.
+const layoutDefaults = {left: .42, video: .72, detect: .46};
+const layoutLimits = {left: [260, 360], video: [180, 150], detect: [150, 160]}; // min px before / after
+let layout = {...layoutDefaults};
+try { Object.assign(layout, JSON.parse(localStorage.getItem('panda-layout') || '{}')); } catch {}
+
+function applyLayout() {
+  const bench = $('workbench');
+  bench.style.setProperty('--left-width', (layout.left * 100).toFixed(2) + '%');
+  bench.style.setProperty('--video-height', (layout.video * 100).toFixed(2) + '%');
+  bench.style.setProperty('--detect-height', (layout.detect * 100).toFixed(2) + '%');
+  fitVideos();
+}
+
+// Keep the videos inside their area: each gets the area's height minus its card's own controls.
+function fitVideos() {
+  const body = document.querySelector('.videos-body');
+  if (!body) return;
+  const card = body.querySelector('.view'), picture = card?.querySelector('.picture');
+  const chrome = card && picture ? card.offsetHeight - picture.offsetHeight : 90;
+  const rows = Math.max(1, Math.round(views.length / Math.max(1, Math.floor(body.clientWidth / 265))));
+  const height = body.clientHeight && getComputedStyle(body).overflow !== 'visible'
+    ? Math.max(120, body.clientHeight / rows - chrome - 4) : 430;
+  body.style.setProperty('--video-max', Math.round(height) + 'px');
+  views.forEach(applyCloseUp);
+}
+
+function saveLayout() {
+  try { localStorage.setItem('panda-layout', JSON.stringify(layout)); } catch {}
+}
+
+function setSplit(name, fraction) {
+  const container = name === 'left' ? $('workbench') : document.querySelector(name === 'video' ? '.left-column' : '.right-column');
+  const rect = container.getBoundingClientRect();
+  const total = name === 'left' ? rect.width : rect.height;
+  const [before, after] = layoutLimits[name];
+  if (total > before + after) fraction = Math.min(Math.max(fraction, before / total), 1 - after / total);
+  layout[name] = Math.min(.9, Math.max(.1, fraction));
+  applyLayout();
+  paint();
+}
+
+for (const splitter of document.querySelectorAll('.splitter')) {
+  const name = splitter.dataset.split;
+  splitter.addEventListener('pointerdown', event => {
+    if (event.button !== 0) return;
+    event.preventDefault();
+    splitter.setPointerCapture(event.pointerId);
+    splitter.classList.add('dragging');
+    document.body.classList.add('resizing');
+  });
+  splitter.addEventListener('pointermove', event => {
+    if (!splitter.hasPointerCapture(event.pointerId)) return;
+    const container = name === 'left' ? $('workbench') : splitter.parentElement;
+    const rect = container.getBoundingClientRect();
+    setSplit(name, name === 'left' ? (event.clientX - rect.left) / rect.width : (event.clientY - rect.top) / rect.height);
+  });
+  const stop = event => {
+    if (!splitter.hasPointerCapture(event.pointerId)) return;
+    splitter.releasePointerCapture(event.pointerId);
+    splitter.classList.remove('dragging');
+    document.body.classList.remove('resizing');
+    saveLayout();
+  };
+  splitter.addEventListener('pointerup', stop);
+  splitter.addEventListener('pointercancel', stop);
+  splitter.addEventListener('dblclick', () => { setSplit(name, layoutDefaults[name]); saveLayout(); });
+  splitter.addEventListener('keydown', event => {
+    const keys = name === 'left' ? {ArrowLeft: -1, ArrowRight: 1} : {ArrowUp: -1, ArrowDown: 1};
+    if (!(event.key in keys)) return;
+    event.preventDefault();
+    event.stopPropagation();
+    setSplit(name, layout[name] + keys[event.key] * .02);
+    saveLayout();
+  });
+}
+new ResizeObserver(() => { fitVideos(); paint(); }).observe($('workbench'));
+applyLayout();
 $('clearFormula').onclick = () => { formula = []; refresh(); };
 for (const button of document.querySelectorAll('button.help')) {
   button.onclick = () => showHelp($('helpDialog'), button.dataset.help, getLanguage());

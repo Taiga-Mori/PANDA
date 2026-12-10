@@ -7,7 +7,7 @@ const topics = {
     body: {
       en: `<h3>Workflow</h3><ol>
 <li><b>Choose project folder</b> (top right). Analysis results and signal settings are saved there.</li>
-<li><b>Videos</b>: open videos, set the analysis range and sample rate, then press <b>Analyze pose</b>. Choose the person to follow in each video.</li>
+<li><b>Videos</b>: open videos, then press <b>Analyze pose…</b> at the top to set the range, sample rate and model and run the analysis. Choose the person to follow in each video.</li>
 <li><b>Signals</b>: add signals (keypoints + metric) and drag the amber line to set each threshold.</li>
 <li><b>Detections</b>: check the detected gesture intervals, compare them with a reference EAF, and export CSV or EAF.</li></ol>
 <h3>Keyboard</h3><ul>
@@ -15,12 +15,13 @@ const topics = {
 <li><kbd>←</kbd> <kbd>→</kbd> previous / next frame · <kbd>Delete</kbd> clear the selected range</li></ul>
 <h3>Settings</h3><ul>
 <li>Signals and detection settings are saved to the project automatically. <b>Export settings</b> / <b>Load settings</b> move them between projects; you can also drop a settings JSON anywhere on the page.</li>
-<li><b>Processing settings</b> (Videos panel) tune person ID tracking, keypoint confidence and gap filling.</li>
+<li><b>Processing settings</b> (top bar) tune person ID tracking, keypoint confidence and gap filling.</li>
 <li>The gesture name at the top is used as the tier and label in exports.</li>
-<li><b>Exit</b> stops PANDA.</li></ul>`,
+<li><b>Exit</b> stops PANDA.</li>
+<li>Drag the borders between the four areas to resize them (double-click a border to reset). Each area scrolls on its own.</li></ul>`,
       ja: `<h3>作業の流れ</h3><ol>
 <li>右上の<b>プロジェクトフォルダ</b>を選びます。解析結果と指標の設定はここに保存されます。</li>
-<li><b>動画</b>パネルで動画を開き、解析範囲とサンプリングレートを決めて<b>姿勢を解析</b>を押します。各動画で追跡する人物を選びます。</li>
+<li><b>動画</b>パネルで動画を開き、上部の<b>姿勢を解析…</b>で解析範囲・サンプリングレート・モデルを決めて解析します。各動画で追跡する人物を選びます。</li>
 <li><b>信号</b>パネルで指標（キーポイント＋指標の種類）を追加し、黄色の線をドラッグして閾値を決めます。</li>
 <li><b>検出結果</b>パネルで検出されたジェスチャー区間を確認し、参照EAFと比べたり、CSV・EAFに書き出したりします。</li></ol>
 <h3>キーボード</h3><ul>
@@ -28,12 +29,13 @@ const topics = {
 <li><kbd>←</kbd> <kbd>→</kbd> 前／次のフレーム · <kbd>Delete</kbd> 選択範囲を解除</li></ul>
 <h3>設定</h3><ul>
 <li>指標と検出の設定はプロジェクトに自動保存されます。<b>設定を書き出す</b>／<b>設定を読み込む</b>で他のプロジェクトに移せます。設定JSONを画面のどこかにドロップしても読み込めます。</li>
-<li>動画パネルの<b>処理設定</b>で、人物IDの追跡、キーポイントの信頼度、欠損の補完を調整できます。</li>
+<li>上部の<b>処理設定</b>で、人物IDの追跡、キーポイントの信頼度、欠損の補完を調整できます。</li>
 <li>上部のジェスチャー名は、書き出し時のティア名・ラベルに使われます。</li>
-<li><b>終了</b>で PANDA を停止します。</li></ul>`,
+<li><b>終了</b>で PANDA を停止します。</li>
+<li>4つの領域の境界をドラッグすると大きさを変えられます（境界をダブルクリックで元に戻す）。各領域はそれぞれスクロールします。</li></ul>`,
       zh: `<h3>流程</h3><ol>
 <li>在右上角<b>选择项目文件夹</b>。分析结果和指标设置都保存在这里。</li>
-<li><b>视频</b>面板：打开视频，设置分析范围和采样率，然后点击<b>分析姿态</b>。在每个视频中选择要跟踪的人物。</li>
+<li><b>视频</b>面板：打开视频，然后在顶部点击<b>分析姿态…</b>，设置范围、采样率和模型并开始分析。在每个视频中选择要跟踪的人物。</li>
 <li><b>信号</b>面板：添加指标（关键点 + 指标类型），拖动琥珀色线设定阈值。</li>
 <li><b>检测结果</b>面板：查看检测到的手势区间，与参考 EAF 比较，并导出 CSV 或 EAF。</li></ol>
 <h3>键盘</h3><ul>
@@ -41,12 +43,13 @@ const topics = {
 <li><kbd>←</kbd> <kbd>→</kbd> 上一帧／下一帧 · <kbd>Delete</kbd> 清除所选范围</li></ul>
 <h3>设置</h3><ul>
 <li>指标和检测设置会自动保存到项目。用<b>导出设置</b>／<b>加载设置</b>在项目间迁移，也可以把设置 JSON 拖到页面任意位置。</li>
-<li>视频面板的<b>处理设置</b>可调整人物 ID 跟踪、关键点置信度和缺失补全。</li>
+<li>顶部的<b>处理设置</b>可调整人物 ID 跟踪、关键点置信度和缺失补全。</li>
 <li>顶部的手势名称会用作导出时的层名和标签。</li>
-<li><b>退出</b>会停止 PANDA。</li></ul>`,
+<li><b>退出</b>会停止 PANDA。</li>
+<li>拖动四个区域之间的边界可调整大小（双击边界恢复）。每个区域可单独滚动。</li></ul>`,
       ko: `<h3>작업 순서</h3><ol>
 <li>오른쪽 위에서 <b>프로젝트 폴더</b>를 선택합니다. 분석 결과와 신호 설정이 여기에 저장됩니다.</li>
-<li><b>동영상</b> 패널: 동영상을 열고 분석 범위와 샘플링 속도를 정한 뒤 <b>자세 분석</b>을 누릅니다. 각 동영상에서 추적할 인물을 선택합니다.</li>
+<li><b>동영상</b> 패널: 동영상을 열고 위쪽의 <b>자세 분석…</b>에서 범위·샘플링 속도·모델을 정하고 분석합니다. 각 동영상에서 추적할 인물을 선택합니다.</li>
 <li><b>신호</b> 패널: 신호(키포인트 + 지표)를 추가하고 황색 선을 드래그해 임계값을 정합니다.</li>
 <li><b>검출 결과</b> 패널: 검출된 제스처 구간을 확인하고 참조 EAF와 비교하거나 CSV·EAF로 내보냅니다.</li></ol>
 <h3>키보드</h3><ul>
@@ -54,12 +57,13 @@ const topics = {
 <li><kbd>←</kbd> <kbd>→</kbd> 이전／다음 프레임 · <kbd>Delete</kbd> 선택 범위 해제</li></ul>
 <h3>설정</h3><ul>
 <li>신호와 검출 설정은 프로젝트에 자동 저장됩니다. <b>설정 내보내기</b>／<b>설정 불러오기</b>로 다른 프로젝트에 옮길 수 있고, 설정 JSON을 화면 아무 곳에나 놓아도 됩니다.</li>
-<li>동영상 패널의 <b>처리 설정</b>에서 인물 ID 추적, 키포인트 신뢰도, 결측 보간을 조정합니다.</li>
+<li>위쪽의 <b>처리 설정</b>에서 인물 ID 추적, 키포인트 신뢰도, 결측 보간을 조정합니다.</li>
 <li>위쪽의 제스처 이름은 내보낼 때 티어 이름과 라벨로 쓰입니다.</li>
-<li><b>종료</b>를 누르면 PANDA가 멈춥니다.</li></ul>`,
+<li><b>종료</b>를 누르면 PANDA가 멈춥니다.</li>
+<li>네 영역 사이의 경계를 드래그하면 크기를 바꿀 수 있습니다(경계를 더블클릭하면 초기화). 각 영역은 따로 스크롤됩니다.</li></ul>`,
       es: `<h3>Flujo de trabajo</h3><ol>
 <li><b>Elegir carpeta del proyecto</b> (arriba a la derecha). Ahí se guardan los análisis y los ajustes de señales.</li>
-<li><b>Vídeos</b>: abre los vídeos, fija el rango y la frecuencia de muestreo y pulsa <b>Analizar postura</b>. Elige la persona a seguir en cada vídeo.</li>
+<li><b>Vídeos</b>: abre los vídeos, y pulsa <b>Analizar postura…</b> arriba para fijar el rango, la frecuencia y el modelo y analizar. Elige la persona a seguir en cada vídeo.</li>
 <li><b>Señales</b>: añade señales (puntos clave + métrica) y arrastra la línea ámbar para fijar cada umbral.</li>
 <li><b>Detecciones</b>: revisa los intervalos de gesto detectados, compáralos con un EAF de referencia y exporta CSV o EAF.</li></ol>
 <h3>Teclado</h3><ul>
@@ -67,9 +71,10 @@ const topics = {
 <li><kbd>←</kbd> <kbd>→</kbd> fotograma anterior / siguiente · <kbd>Supr</kbd> borrar el rango</li></ul>
 <h3>Ajustes</h3><ul>
 <li>Las señales y los ajustes de detección se guardan solos en el proyecto. <b>Exportar ajustes</b> / <b>Cargar ajustes</b> los llevan a otros proyectos; también puedes soltar un JSON de ajustes en la página.</li>
-<li><b>Ajustes de procesamiento</b> (panel Vídeos) ajustan el seguimiento de personas, la confianza de puntos y el relleno de huecos.</li>
+<li><b>Ajustes de procesamiento</b> (barra superior) ajustan el seguimiento de personas, la confianza de puntos y el relleno de huecos.</li>
 <li>El nombre del gesto de arriba se usa como capa y etiqueta al exportar.</li>
-<li><b>Salir</b> detiene PANDA.</li></ul>`,
+<li><b>Salir</b> detiene PANDA.</li>
+<li>Arrastra los bordes entre las cuatro áreas para cambiar su tamaño (doble clic en un borde para restablecer). Cada área se desplaza por separado.</li></ul>`,
     },
   },
   videos: {
@@ -80,7 +85,7 @@ const topics = {
 <li><b>Close-up</b> zooms the video onto the whole area the selected person moves in; press it again to show the full frame.</li>
 <li>All videos are assumed to be synchronized; the first one provides the sound.</li></ul>
 <h3>Analyze</h3><ul>
-<li>Set <b>Start</b>, <b>End</b> (empty = video end), <b>Samples/s</b> and the <b>Model</b> (body, or body + fingers), then press <b>Analyze pose</b>. Results are cached in the project, so analyzing again is instant.</li>
+<li>In <b>Analyze pose…</b> (top bar), set <b>Start</b>, <b>End</b> (empty = video end), <b>Samples/s</b> and the <b>Model</b> (body, or body + fingers), then press <b>Analyze pose</b>. Results are cached in the project, so analyzing again is instant.</li>
 <li>Choose the person to follow from the list, or click a person box on the video.</li>
 <li><b>Processing settings</b>: limits for joining person IDs (reprocessed without rerunning pose estimation), the keypoint confidence threshold and how long gaps are filled.</li></ul>
 <h3>On the video</h3><ul>
@@ -95,7 +100,7 @@ const topics = {
 <li><b>クローズアップ</b>を押すと、選択中の人物が動く範囲全体に合わせて動画を拡大します。もう一度押すと全体表示に戻ります。</li>
 <li>すべての動画は同期済みとして扱います。音声は最初の動画のものを使います。</li></ul>
 <h3>解析</h3><ul>
-<li><b>開始</b>、<b>終了</b>（空欄＝動画の最後）、<b>サンプル／秒</b>、<b>モデル</b>（身体姿勢／身体と指）を決めて<b>姿勢を解析</b>を押します。結果はプロジェクトに保存されるので、2回目以降はすぐ読み込まれます。</li>
+<li>上部の<b>姿勢を解析…</b>で、<b>開始</b>、<b>終了</b>（空欄＝動画の最後）、<b>サンプル／秒</b>、<b>モデル</b>（身体姿勢／身体と指）を決めて<b>姿勢を解析</b>を押します。結果はプロジェクトに保存されるので、2回目以降はすぐ読み込まれます。</li>
 <li>追跡する人物をリストから選ぶか、動画上の人物の枠をクリックします。</li>
 <li><b>処理設定</b>：人物IDをつなぐ条件（姿勢推定をやり直さずに再処理）、キーポイントの信頼度の閾値、欠損を補完する長さを調整します。</li></ul>
 <h3>動画上の表示</h3><ul>
@@ -110,7 +115,7 @@ const topics = {
 <li><b>特写</b>会把视频放大到所选人物的整个活动范围；再按一次恢复全画面。</li>
 <li>所有视频均视为已同步，声音使用第一个视频。</li></ul>
 <h3>分析</h3><ul>
-<li>设置<b>开始</b>、<b>结束</b>（留空＝视频结尾）、<b>采样点/秒</b>和<b>模型</b>（身体姿态／身体与手指），然后点击<b>分析姿态</b>。结果缓存在项目中，再次分析会立即加载。</li>
+<li>在顶部的<b>分析姿态…</b>中设置<b>开始</b>、<b>结束</b>（留空＝视频结尾）、<b>采样点/秒</b>和<b>模型</b>（身体姿态／身体与手指），然后点击<b>分析姿态</b>。结果缓存在项目中，再次分析会立即加载。</li>
 <li>从列表中选择要跟踪的人物，或点击视频中的人物框。</li>
 <li><b>处理设置</b>：人物 ID 连接条件（无需重新姿态估计即可重新处理）、关键点置信度阈值和补全缺失的时长。</li></ul>
 <h3>视频上的显示</h3><ul>
@@ -125,7 +130,7 @@ const topics = {
 <li><b>클로즈업</b>을 누르면 선택한 인물이 움직이는 범위 전체에 맞춰 동영상을 확대합니다. 다시 누르면 전체 화면으로 돌아갑니다.</li>
 <li>모든 동영상은 동기화된 것으로 처리하며, 소리는 첫 번째 동영상을 사용합니다.</li></ul>
 <h3>분석</h3><ul>
-<li><b>시작</b>, <b>종료</b>(비우면 동영상 끝), <b>샘플/초</b>, <b>모델</b>(신체 자세／신체와 손가락)을 정하고 <b>자세 분석</b>을 누릅니다. 결과는 프로젝트에 저장되어 다시 분석하면 바로 불러옵니다.</li>
+<li>위쪽 <b>자세 분석…</b>에서 <b>시작</b>, <b>종료</b>(비우면 동영상 끝), <b>샘플/초</b>, <b>모델</b>(신체 자세／신체와 손가락)을 정하고 <b>자세 분석</b>을 누릅니다. 결과는 프로젝트에 저장되어 다시 분석하면 바로 불러옵니다.</li>
 <li>추적할 인물을 목록에서 고르거나 동영상의 인물 박스를 클릭합니다.</li>
 <li><b>처리 설정</b>: 인물 ID 연결 조건(자세 추정 없이 재처리), 키포인트 신뢰도 임계값, 결측 보간 길이를 조정합니다.</li></ul>
 <h3>동영상 위 표시</h3><ul>
@@ -140,7 +145,7 @@ const topics = {
 <li><b>Primer plano</b> amplía el vídeo a toda la zona por la que se mueve la persona elegida; púlsalo otra vez para ver el fotograma completo.</li>
 <li>Todos los vídeos se consideran sincronizados; el sonido es el del primero.</li></ul>
 <h3>Analizar</h3><ul>
-<li>Fija <b>Inicio</b>, <b>Fin</b> (vacío = final del vídeo), <b>Muestras/s</b> y el <b>Modelo</b> (cuerpo, o cuerpo + dedos) y pulsa <b>Analizar postura</b>. Los resultados se guardan en el proyecto, así que repetir el análisis es instantáneo.</li>
+<li>En <b>Analizar postura…</b> (barra superior), fija <b>Inicio</b>, <b>Fin</b> (vacío = final del vídeo), <b>Muestras/s</b> y el <b>Modelo</b> (cuerpo, o cuerpo + dedos) y pulsa <b>Analizar postura</b>. Los resultados se guardan en el proyecto, así que repetir el análisis es instantáneo.</li>
 <li>Elige la persona a seguir en la lista o haz clic en su recuadro en el vídeo.</li>
 <li><b>Ajustes de procesamiento</b>: límites para unir ID de personas (se reprocesa sin repetir la estimación de pose), umbral de confianza de los puntos y duración de los huecos a rellenar.</li></ul>
 <h3>Sobre el vídeo</h3><ul>
@@ -251,7 +256,7 @@ const topics = {
 <li>Type a <b>label</b> next to each event (for example the gesture type). Labels are saved with the project and stay with an event when thresholds change slightly.</li>
 <li>Stats are for the analyzed time visible in the plots: share of time detected, events per minute, number of events and detected time.</li></ul>
 <h3>Reference and export</h3><ul>
-<li><b>Open reference EAF</b>, choose a tier and label, and set the offset if the annotation is shifted. Precision and recall of time overlap are shown.</li>
+<li><b>Reference EAF…</b>: open a reference EAF, choose a tier and label, and set the offset if the annotation is shifted. Precision and recall of time overlap are shown.</li>
 <li><b>Export CSV</b> / <b>Export EAF</b> save the detected intervals. The CSV has a <code>label</code> column; in the EAF each event's label is the annotation value (the gesture name at the top is used when the label is empty, and as the tier name).</li></ul>`,
       ja: `<h3>タイムライン</h3><ul>
 <li><b>検出</b>の行：指標から検出したジェスチャーの区間。<b>参照</b>の行：参照EAFの区間。</li>
@@ -264,7 +269,7 @@ const topics = {
 <li>各イベントの横に<b>ラベル</b>（ジェスチャーの種類など）を入力できます。ラベルはプロジェクトに保存され、閾値を少し変えても同じイベントに残ります。</li>
 <li>統計は、グラフに表示中の解析済み時間についての値です（検出時間の割合、1分あたりの回数、回数、検出時間）。</li></ul>
 <h3>参照と書き出し</h3><ul>
-<li><b>参照 EAF を開く</b>でティアとラベルを選び、注釈がずれていればオフセットを設定します。時間の重なりによる適合率と再現率が表示されます。</li>
+<li><b>参照 EAF…</b>で参照 EAF を開き、ティアとラベルを選び、注釈がずれていればオフセットを設定します。時間の重なりによる適合率と再現率が表示されます。</li>
 <li><b>CSV を出力</b>／<b>EAF を出力</b>で検出区間を保存します。CSV には <code>label</code> 列が入り、EAF では各イベントのラベルが注釈の値になります（ラベルが空のときは上部のジェスチャー名。ティア名にもジェスチャー名を使います）。</li></ul>`,
       zh: `<h3>时间轴</h3><ul>
 <li><b>检测</b>行：根据指标检测到的手势区间。<b>参考</b>行：参考 EAF 中的区间。</li>
@@ -277,7 +282,7 @@ const topics = {
 <li>可在每个事件旁输入<b>标签</b>（例如手势类型）。标签随项目保存，阈值略有变化时仍保留在同一事件上。</li>
 <li>统计针对图中可见的已分析时间：检测时间占比、每分钟事件数、事件数和检测时长。</li></ul>
 <h3>参考与导出</h3><ul>
-<li><b>打开参考 EAF</b>，选择层和标签；若标注有偏移可设置偏移量。会显示基于时间重叠的精确率和召回率。</li>
+<li>在<b>参考 EAF…</b>中打开参考 EAF，选择层和标签；若标注有偏移可设置偏移量。会显示基于时间重叠的精确率和召回率。</li>
 <li><b>导出 CSV</b>／<b>导出 EAF</b> 保存检测区间。CSV 含 <code>label</code> 列；EAF 中每个事件的标签作为注释值（标签为空时使用顶部的手势名称，层名也使用手势名称）。</li></ul>`,
       ko: `<h3>타임라인</h3><ul>
 <li><b>검출</b> 행: 신호로 검출한 제스처 구간. <b>참조</b> 행: 참조 EAF의 구간.</li>
@@ -290,7 +295,7 @@ const topics = {
 <li>각 이벤트 옆에 <b>라벨</b>(제스처 종류 등)을 입력할 수 있습니다. 라벨은 프로젝트에 저장되며 임계값을 조금 바꿔도 같은 이벤트에 남습니다.</li>
 <li>통계는 그래프에 보이는 분석된 시간 기준입니다: 검출 시간 비율, 분당 이벤트 수, 이벤트 수, 검출 시간.</li></ul>
 <h3>참조와 내보내기</h3><ul>
-<li><b>참조 EAF 열기</b>로 티어와 라벨을 고르고, 주석이 어긋나 있으면 오프셋을 설정합니다. 시간 겹침 기준 정밀도와 재현율이 표시됩니다.</li>
+<li><b>참조 EAF…</b>에서 참조 EAF를 열고 티어와 라벨을 고르고, 주석이 어긋나 있으면 오프셋을 설정합니다. 시간 겹침 기준 정밀도와 재현율이 표시됩니다.</li>
 <li><b>CSV 내보내기</b>／<b>EAF 내보내기</b>로 검출 구간을 저장합니다. CSV에는 <code>label</code> 열이 들어가고, EAF에서는 각 이벤트의 라벨이 주석 값이 됩니다(라벨이 비어 있으면 위쪽 제스처 이름. 티어 이름도 제스처 이름입니다).</li></ul>`,
       es: `<h3>Línea de tiempo</h3><ul>
 <li>Fila <b>Detec.</b>: intervalos del gesto detectados con las señales. Fila <b>Ref.</b>: intervalos de un EAF de referencia.</li>
@@ -303,7 +308,7 @@ const topics = {
 <li>Escribe una <b>etiqueta</b> junto a cada evento (por ejemplo, el tipo de gesto). Las etiquetas se guardan con el proyecto y siguen al evento si los umbrales cambian un poco.</li>
 <li>Las estadísticas se refieren al tiempo analizado visible en los gráficos: proporción detectada, eventos por minuto, número de eventos y tiempo detectado.</li></ul>
 <h3>Referencia y exportación</h3><ul>
-<li><b>Abrir EAF de referencia</b>, elige capa y etiqueta y ajusta el desfase si la anotación está desplazada. Se muestran la precisión y la exhaustividad por solapamiento temporal.</li>
+<li><b>EAF de referencia…</b>: abre un EAF de referencia, elige capa y etiqueta y ajusta el desfase si la anotación está desplazada. Se muestran la precisión y la exhaustividad por solapamiento temporal.</li>
 <li><b>Exportar CSV</b> / <b>Exportar EAF</b> guardan los intervalos detectados. El CSV tiene una columna <code>label</code>; en el EAF la etiqueta de cada evento es el valor de la anotación (si está vacía se usa el nombre del gesto de arriba, que también es el nombre de la capa).</li></ul>`,
     },
   },

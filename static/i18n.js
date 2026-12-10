@@ -17,6 +17,12 @@ Parent folder|親フォルダ|上级文件夹|상위 폴더|Carpeta superior
 Videos|動画|视频|동영상|Vídeos
 Detections|検出結果|检测结果|검출 결과|Detecciones
 Formula|式|公式|수식|Fórmula
+Event list|イベント|事件|이벤트|Eventos
+Analyze pose…|姿勢を解析…|分析姿态…|자세 분석…|Analizar postura…
+Reference EAF…|参照 EAF…|参考 EAF…|참조 EAF…|EAF de referencia…
+Reference EAF|参照 EAF|参考 EAF|참조 EAF|EAF de referencia
+Resize|サイズ変更|调整大小|크기 조정|Cambiar tamaño
+Drag to resize · double-click to reset|ドラッグでサイズ変更 · ダブルクリックで元に戻す|拖动调整大小 · 双击恢复|드래그해 크기 조정 · 더블클릭으로 초기화|Arrastra para cambiar el tamaño · doble clic para restablecer
 Gesture label|ジェスチャーのラベル|手势标签|제스처 라벨|Etiqueta del gesto
 Formula pieces|式のピース|公式拼块|수식 조각|Piezas de la fórmula
 Clear|クリア|清除|지우기|Borrar

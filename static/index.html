@@ -10,6 +10,9 @@
 </head>
 <body>
 <header class="masthead"><img class="mark" src="/panda-app-icon.png" alt=""><h1>PANDA</h1>
+  <label class="gesture-name">Target gesture<input id="phenomenon" type="text" maxlength="150" placeholder="e.g. R_gesture"></label>
+  <button id="openAnalyze" class="primary" disabled>Analyze pose…</button>
+  <button id="openProcessing">Processing settings</button>
   <button id="project" class="project" title="Choose where to save analysis results">Choose project folder</button>
   <button id="shutdown" class="shutdown" type="button" title="Stop PANDA">Exit</button>
   <select id="language" aria-label="Language"><option value="en">English</option><option value="ja">日本語</option>
@@ -26,20 +29,18 @@
   <div id="folders"></div>
   <div class="section-head"><span id="folderError" role="status"></span><button class="primary" id="pickFolder" disabled>Use this folder</button></div>
 </dialog>
-<main>
-  <div class="panel phenomenon">
-    <label for="phenomenon">Target gesture</label>
-    <input id="phenomenon" type="text" maxlength="150" placeholder="e.g. R_gesture">
-  </div>
-  <div class="workspace">
-    <section class="panel" aria-labelledby="video-title">
+<main id="workbench" class="workbench">
+  <div class="column left-column">
+    <section class="panel videos-panel" aria-labelledby="video-title">
       <div class="section-head"><div class="panel-title"><button class="help" data-help="videos" aria-label="Help" title="Help">?</button><h2 id="video-title">Videos</h2></div>
         <div class="actions">
           <label class="button">Open videos<input id="files" type="file" multiple accept="video/*,.mkv"></label>
         </div>
       </div>
-      <div id="views" class="views"></div>
-      <p id="empty" class="empty">Open one or more videos to begin.</p>
+      <div class="panel-body videos-body">
+        <div id="views" class="views"></div>
+        <p id="empty" class="empty">Open one or more videos to begin.</p>
+      </div>
       <div class="transport">
         <button id="play" class="primary" type="button" aria-keyshortcuts="Space" title="Play or pause (Space)" disabled>Play</button>
         <button id="playSelection" type="button" aria-keyshortcuts="Meta+Space Control+Space" title="Play selected range (Command/Ctrl + Space)" disabled>Play range</button>
@@ -53,17 +54,58 @@
         <output id="selectionTime"></output>
         <button id="clearSelection" aria-keyshortcuts="Delete Backspace" title="Clear range (Delete)" disabled>Clear range</button>
       </div>
-      <div class="analysis">
-        <label>Start (s)<input id="start" type="number" min="0" step=".001" value="0"></label>
-        <label>End (s)<input id="end" type="number" min="0" step=".001" placeholder="Video end"></label>
-        <label>Samples/s<input id="rate" type="number" min="1" max="60" step="1" value="10"></label>
-        <label>Model<select id="modelMode"><option value="pose">Body pose</option><option value="hands">Body + fingers</option></select></label>
-        <button id="analyze" class="primary" disabled>Analyze pose</button>
-        <button id="openProcessing">Processing settings</button>
-      </div>
       <p id="status" role="status"></p>
     </section>
-    <section class="panel timeline" aria-labelledby="timeline-title">
+    <div class="splitter horizontal" data-split="video" role="separator" aria-orientation="horizontal" aria-label="Resize" title="Drag to resize · double-click to reset" tabindex="0"></div>
+    <section class="panel events-panel" aria-labelledby="events-title">
+      <div class="section-head"><div class="panel-title"><button class="help" data-help="detections" aria-label="Help" title="Help">?</button><h2 id="events-title">Event list</h2></div>
+        <div class="actions event-nav">
+          <button id="previousEvent" disabled>◀ Previous event</button>
+          <button id="playEvent" disabled>Play event</button>
+          <button id="nextEvent" disabled>Next event ▶</button>
+        </div>
+      </div>
+      <div id="intervals" class="panel-body" aria-label="Detected intervals"></div>
+      <div class="stats-line">
+        <dl class="stats">
+          <div><dt>Time detected</dt><dd id="share">—</dd></div>
+          <div><dt>Events/min</dt><dd id="frequency">—</dd></div>
+          <div><dt>Events</dt><dd id="intervalCount">—</dd></div>
+          <div><dt>Detected time</dt><dd id="detectedTime">—</dd></div>
+        </dl>
+        <p id="statsRange"></p>
+      </div>
+    </section>
+  </div>
+  <div class="splitter vertical" data-split="left" role="separator" aria-orientation="vertical" aria-label="Resize" title="Drag to resize · double-click to reset" tabindex="0"></div>
+  <div class="column right-column">
+    <section class="panel detections-panel" aria-labelledby="results-title">
+      <div class="section-head">
+        <div class="panel-title"><button class="help" data-help="detections" aria-label="Help" title="Help">?</button><h2 id="results-title">Detections</h2></div>
+        <div class="actions">
+          <button id="openReference">Reference EAF…</button>
+          <button id="csv" disabled>Export CSV</button>
+          <button id="eaf" disabled>Export EAF</button>
+        </div>
+      </div>
+      <div class="panel-body detections-body">
+        <canvas id="combined" class="plot" aria-label="Gesture detections and reference timeline"></canvas>
+        <div class="legend"><span class="prediction">Gesture</span><span class="annotation">Reference</span><output id="score"></output></div>
+        <div class="formula-box">
+          <div class="formula-head"><span class="formula-label">Formula</span>
+            <div class="settings-grid">
+              <label>Min. duration (s)<input id="minimum" type="number" min="0" step=".05" value=".2"></label>
+              <label>Join gaps up to (s)<input id="gap" type="number" min="0" step=".05" value=".15"></label>
+            </div>
+            <button id="clearFormula" type="button" disabled>Clear</button></div>
+          <div id="formulaPalette" class="pieces palette" aria-label="Formula pieces"></div>
+          <div id="formula" class="pieces formula" aria-label="Formula"></div>
+          <p id="formulaError" role="status"></p>
+        </div>
+      </div>
+    </section>
+    <div class="splitter horizontal" data-split="detect" role="separator" aria-orientation="horizontal" aria-label="Resize" title="Drag to resize · double-click to reset" tabindex="0"></div>
+    <section class="panel signals-panel" aria-labelledby="timeline-title">
       <div class="section-head"><div class="panel-title"><button class="help" data-help="signals" aria-label="Help" title="Help">?</button><h2 id="timeline-title">Signals</h2></div>
         <div class="actions">
           <button id="fit">Full view</button>
@@ -74,58 +116,33 @@
           <button id="exportSignals" disabled>Export settings</button>
         </div>
       </div>
-      <div id="rules"></div>
-      <p id="emptySignals" class="plot-guide">Choose keypoints to add your first signal.</p>
-      <p id="autoStatus" role="status"></p>
+      <div class="panel-body signals-body">
+        <div id="rules"></div>
+        <p id="emptySignals" class="plot-guide">Choose keypoints to add your first signal.</p>
+        <p id="autoStatus" role="status"></p>
+      </div>
     </section>
   </div>
-  <section class="panel" aria-labelledby="results-title">
-    <div class="section-head">
-      <div class="panel-title"><button class="help" data-help="detections" aria-label="Help" title="Help">?</button><h2 id="results-title">Detections</h2></div>
-      <div class="actions">
-        <button id="csv" disabled>Export CSV</button>
-        <button id="eaf" disabled>Export EAF</button>
-      </div>
-    </div>
-    <div class="detections-layout">
-      <div class="events-column">
-        <div class="event-nav">
-          <button id="previousEvent" disabled>◀ Previous event</button>
-          <button id="playEvent" disabled>Play event</button>
-          <button id="nextEvent" disabled>Next event ▶</button>
-        </div>
-        <div id="intervals" aria-label="Detected intervals"></div>
-        <dl class="stats">
-          <div><dt>Time detected</dt><dd id="share">—</dd></div>
-          <div><dt>Events/min</dt><dd id="frequency">—</dd></div>
-          <div><dt>Events</dt><dd id="intervalCount">—</dd></div>
-          <div><dt>Detected time</dt><dd id="detectedTime">—</dd></div>
-        </dl>
-        <p id="statsRange"></p>
-      </div>
-      <div class="detect-column">
-        <div class="formula-box">
-          <div class="formula-head"><span class="formula-label">Formula</span><button id="clearFormula" type="button" disabled>Clear</button></div>
-          <div id="formulaPalette" class="pieces palette" aria-label="Formula pieces"></div>
-          <div id="formula" class="pieces formula" aria-label="Formula"></div>
-          <p id="formulaError" role="status"></p>
-        </div>
-        <div class="settings-grid">
-          <label>Min. duration (s)<input id="minimum" type="number" min="0" step=".05" value=".2"></label>
-          <label>Join gaps up to (s)<input id="gap" type="number" min="0" step=".05" value=".15"></label>
-        </div>
-        <canvas id="combined" class="plot" aria-label="Gesture detections and reference timeline"></canvas>
-        <div class="legend"><span class="prediction">Gesture</span><span class="annotation">Reference</span><output id="score"></output></div>
-        <div class="reference">
-          <label class="button">Open reference EAF<input id="reference" type="file" accept=".eaf"></label>
-          <select id="tier" aria-label="Reference tier" disabled><option value="">Choose a tier</option></select>
-          <select id="labelFilter" aria-label="Reference label" disabled><option value="">All labels</option></select>
-          <label>Offset (s)<input id="referenceOffset" type="number" step=".001" value="0"></label>
-        </div>
-      </div>
-    </div>
-  </section>
 </main>
+<dialog id="analyzeDialog" class="analyze-dialog" aria-labelledby="analyzeTitle">
+  <div class="section-head"><h2 id="analyzeTitle">Analyze pose</h2><button id="closeAnalyze" aria-label="Close">×</button></div>
+  <div class="analysis">
+    <label>Start (s)<input id="start" type="number" min="0" step=".001" value="0"></label>
+    <label>End (s)<input id="end" type="number" min="0" step=".001" placeholder="Video end"></label>
+    <label>Samples/s<input id="rate" type="number" min="1" max="60" step="1" value="10"></label>
+    <label>Model<select id="modelMode"><option value="pose">Body pose</option><option value="hands">Body + fingers</option></select></label>
+  </div>
+  <div class="dialog-actions"><button id="analyze" class="primary" disabled>Analyze pose</button></div>
+</dialog>
+<dialog id="referenceDialog" aria-labelledby="referenceTitle">
+  <div class="section-head"><h2 id="referenceTitle">Reference EAF</h2><button id="closeReference" aria-label="Close">×</button></div>
+  <div class="reference">
+    <label class="button">Open reference EAF<input id="reference" type="file" accept=".eaf"></label>
+    <select id="tier" aria-label="Reference tier" disabled><option value="">Choose a tier</option></select>
+    <select id="labelFilter" aria-label="Reference label" disabled><option value="">All labels</option></select>
+    <label>Offset (s)<input id="referenceOffset" type="number" step=".001" value="0"></label>
+  </div>
+</dialog>
 <dialog id="helpDialog" class="help-dialog" aria-labelledby="helpTitle">
   <div class="section-head"><h2 id="helpTitle"></h2><button id="closeHelp" aria-label="Close">×</button></div>
   <div id="helpBody"></div>

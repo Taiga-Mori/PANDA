@@ -10,7 +10,7 @@
 </head>
 <body>
 <header class="masthead"><img class="mark" src="/panda-app-icon.png" alt=""><h1>PANDA</h1>
-  <label class="gesture-name">Target gesture<input id="phenomenon" type="text" maxlength="150" placeholder="e.g. R_gesture"></label>
+  <label class="gesture-name">Target gesture<input id="phenomenon" type="text" maxlength="150" placeholder="e.g. right_gesture"></label>
   <button id="openAnalyze" class="primary" disabled>Analyze pose…</button>
   <button id="openProcessing">Processing settings</button>
   <button id="project" class="project" title="Choose where to save analysis results">Choose project folder</button>
@@ -42,10 +42,10 @@
         <p id="empty" class="empty">Open one or more videos to begin.</p>
       </div>
       <div class="transport">
-        <button id="play" class="primary" type="button" aria-keyshortcuts="Space" title="Play or pause (Space)" disabled>Play</button>
-        <button id="playSelection" type="button" aria-keyshortcuts="Meta+Space Control+Space" title="Play selected range (Command/Ctrl + Space)" disabled>Play range</button>
-        <button id="previousFrame" class="frame-step" type="button" aria-keyshortcuts="ArrowLeft" title="Previous frame (Left arrow)" disabled>◀</button>
-        <button id="nextFrame" class="frame-step" type="button" aria-keyshortcuts="ArrowRight" title="Next frame (Right arrow)" disabled>▶</button>
+        <button id="play" class="primary" type="button" aria-keyshortcuts="Space" title="Play or pause (Space)" aria-label="Play" disabled></button>
+        <button id="playSelection" type="button" aria-keyshortcuts="Meta+Space Control+Space" title="Play selected range (Command/Ctrl + Space)" aria-label="Play range" disabled></button>
+        <button id="previousFrame" class="frame-step" type="button" aria-keyshortcuts="ArrowLeft" title="Previous frame (Left arrow)" aria-label="Previous frame" disabled></button>
+        <button id="nextFrame" class="frame-step" type="button" aria-keyshortcuts="ArrowRight" title="Next frame (Right arrow)" aria-label="Next frame" disabled></button>
         <input id="seek" type="range" min="0" max="0" step=".001" value="0" aria-label="Playback position" disabled>
         <output id="clock">00:00.000 / 00:00.000</output>
       </div>

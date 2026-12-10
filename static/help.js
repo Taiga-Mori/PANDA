@@ -93,7 +93,7 @@ const topics = {
 <li>Red dashed box “ID switch?”: the person suddenly jumped or changed size, so the tracker may have switched people. <b>◀ ▶</b> beside the count jump between these moments.</li>
 <li>The video glows green while a detected event is playing.</li></ul>
 <h3>Playback</h3><ul>
-<li><b>Play</b>, <b>Play range</b>, <b>◀ ▶</b> frame steps and the seek bar.</li>
+<li><b>▶</b> play / pause, <b>[▶]</b> play the selected range, <b>|◀ ▶|</b> step one frame, and the seek bar. Hover a button to see its name and shortcut.</li>
 <li>Drag on the strip under the seek bar to select a time range; <b>Clear range</b> removes it.</li></ul>`,
       ja: `<h3>開く・同期する</h3><ul>
 <li><b>動画を開く</b>で動画を追加します（複数のカメラアングルを一緒に使えます）。<b>×</b>で動画を外します。</li>
@@ -108,7 +108,7 @@ const topics = {
 <li>赤い点線の枠「ID入替?」：人物が急に移動したり大きさが変わったりした箇所で、追跡が別人に入れ替わった可能性があります。件数の横の<b>◀ ▶</b>で前後の箇所に移動します。</li>
 <li>検出された区間の再生中は、動画が緑に光ります。</li></ul>
 <h3>再生</h3><ul>
-<li><b>再生</b>、<b>範囲再生</b>、<b>◀ ▶</b>（1フレーム移動）、シークバー。</li>
+<li><b>▶</b> 再生／一時停止、<b>[▶]</b> 選択範囲を再生、<b>|◀ ▶|</b> 1コマ移動、シークバー。ボタンにマウスを重ねると名前とショートカットが出ます。</li>
 <li>シークバー下の帯をドラッグすると時間範囲を選択できます。<b>範囲を解除</b>で消せます。</li></ul>`,
       zh: `<h3>打开与同步</h3><ul>
 <li>点击<b>打开视频</b>添加一个或多个视频（可同时使用多个机位）。<b>×</b>移除视频。</li>
@@ -123,7 +123,7 @@ const topics = {
 <li>红色虚线框“ID 切换?”：人物突然移动或尺寸突变，跟踪可能换成了别人。计数旁的<b>◀ ▶</b>可在这些位置间跳转。</li>
 <li>播放检测到的事件时，视频会发出绿光。</li></ul>
 <h3>播放</h3><ul>
-<li><b>播放</b>、<b>播放选定范围</b>、<b>◀ ▶</b>逐帧和进度条。</li>
+<li><b>▶</b> 播放／暂停，<b>[▶]</b> 播放所选范围，<b>|◀ ▶|</b> 逐帧移动，以及进度条。将鼠标悬停在按钮上可查看名称和快捷键。</li>
 <li>在进度条下方的条带上拖动可选择时间范围，<b>清除范围</b>可取消。</li></ul>`,
       ko: `<h3>열기·동기화</h3><ul>
 <li><b>동영상 열기</b>로 동영상을 추가합니다(여러 카메라 각도를 함께 쓸 수 있습니다). <b>×</b>로 동영상을 뺍니다.</li>
@@ -138,7 +138,7 @@ const topics = {
 <li>빨간 점선 박스 “ID 전환?”: 인물이 갑자기 이동하거나 크기가 바뀐 곳으로, 추적이 다른 사람으로 바뀌었을 수 있습니다. 개수 옆의 <b>◀ ▶</b>로 이동합니다.</li>
 <li>검출된 이벤트를 재생하는 동안 동영상이 초록색으로 빛납니다.</li></ul>
 <h3>재생</h3><ul>
-<li><b>재생</b>, <b>구간 재생</b>, <b>◀ ▶</b> 프레임 이동, 탐색 막대.</li>
+<li><b>▶</b> 재생／일시정지, <b>[▶]</b> 선택 범위 재생, <b>|◀ ▶|</b> 한 프레임 이동, 탐색 막대. 버튼에 마우스를 올리면 이름과 단축키가 보입니다.</li>
 <li>탐색 막대 아래 띠를 드래그하면 시간 범위를 선택하고, <b>범위 지우기</b>로 지웁니다.</li></ul>`,
       es: `<h3>Abrir y sincronizar</h3><ul>
 <li>Pulsa <b>Abrir vídeos</b> para añadir uno o varios vídeos (puedes usar varios ángulos de cámara a la vez). <b>×</b> quita un vídeo.</li>
@@ -153,7 +153,7 @@ const topics = {
 <li>Recuadro rojo discontinuo «¿Cambio de ID?»: la persona saltó o cambió de tamaño de golpe y el seguimiento pudo cambiar de persona. <b>◀ ▶</b> junto al recuento saltan entre esos momentos.</li>
 <li>El vídeo brilla en verde mientras se reproduce un evento detectado.</li></ul>
 <h3>Reproducción</h3><ul>
-<li><b>Reproducir</b>, <b>Reproducir intervalo</b>, <b>◀ ▶</b> fotograma a fotograma y la barra de posición.</li>
+<li><b>▶</b> reproducir / pausar, <b>[▶]</b> reproducir el rango seleccionado, <b>|◀ ▶|</b> avanzar o retroceder un fotograma, y la barra de posición. Pasa el ratón por un botón para ver su nombre y atajo.</li>
 <li>Arrastra en la franja bajo la barra para seleccionar un rango; <b>Borrar intervalo</b> lo quita.</li></ul>`,
     },
   },

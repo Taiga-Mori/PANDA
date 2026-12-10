@@ -104,7 +104,9 @@ button.primary:hover:not(:disabled) { background: #8df6d7; }
 .track-check.found .track-count { color: #ff8a8a; font-weight: 600; }
 .track-check button { padding: 2px 8px; }
 .transport { margin: 10px 0 14px; }
-.transport #play, .transport #playSelection { min-width: 96px; min-height: 44px; padding: 9px 14px; touch-action: manipulation; }
+.transport #play, .transport #playSelection { display: inline-grid; place-items: center; min-width: 52px; min-height: 44px; padding: 8px 12px; touch-action: manipulation; }
+.transport .frame-step { display: inline-grid; place-items: center; }
+.transport svg { display: block; }
 .transport .frame-step { min-width: 44px; min-height: 44px; padding: 8px; touch-action: manipulation; }
 input[type=range] { flex: 1; min-width: 90px; accent-color: var(--green); }
 output { font-variant-numeric: tabular-nums; }

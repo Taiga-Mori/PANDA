@@ -216,7 +216,7 @@ Hand openness (palm lengths)|手の開き（手のひら長）|手部张开度�
 Thumb–index distance (palm lengths)|親指と人差し指の距離（手のひら長）|拇指与食指的距离（掌长）|엄지–검지 거리 (손바닥 길이)|Distancia pulgar–índice (largos de palma)
 Finger extension (palm lengths)|指の伸び（手のひら長）|手指伸展（掌长）|손가락 펴짐 (손바닥 길이)|Extensión del dedo (largos de palma)
 Finger bend (degrees)|指の曲がり（度）|手指弯曲（度）|손가락 굽힘 (도)|Flexión del dedo (grados)
-e.g. R_gesture|例：R_gesture|例如 R_gesture|예: R_gesture|p. ej. R_gesture
+e.g. right_gesture|例：right_gesture|例如 right_gesture|예: right_gesture|p. ej. right_gesture
 Choose keypoints|キーポイントを選択|选择关键点|키포인트 선택|Elegir puntos clave
 Choose keypoints to add your first signal.|キーポイントを選んで指標を追加してください。|选择关键点以添加第一个指标。|키포인트를 선택하여 첫 신호를 추가하세요.|Elige puntos clave para añadir la primera señal.
 Click one point or drag between two points.|1点をクリックするか、2点間をドラッグします。|点击一个点，或在两点之间拖动。|한 점을 클릭하거나 두 점 사이를 드래그하세요.|Haz clic en un punto o arrastra entre dos puntos.

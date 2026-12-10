@@ -1662,12 +1662,38 @@ function setButtonText(id, label) {
   if (button.textContent !== text) button.textContent = text;
 }
 
+// Transport buttons show icons; their names (with shortcuts) are in the tooltip and aria-label.
+const transportIcons = {
+  play: '<path d="M4.5 2.5v11l9-5.5z"/>',
+  pause: '<path d="M3.5 2.5h3.2v11H3.5zM9.3 2.5h3.2v11H9.3z"/>',
+  playRange: '<path d="M1 2h2.6v1.4H2.4v9.2h1.2V14H1zM15 2h-2.6v1.4h1.2v9.2h-1.2V14H15zM5.8 4.6v6.8L11 8z"/>',
+  pauseRange: '<path d="M1 2h2.6v1.4H2.4v9.2h1.2V14H1zM15 2h-2.6v1.4h1.2v9.2h-1.2V14H15zM5.3 4.6h2v6.8h-2zM8.7 4.6h2v6.8h-2z"/>',
+  frameBack: '<path d="M2.5 3h2v10h-2zM13.5 3v10L6 8z"/>',
+  frameForward: '<path d="M11.5 3h2v10h-2zM2.5 3v10L10 8z"/>',
+};
+function setButtonIcon(id, icon, label, shortcut = '') {
+  const button = $(id);
+  if (button.dataset.icon !== icon) {
+    button.dataset.icon = icon;
+    button.innerHTML = `<svg viewBox="0 0 16 16" width="18" height="18" fill="currentColor" aria-hidden="true">${transportIcons[icon]}</svg>`;
+  }
+  const name = tr(label) + (shortcut ? ` (${shortcut})` : '');
+  if (button.title !== name) {
+    button.title = name;
+    button.setAttribute('aria-label', name);
+  }
+}
+
 function paint() {
   const time = now();
   $('seek').value = time;
   $('clock').value = `${timeLabel(time)} / ${timeLabel(duration)}`;
-  setButtonText('play', master()?.paused === false ? 'Pause' : 'Play');
-  setButtonText('playSelection', master()?.paused === false && playbackKind === 'selection' ? 'Pause range' : 'Play range');
+  const playing = master()?.paused === false;
+  setButtonIcon('play', playing ? 'pause' : 'play', playing ? 'Pause' : 'Play', 'Space');
+  setButtonIcon('playSelection', playing && playbackKind === 'selection' ? 'pauseRange' : 'playRange',
+    playing && playbackKind === 'selection' ? 'Pause range' : 'Play range', '⌘/Ctrl + Space');
+  setButtonIcon('previousFrame', 'frameBack', 'Previous frame', '←');
+  setButtonIcon('nextFrame', 'frameForward', 'Next frame', '→');
   setButtonText('playEvent', master()?.paused === false && playbackKind === 'event' ? 'Pause event' : 'Play event');
   $('playEvent').disabled = !intervals.length;
   $('previousEvent').disabled = previousEventIndex(time) < 0;

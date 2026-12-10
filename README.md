@@ -3,16 +3,16 @@
 **P**ose-based **A**nalysis for **N**onverbal Hand Gesture **D**etection and **A**nnotation
 
 <p align="center">
-  <img src="docs/media/panda-readme-hero.png" width="520" alt="PANDA mascot with pose landmarks in a neon bamboo forest">
+  <img src="https://raw.githubusercontent.com/Taiga-Mori/PANDA/main/docs/media/panda-readme-hero.png" width="520" alt="PANDA mascot with pose landmarks in a neon bamboo forest">
 </p>
 
-[日本語](docs/README.ja.md) · [简体中文](docs/README.zh.md) · [한국어](docs/README.ko.md) · [Español](docs/README.es.md)
+[日本語](https://github.com/Taiga-Mori/PANDA/blob/main/docs/README.ja.md) · [简体中文](https://github.com/Taiga-Mori/PANDA/blob/main/docs/README.zh.md) · [한국어](https://github.com/Taiga-Mori/PANDA/blob/main/docs/README.ko.md) · [Español](https://github.com/Taiga-Mori/PANDA/blob/main/docs/README.es.md)
 
 PANDA is a local browser workbench for finding, reviewing, and exporting hand activity in one or more synchronized videos. The interface is available in English, Japanese, Simplified Chinese, Korean, and Spanish.
 
 ## Interface
 
-![PANDA with a video, signal plots, and combined detections](docs/media/panda-workbench.png)
+![PANDA with a video, signal plots, and combined detections](https://raw.githubusercontent.com/Taiga-Mori/PANDA/main/docs/media/panda-workbench.png)
 
 The video in the screenshots is an illustration.
 
@@ -35,37 +35,37 @@ Use **Safari** or **Google Chrome** (current versions); PANDA is tested in both.
 
 ### 1. Set up the project
 
-![Step 1: name the target gesture and choose the project folder](docs/media/panda-step1-en.png)
+![Step 1: name the target gesture and choose the project folder](https://raw.githubusercontent.com/Taiga-Mori/PANDA/main/docs/media/panda-step1-en.png)
 
 Type the **Target gesture** name; it becomes the CSV `tier` value, the EAF tier ID and the export filename. Choose the project folder (on macOS with the Finder picker). PANDA keeps the project data in a `<folder name>.panda` folder inside it, shown with a panda icon on macOS and Windows; choosing a folder whose name already ends in `.panda` uses it directly, and an older hidden `.gesture-cache/` is moved into it automatically. Analysis results are reused when the video contents, pose model, time range and sample rate match.
 
 ### 2. Open videos and analyze pose
 
-![Step 2: open videos, analyze pose and pick the person](docs/media/panda-step2-en.png)
+![Step 2: open videos, analyze pose and pick the person](https://raw.githubusercontent.com/Taiga-Mori/PANDA/main/docs/media/panda-step2-en.png)
 
 **Open videos** adds one or more videos; all videos are assumed to be recorded in sync, and the first one provides the audio. **Analyze pose…** sets the time range, sample rate, keypoints (**Body pose** or **Body + fingers**) and the pose model, with meters for the speed / accuracy trade-off. Pick the person to follow in each video from **Person** or by clicking their box; with **Body + fingers**, that person's fingers are analysed right away. A stop button appears while an analysis runs. The window has four areas (videos, events, detections, signals); drag the borders between them to resize, and double-click a border to reset.
 
 ### 3. Add signals and set thresholds
 
-![Step 3: add signals and set each threshold](docs/media/panda-step3-en.png)
+![Step 3: add signals and set each threshold](https://raw.githubusercontent.com/Taiga-Mori/PANDA/main/docs/media/panda-step3-en.png)
 
 **Add signal** (＋) opens the keypoint diagrams: click a point for its position, speed or confidence, or drag between two points for their distance or separation. **Auto** (wand) suggests signals that behave differently inside a range selected on the time bar under the videos. Each card shows its video, keypoints and metric as fixed text and has one threshold: type it or drag the amber line, and double-click above or below the line to pass at or above / at or below it. For a range, add the same signal twice and combine the two with AND. On a plot, click to seek, drag to pan, and pinch horizontally (time), vertically (values) or diagonally (both); on a trackpad hold Shift for time only or Option for values only. Drag a card's header (or press Option+↑/↓) to reorder. Screen-coordinate Y signals are drawn reversed so that up on the plot is up in the video.
 
 ### 4. Build the detection formula
 
-![Step 4: build the detection formula from pieces](docs/media/panda-step4-en.png)
+![Step 4: build the detection formula from pieces](https://raw.githubusercontent.com/Taiga-Mori/PANDA/main/docs/media/panda-step4-en.png)
 
 Drag (or click) pieces into the **Formula**: signal numbers, AND, OR and parentheses, like a puzzle; AND binds before OR, and a red mark shows where the formula is incomplete. Only signals in the formula are used. **Join gaps** on a card bridges short breaks in that signal; **Min. duration** drops short events and **Join gaps up to** merges events separated by short gaps.
 
 ### 5. Review the events
 
-![Step 5: review and label the detected events](docs/media/panda-step5-en.png)
+![Step 5: review and label the detected events](https://raw.githubusercontent.com/Taiga-Mori/PANDA/main/docs/media/panda-step5-en.png)
 
 Detected events appear on the timeline and in the event list, which follows playback: the event under the playhead is highlighted and kept in the middle, and between events a red line marks the position. **Previous event**, **Play event** and **Next event** move between events; while an event plays, the video glows mint green. Type a label for each event (for example beat, deictic, iconic or metaphoric). The stats show the share of time detected, events per minute and the number of events for the visible range.
 
 ### 6. Compare and export
 
-![Step 6: compare with a reference EAF and export](docs/media/panda-step6-en.png)
+![Step 6: compare with a reference EAF and export](https://raw.githubusercontent.com/Taiga-Mori/PANDA/main/docs/media/panda-step6-en.png)
 
 **Reference EAF…** loads an ELAN annotation; choose a tier, an optional label and an offset to see time-overlap precision and recall. **CSV** and **EAF** export the detected events: the CSV has a `label` column, and in the EAF each event's label is the annotation value (the target gesture name when empty).
 
@@ -87,4 +87,4 @@ Saved signal choices and thresholds can be reused with another recording in the 
 
 ## License
 
-PANDA is free software under the [GNU Affero General Public License v3.0 or later](LICENSE). It builds on [Ultralytics YOLO](https://github.com/ultralytics/ultralytics), which is also AGPL-3.0.
+PANDA is free software under the [GNU Affero General Public License v3.0 or later](https://github.com/Taiga-Mori/PANDA/blob/main/LICENSE). It builds on [Ultralytics YOLO](https://github.com/ultralytics/ultralytics), which is also AGPL-3.0.

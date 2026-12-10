@@ -66,6 +66,9 @@ jobs:
   github-release:
     name: Create the GitHub release
     needs: [publish, desktop]
+    # Release even if an app build failed (for example no macOS runner was available):
+    # whatever was built is attached, and a missing app can be added to the release later.
+    if: always() && needs.publish.result == 'success'
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -76,6 +79,7 @@ jobs:
           name: dist
           path: dist/
       - uses: actions/download-artifact@v4
+        continue-on-error: true
         with:
           pattern: PANDA-*
           path: dist/

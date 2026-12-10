@@ -98,7 +98,7 @@ def write_cache(path, result):
         temporary.unlink(missing_ok=True)
 
 
-def run(args, open_browser=False):
+def run(args, open_browser=False, on_ready=None, on_stop=None):
     WORK.mkdir(parents=True, exist_ok=True)
     media = {}
     catalog = []
@@ -451,6 +451,8 @@ def run(args, open_browser=False):
     if open_browser:
         import webbrowser
         Thread(target=webbrowser.open, args=(url,), daemon=True).start()
+    if on_ready:
+        on_ready(server)
     try:
         server.serve_forever()
     except KeyboardInterrupt:
@@ -459,9 +461,11 @@ def run(args, open_browser=False):
         server.server_close()
         worker.shutdown(cancel_futures=True)
         hand_worker.shutdown(cancel_futures=True)
+        if on_stop:
+            on_stop()
 
 
-def main(argv=None, open_browser=True):
+def main(argv=None, open_browser=True, on_ready=None, on_stop=None):
     global WORK
     parser = argparse.ArgumentParser(prog="panda", description="PANDA: find, review and export gestures in videos.")
     parser.add_argument("--videos", type=Path, help="local video catalog directory")
@@ -476,7 +480,7 @@ def main(argv=None, open_browser=True):
     WORK = (args.data_dir or default_data_dir()).expanduser().resolve()
     os.environ["YOLO_CONFIG_DIR"] = str(WORK / "ultralytics")
     args.hands_model = args.hands_model or WORK / "hand_landmarker.task"
-    run(args, open_browser=open_browser and not args.no_browser)
+    run(args, open_browser=open_browser and not args.no_browser, on_ready=on_ready, on_stop=on_stop)
 
 
 def cli():

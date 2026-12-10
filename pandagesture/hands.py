@@ -67,39 +67,30 @@ def assign_hands(points, radius, found):
     return hands
 
 
-# One HandLandmarker per worker process (MediaPipe landmarkers are not shared across threads).
-_landmarker = None
-
-
-def _start_worker(model):
-    global _landmarker
+def _new_landmarker(model):
     import mediapipe as mp
 
     vision = mp.tasks.vision
-    _landmarker = vision.HandLandmarker.create_from_options(vision.HandLandmarkerOptions(
+    return vision.HandLandmarker.create_from_options(vision.HandLandmarkerOptions(
         base_options=mp.tasks.BaseOptions(model_asset_path=model, delegate=mp.tasks.BaseOptions.Delegate.CPU),
         num_hands=2, min_hand_detection_confidence=.35, min_hand_presence_confidence=.35,
     ))
-
-
-def _detect_crop(crop):
-    import mediapipe as mp
-
-    result = _landmarker.detect(mp.Image(image_format=mp.ImageFormat.SRGB, data=crop))
-    return [[(point.x, point.y) for point in hand] for hand in result.hand_landmarks]
 
 
 def track_hands(path, width, height, start, end, rate, detections, weights, progress, workers=None):
     """Hand landmarks for one tracked person.
 
     detections: {frame index: (box, points)} in the sampling of the pose analysis.
-    Crops are analysed in parallel worker processes. Returns {frame index: [left, right]}."""
-    import multiprocessing
+    Crops are analysed by a pool of threads, each with its own HandLandmarker (MediaPipe
+    releases the GIL while it runs, so threads scale like processes without their start-up
+    cost, which matters in the packaged app). Returns {frame index: [left, right]}."""
     import os
+    import threading
     from collections import deque
-    from concurrent.futures import ProcessPoolExecutor
+    from concurrent.futures import ThreadPoolExecutor
 
     import cv2
+    import mediapipe as mp
 
     from .pose import prefetch
 
@@ -107,6 +98,17 @@ def track_hands(path, width, height, start, end, rate, detections, weights, prog
     workers = workers or max(1, min(8, (os.cpu_count() or 2) - 1))
     result, pending = {}, deque()
     total = max(1, len(detections))
+    local = threading.local()
+    landmarkers, landmarkers_lock = [], threading.Lock()
+
+    def detect_crop(crop):
+        landmarker = getattr(local, "landmarker", None)
+        if landmarker is None:
+            landmarker = local.landmarker = _new_landmarker(model)
+            with landmarkers_lock:
+                landmarkers.append(landmarker)
+        found = landmarker.detect(mp.Image(image_format=mp.ImageFormat.SRGB, data=crop))
+        return [[(point.x, point.y) for point in hand] for hand in found.hand_landmarks]
 
     def finish(item):
         index, points, radius, jobs = item
@@ -114,22 +116,25 @@ def track_hands(path, width, height, start, end, rate, detections, weights, prog
         result[index] = assign_hands(points, radius, found)
         progress(min(.99, len(result) / total))
 
-    context = multiprocessing.get_context("spawn")
-    with ProcessPoolExecutor(workers, mp_context=context, initializer=_start_worker, initargs=(model,)) as pool:
-        frames = prefetch(sampled_frames(path, width, height, start, end, rate), depth=8)
-        for index, pixels in enumerate(frames):
-            detection = detections.get(index)
-            if detection is None:
-                continue
-            box, points = detection
-            crops, radius = hand_crops(pixels, box, points, cv2)
-            if not crops:
-                result[index] = [None, None]
-                continue
-            pending.append((index, points, radius,
-                            [(side, bounds, pool.submit(_detect_crop, crop)) for side, bounds, crop in crops]))
-            while len(pending) > workers * 6:
+    try:
+        with ThreadPoolExecutor(workers) as pool:
+            frames = prefetch(sampled_frames(path, width, height, start, end, rate), depth=8)
+            for index, pixels in enumerate(frames):
+                detection = detections.get(index)
+                if detection is None:
+                    continue
+                box, points = detection
+                crops, radius = hand_crops(pixels, box, points, cv2)
+                if not crops:
+                    result[index] = [None, None]
+                    continue
+                pending.append((index, points, radius,
+                                [(side, bounds, pool.submit(detect_crop, crop)) for side, bounds, crop in crops]))
+                while len(pending) > workers * 6:
+                    finish(pending.popleft())
+            while pending:
                 finish(pending.popleft())
-        while pending:
-            finish(pending.popleft())
+    finally:
+        for landmarker in landmarkers:
+            landmarker.close()
     return result

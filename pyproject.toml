@@ -26,8 +26,14 @@ classifiers = [
   "Topic :: Scientific/Engineering :: Image Recognition",
 ]
 
+[project.optional-dependencies]
+desktop = ["pywebview>=5"]
+
 [project.scripts]
 panda = "pandagesture.app:cli"
+
+[project.gui-scripts]
+panda-app = "pandagesture.desktop:main"
 
 [tool.setuptools.packages.find]
 include = ["pandagesture*"]

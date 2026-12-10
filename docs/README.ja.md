@@ -27,6 +27,12 @@ panda
 
 `panda` を実行するとローカルサーバーが起動し、ブラウザで [http://127.0.0.1:8765](http://127.0.0.1:8765) が開きます（`--no-browser` で開かない、`--port` でポート変更）。FFmpeg は PC にインストールされていればそれを、なければ `imageio-ffmpeg` に同梱されたものを使います。モデルは初回利用時にダウンロードされます。モデル・アップロードした動画・プロジェクトなしで作業したときのキャッシュは、ユーザーごとのデータフォルダ（macOS: `~/Library/Application Support/PANDA`、Windows: `%LOCALAPPDATA%\PANDA`、Linux: `~/.local/share/panda`）に保存されます。`--data-dir` または環境変数 `PANDA_HOME` で変更できます。サーバーが別のマシンで動いている場合は、SSH のポート転送でブラウザを接続できます。
 
+### デスクトップアプリ
+
+`pip install "pandagesture[desktop]"` でインストールすると `panda-app` コマンドが使え、ブラウザではなく専用のウィンドウで PANDA が開きます（macOS は WebKit、Windows は WebView2）。ウィンドウを閉じると PANDA も終了します。
+
+Python と依存ライブラリをすべて含む単体のアプリ（約900MB）を作るには、`pip install ".[desktop]" pyinstaller` のあと、配布先と同じ OS で `pyinstaller packaging/PANDA.spec` を実行します。macOS では `dist/PANDA.app`、Windows では `dist/PANDA/PANDA.exe` ができます。アプリには署名がないため、macOS では初回に確認が出ます（右クリック →「開く」）。
+
 開発時は `python -m pip install -r requirements.txt` で依存ライブラリを入れ、チェックアウトしたフォルダで `python app.py` を実行します。この場合、データは `.work/` に保存され、ブラウザは自動では開きません。
 
 ブラウザは **Safari** または **Google Chrome**（最新版）を推奨します。動作確認はこの2つで行っています。macOS では **プロジェクトフォルダを選択** から Finder のフォルダ選択ダイアログが開きます。

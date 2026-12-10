@@ -1074,8 +1074,12 @@ function saveRules() {
   if (serialized === lastSettings) return;
   lastSettings = serialized;
   data.updatedAt = Date.now();
+  if (!project) {
+    localStorage.setItem('panda-signals:', JSON.stringify(data));
+    return;
+  }
+  // Kept only as a fallback for when the project folder cannot be read.
   localStorage.setItem('panda-signals:' + project, JSON.stringify(data));
-  if (!project) return;
   pendingSave = {project, settings:data};
   clearTimeout(saveTimer);
   saveTimer = setTimeout(flushRules,150);
@@ -1132,16 +1136,21 @@ async function loadRules() {
   $('autoSignals').disabled = true;
   let saved;
   try {
+    // With a project, its folder is the only source: a project that was emptied on purpose
+    // must not be refilled from an old copy in this browser. The browser copy is only for
+    // working without a project, or when the project cannot be read.
     const local = JSON.parse(localStorage.getItem('panda-signals:' + folder) || 'null');
     await saveQueue;
     if (token !== loadToken) return;
-    saved = local;
     if (folder) {
-      const disk = await request('/api/signals?project=' + encodeURIComponent(folder));
-      if (disk && (disk.updatedAt || 0) >= (local?.updatedAt || 0)) saved = disk;
+      saved = await request('/api/signals?project=' + encodeURIComponent(folder));
+      localStorage.removeItem('panda-signals:' + folder);
+    } else {
+      saved = local;
     }
   } catch (error) {
     if (token === loadToken) status(error.message);
+    try { saved = JSON.parse(localStorage.getItem('panda-signals:' + folder) || 'null'); } catch {}
   }
   if (token !== loadToken) return;
   applySignalSettings(saved);

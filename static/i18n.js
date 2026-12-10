@@ -17,6 +17,16 @@ Parent folder|親フォルダ|上级文件夹|상위 폴더|Carpeta superior
 Videos|動画|视频|동영상|Vídeos
 Detections|検出結果|检测结果|검출 결과|Detecciones
 Formula|式|公式|수식|Fórmula
+Pose model|姿勢推定モデル|姿态模型|자세 모델|Modelo de postura
+Nano — fastest|Nano — 最速|Nano — 最快|Nano — 가장 빠름|Nano — el más rápido
+Small — fast|Small — 速い|Small — 快|Small — 빠름|Small — rápido
+Medium — balanced|Medium — 速さと精度のバランス|Medium — 速度与精度均衡|Medium — 속도와 정확도 균형|Medium — equilibrado
+Large — accurate|Large — 高精度|Large — 高精度|Large — 정확함|Large — preciso
+X-Large — most accurate, slowest|X-Large — 最高精度・最も遅い|X-Large — 最精确、最慢|X-Large — 가장 정확·가장 느림|X-Large — el más preciso y el más lento
+Speed|速さ|速度|속도|Velocidad
+Accuracy|精度|精度|정확도|Precisión
+Fingers|指の解析|手指分析|손가락 분석|Dedos
+Fingers ready · {name} #{id}|指の解析が完了 · {name} #{id}|手指分析完成 · {name} #{id}|손가락 분석 완료 · {name} #{id}|Dedos listos · {name} #{id}
 Clear formula|式をクリア|清除公式|수식 지우기|Borrar fórmula
 Set the time range and model, then analyze pose|解析範囲とモデルを決めて姿勢を解析|设置时间范围和模型后分析姿态|시간 범위와 모델을 정하고 자세 분석|Fija el rango y el modelo y analiza la postura
 Person tracking, keypoint confidence and gap filling|人物の追跡、キーポイントの信頼度、欠損の補完|人物跟踪、关键点置信度和缺失补全|인물 추적, 키포인트 신뢰도, 결측 보간|Seguimiento de personas, confianza de puntos y relleno de huecos

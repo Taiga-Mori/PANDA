@@ -257,7 +257,8 @@ async function analyze() {
   try {
     for (const view of snapshot) {
       try {
-        const settings = {start: Math.max(0, start - view.offset), end: end === null ? null : end - view.offset, rate, mode};
+        const settings = {start: Math.max(0, start - view.offset), end: end === null ? null : end - view.offset, rate, mode,
+          model: $('poseModel').value};
         const state = await loadAnalysis(view, settings, `${completed + 1}/${snapshot.length} ${view.name}`);
         reused += Number(Boolean(state.reused));
         reusedPose += Number(Boolean(state.pose_reused));
@@ -453,7 +454,7 @@ function paintVideo(view) {
 
 // Possible tracking ID switches (sudden torso jumps or box size changes) for each view's person.
 function preparedView(view) {
-  const key = [view.data, view.track, view.offset, processing.confidence, processing.interpolate];
+  const key = [view.data, view.track, view.offset, processing.confidence, processing.interpolate, view.handsVersion];
   if (!view.preparedKey || key.some((value, i) => value !== view.preparedKey[i])) {
     view.prepared = preprocessView(view, processing);
     view.preparedKey = key;
@@ -971,8 +972,57 @@ function applyCloseUp(view) {
   stage.style.transform = `translate(${tx}px, ${ty}px) scale(${zoom})`;
 }
 
+// Fingers are analysed on demand for the selected person only (many times faster than
+// analysing everyone), when the keypoint model is "Body + fingers".
+function ensureHands(view) {
+  if ($('modelMode').value !== 'hands' || !view.data || !view.track) return;
+  if (view.handsData !== view.data) {
+    view.handsData = view.data;
+    view.handTracks = new Set();
+    view.handsPending = new Set();
+  }
+  const track = view.track, data = view.data;
+  if (view.handTracks.has(track) || view.handsPending.has(track)) return;
+  view.handsPending.add(track);
+  const detections = [];
+  data.frames.forEach((frame, index) => {
+    const person = frame[1][track];
+    if (person) detections.push([index, person[0], person[1]]);
+  });
+  (async () => {
+    try {
+      const {job} = await request('/api/hands', {
+        method: 'POST', headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({id: view.id, start: data.start, end: data.end, rate: data.rate, project, detections}),
+      });
+      let state;
+      do {
+        state = await request('/api/jobs/' + job);
+        status(`${view.name} · #${track} · ${tr('Fingers')} · ${Math.round(state.progress * 100)}%`);
+        if (!state.result && !state.error) await new Promise(resolve => setTimeout(resolve, 600));
+      } while (!state.result && !state.error);
+      if (state.error) throw Error(state.error);
+      if (view.data !== data) return; // reanalysed meanwhile
+      for (const [index, hands] of Object.entries(state.result.hands || {})) {
+        const person = data.frames[+index]?.[1][track];
+        if (person) person[2] = hands;
+      }
+      data.hand_device = state.result.hand_device || 'CPU';
+      view.handTracks.add(track);
+      view.handsVersion = (view.handsVersion || 0) + 1;
+      status(() => tr('Fingers ready · {name} #{id}', {name: view.name, id: track}));
+      refresh();
+    } catch (error) {
+      status(error.message);
+    } finally {
+      view.handsPending?.delete(track);
+    }
+  })();
+}
+
 function refresh() {
   views.forEach(updateSwitches);
+  views.forEach(ensureHands);
   views.forEach(applyCloseUp);
   const conditions = rules.map(rule => {
     let view = views.find(item => item.uri === rule.video);
@@ -992,7 +1042,7 @@ function refresh() {
     const joint = Number(rule.joint.value);
     rule.title.textContent = signalName(rule);
     const metric = rule.metric.value;
-    const key = [view?.data, view?.track, view?.offset, joint, metric, rule.other,
+    const key = [view?.data, view?.track, view?.offset, joint, metric, rule.other, view?.handsVersion,
       processing.confidence, processing.interpolate];
     if (!rule.seriesKey || key.some((value, i) => value !== rule.seriesKey[i])) {
       rule.yWindow = null;
@@ -1058,7 +1108,7 @@ function refresh() {
   paintProcessing();
 }
 
-const settingIds = ['minimum','gap','modelMode','phenomenon'];
+const settingIds = ['minimum','gap','modelMode','poseModel','phenomenon'];
 let savingReady = false, lastSettings = '', pendingSave, saveTimer, loadToken = 0;
 let saveQueue = Promise.resolve();
 
@@ -1107,7 +1157,7 @@ function applySignalSettings(saved) {
   activeRule = null;
   $('emptySignals').hidden = false;
   $('autoStatus').textContent = '';
-  const defaults = {minimum:'.2',gap:'.15',modelMode:'pose',phenomenon:''};
+  const defaults = {minimum:'.2',gap:'.15',modelMode:'pose',poseModel:'n',phenomenon:''};
   for (const id of settingIds) $(id).value = saved?.controls?.[id] ?? defaults[id];
   processing = cleanProcessing(saved?.processing);
   paintProcessing();
@@ -1965,7 +2015,16 @@ $('fit').onclick = () => {
   rules.forEach(rule => { rule.yWindow = null; });
   refresh();
 };
-$('openAnalyze').onclick = () => $('analyzeDialog').showModal();
+$('openAnalyze').onclick = () => { paintModelMeter(); $('analyzeDialog').showModal(); };
+// Pose model choice: speed and accuracy shown as five-step meters.
+function paintModelMeter() {
+  const rank = ['n', 's', 'm', 'l', 'x'].indexOf($('poseModel').value);
+  for (const [kind, level] of [['speed', 5 - rank], ['accuracy', rank + 1]]) {
+    const bar = document.querySelector(`#modelMeter .bar[data-kind=${kind}]`);
+    bar.replaceChildren(...Array.from({length: 5}, (_, i) => Object.assign(document.createElement('i'), {className: i < level ? 'on' : ''})));
+  }
+}
+$('poseModel').addEventListener('change', () => { paintModelMeter(); saveRules(); });
 $('closeAnalyze').onclick = () => $('analyzeDialog').close();
 $('analyze').onclick = () => { $('analyzeDialog').close(); analyze(); };
 $('openReference').onclick = () => $('referenceDialog').showModal();

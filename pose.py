@@ -10,6 +10,54 @@ os.environ.setdefault("YOLO_AUTOINSTALL", "false")
 os.environ.setdefault("PYTORCH_ENABLE_MPS_FALLBACK", "1")
 
 
+# YOLO26 pose models, fastest to most accurate. All run at the same input size.
+POSE_MODELS = {"n": "yolo26n-pose.pt", "s": "yolo26s-pose.pt", "m": "yolo26m-pose.pt",
+               "l": "yolo26l-pose.pt", "x": "yolo26x-pose.pt"}
+POSE_RELEASE = "https://github.com/ultralytics/assets/releases/download/v8.4.0/"
+POSE_IMGSZ = 640
+
+
+def pose_weights(size, folder):
+    """Path to the YOLO26 pose weights of this size, downloading them on first use."""
+    from urllib.request import urlretrieve
+
+    if size not in POSE_MODELS:
+        raise ValueError("Unknown pose model.")
+    path = Path(folder) / POSE_MODELS[size]
+    if not path.is_file():
+        path.parent.mkdir(parents=True, exist_ok=True)
+        temporary = path.with_suffix(".download")
+        urlretrieve(POSE_RELEASE + POSE_MODELS[size] + "?download=1", temporary)
+        temporary.replace(path)
+    return path
+
+
+def tracker_config(rate, folder):
+    """BoT-SORT tuned for identity: appearance re-identification from the detector's own
+    features, no camera-motion compensation (fixed cameras), and lost people remembered
+    for about five seconds so they keep their ID after an occlusion."""
+    path = Path(folder) / f"panda-botsort-{int(round(rate))}sps.yaml"
+    text = "\n".join([
+        "tracker_type: botsort",
+        "track_high_thresh: 0.25",
+        "track_low_thresh: 0.1",
+        "new_track_thresh: 0.25",
+        f"track_buffer: {max(30, int(round(rate * 5)))}",
+        "match_thresh: 0.8",
+        "fuse_score: True",
+        "gmc_method: none",
+        "proximity_thresh: 0.5",
+        "appearance_thresh: 0.8",
+        "with_reid: True",
+        "model: auto",
+        "",
+    ])
+    if not path.is_file() or path.read_text() != text:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text)
+    return str(path)
+
+
 def resolve_device(requested):
     import torch
 
@@ -38,18 +86,20 @@ def video_info(path):
         cap.release()
 
 
-def sampled_frames(path, width, height, start, end, rate):
+def _decode(path, width, height, start, end, rate, hwaccel):
     import numpy as np
 
-    command = [
-        "ffmpeg", "-loglevel", "error", "-nostdin", "-threads", "2",
+    command = ["ffmpeg", "-loglevel", "error", "-nostdin", "-threads", "0"]
+    if hwaccel:
+        command += ["-hwaccel", "videotoolbox"]
+    command += [
         "-ss", str(start), "-i", str(path), "-t", str(end - start),
-        "-map", "0:v:0", "-an", "-filter_threads", "2",
-        "-vf", f"yadif=deint=interlaced,fps={rate}:start_time=0,scale={width}:{height}",
+        "-map", "0:v:0", "-an",
+        "-vf", f"yadif=deint=interlaced,fps={rate}:start_time=0,scale={width}:{height}:flags=area",
         "-f", "rawvideo", "-pix_fmt", "bgr24", "pipe:1",
     ]
     # FFmpeg handles interlaced sources and resamples variable-rate video to a common clock.
-    with subprocess.Popen(command, stdout=subprocess.PIPE) as process:
+    with subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL) as process:
         size = width * height * 3
         try:
             while raw := process.stdout.read(size):
@@ -61,6 +111,68 @@ def sampled_frames(path, width, height, start, end, rate):
         finally:
             if process.poll() is None:
                 process.terminate()
+
+
+def sampled_frames(path, width, height, start, end, rate):
+    """Frames at `rate` per second, scaled to width x height. Uses the Mac's hardware decoder
+    when available and falls back to software decoding if it fails before the first frame."""
+    import sys
+
+    if sys.platform == "darwin":
+        frames = _decode(path, width, height, start, end, rate, True)
+        try:
+            first = next(frames)
+        except StopIteration:
+            return
+        except ValueError:
+            frames.close()
+        else:
+            yield first
+            yield from frames
+            return
+    yield from _decode(path, width, height, start, end, rate, False)
+
+
+def prefetch(frames, depth=48):
+    """Decode ahead in a background thread so decoding and inference overlap."""
+    import queue
+    import threading
+
+    buffer = queue.Queue(depth)
+    stop = threading.Event()
+    done = object()
+
+    def produce():
+        try:
+            for frame in frames:
+                while not stop.is_set():
+                    try:
+                        buffer.put(frame, timeout=.2)
+                        break
+                    except queue.Full:
+                        continue
+                if stop.is_set():
+                    break
+            buffer.put(done)
+        except BaseException as error:  # handed to the consumer
+            buffer.put(error)
+        finally:
+            frames.close()
+
+    thread = threading.Thread(target=produce, daemon=True)
+    thread.start()
+    try:
+        while (item := buffer.get()) is not done:
+            if isinstance(item, BaseException):
+                raise item
+            yield item
+    finally:
+        stop.set()
+        while thread.is_alive():
+            try:
+                buffer.get_nowait()
+            except queue.Empty:
+                thread.join(.05)
 
 
 def _box_geometry(box):
@@ -250,7 +362,7 @@ def load_model(weights, device, half):
     return YOLO(weights)
 
 
-def extract(path, weights, start, end, rate, progress, device="auto"):
+def extract(path, weights, start, end, rate, progress, device="auto", work=None):
     import cv2
     import torch
 
@@ -269,14 +381,20 @@ def extract(path, weights, start, end, rate, progress, device="auto"):
     model.predictor = None  # ByteTrack state belongs to one video.
     model.reset_callbacks()
     batch_size = 16 if half else 4
+    tracker = tracker_config(rate, work or Path(weights).parent)
+    # The model sees at most POSE_IMGSZ pixels on the long side, so decode at that size
+    # (less to decode, copy and resize) and scale coordinates back to the video.
+    factor = min(1.0, POSE_IMGSZ / max(width, height))
+    decode_width, decode_height = (max(2, round(width * factor / 2) * 2), max(2, round(height * factor / 2) * 2))
+    scale_x, scale_y = width / decode_width, height / decode_height
     frames = []
     batch = []
 
     def process():
         nonlocal half, model
+        options = dict(persist=True, tracker=tracker, imgsz=POSE_IMGSZ, conf=.15, device=device, verbose=False)
         try:
-            results = model.track(batch, persist=True, tracker="bytetrack.yaml",
-                                  imgsz=640, conf=.15, device=device, half=half, verbose=False)
+            results = model.track(batch, half=half, **options)
         except (RuntimeError, NotImplementedError):
             if device != "mps" or not half or frames:
                 raise
@@ -284,16 +402,16 @@ def extract(path, weights, start, end, rate, progress, device="auto"):
             model = load_model(str(weights), device, half)
             model.predictor = None
             model.reset_callbacks()
-            results = model.track(batch, persist=True, tracker="bytetrack.yaml",
-                                  imgsz=640, conf=.15, device=device, verbose=False)
+            results = model.track(batch, **options)
         for result in results:
             people = {}
             if result.boxes.id is not None and result.keypoints is not None:
                 for track, box, points in zip(result.boxes.id.int().tolist(),
                                              result.boxes.xyxy.tolist(),
                                              result.keypoints.data.tolist()):
-                    people[str(track)] = [[round(x, 2) for x in box],
-                                          [[round(x, 2), round(y, 2), round(c, 3)]
+                    people[str(track)] = [[round(box[0] * scale_x, 2), round(box[1] * scale_y, 2),
+                                           round(box[2] * scale_x, 2), round(box[3] * scale_y, 2)],
+                                          [[round(x * scale_x, 2), round(y * scale_y, 2), round(c, 3)]
                                            for x, y, c in [*points[5:11], points[0]]]]
             time = start + len(frames) / rate
             if time < end:
@@ -301,7 +419,7 @@ def extract(path, weights, start, end, rate, progress, device="auto"):
         batch.clear()
         progress(min(.99, len(frames) / (rate * (end - start))))
 
-    for pixels in sampled_frames(path, width, height, start, end, rate):
+    for pixels in prefetch(sampled_frames(path, decode_width, decode_height, start, end, rate)):
         batch.append(pixels)
         if len(batch) == batch_size:
             process()

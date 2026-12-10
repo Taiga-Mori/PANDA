@@ -36,8 +36,8 @@ python app.py
 
 ブラウザは **Safari** または **Google Chrome**（最新版）を推奨します。動作確認はこの2つで行っています。macOS では **プロジェクトフォルダを選択** から Finder のフォルダ選択ダイアログが開きます。
 
-- **Body pose** は YOLO26n Pose と ByteTrack の後に、位置・大きさ・速度・姿勢点を使って解析区間全体を再対応付けし、短い ID 分断や入れ替わりを補正します。CUDA、Apple MPS、CPU の順で自動選択します。 `--device cpu` などで指定できます。
-- **Body + fingers** では、さらに MediaPipe Hand Landmarker が各手の21点を検出します。利用可能な Linux GPU デリゲートまたは CPU を使います。指の解析には、姿勢で検出した手首周辺を利用します。
+- **Body pose** は「姿勢を解析…」で選んだ YOLO26 Pose モデル（Nano が最速、X-Large が最高精度。Apple M3 で 1080p 動画20秒・10サンプル／秒の解析は Nano で約5秒、X-Large で約19秒）と、検出器の特徴を使った外見の再識別付き BoT-SORT（固定カメラ前提でカメラ補正なし）で追跡します。動画はモデルの入力サイズで別スレッドで先読みし、macOS ではハードウェアでデコードします。その後、位置・大きさ・速度・姿勢点を使って解析区間全体を再対応付けし、短い ID 分断や入れ替わりを補正します。CUDA、Apple MPS、CPU の順で自動選択します。 `--device cpu` などで指定できます。
+- **Body + fingers** では、さらに MediaPipe Hand Landmarker が各手の21点を検出します。指は、選んだ人物についてだけ、選んだ時点で解析します。姿勢で検出した手首周辺の切り出しを、複数の CPU プロセスで並列に処理します。
 - 公式のモデル重みは初回利用時に取得します。手元のモデルを使う場合は `--model /path/to/yolo26x-pose.pt` または `--hands-model /path/to/hand_landmarker.task` を指定できます。
 
 ## 操作

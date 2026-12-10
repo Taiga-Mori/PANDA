@@ -90,7 +90,8 @@ const topics = {
 <li><b>Close-up</b> zooms the video onto the whole area the selected person moves in; press it again to show the full frame.</li>
 <li>All videos are assumed to be synchronized; the first one provides the sound.</li></ul>
 <h3>Analyze</h3><ul>
-<li>In <b>Analyze pose…</b> (top bar), set <b>Start</b>, <b>End</b> (empty = video end), <b>Samples/s</b> and the <b>Model</b> (body, or body + fingers), then press <b>Analyze pose</b>. Results are cached in the project, so analyzing again is instant.</li>
+<li>In <b>Analyze pose…</b> (top bar), set <b>Start</b>, <b>End</b> (empty = video end), <b>Samples/s</b>, the <b>Keypoints</b> (body, or body + fingers) and the <b>Pose model</b>, then press <b>Analyze pose</b>. Larger pose models are more accurate but slower (the Speed and Accuracy meters show the trade-off). Results are cached in the project, so analyzing again is instant.</li>
+<li>With <b>Body + fingers</b>, fingers are analysed for the person you select, right after you select them.</li>
 <li>Choose the person to follow from the list, or click a person box on the video.</li>
 <li><b>Processing settings</b>: limits for joining person IDs (reprocessed without rerunning pose estimation), the keypoint confidence threshold and how long gaps are filled.</li></ul>
 <h3>On the video</h3><ul>
@@ -105,7 +106,8 @@ const topics = {
 <li><b>クローズアップ</b>を押すと、選択中の人物が動く範囲全体に合わせて動画を拡大します。もう一度押すと全体表示に戻ります。</li>
 <li>すべての動画は同期済みとして扱います。音声は最初の動画のものを使います。</li></ul>
 <h3>解析</h3><ul>
-<li>上部の<b>姿勢を解析…</b>で、<b>開始</b>、<b>終了</b>（空欄＝動画の最後）、<b>サンプル／秒</b>、<b>モデル</b>（身体姿勢／身体と指）を決めて<b>姿勢を解析</b>を押します。結果はプロジェクトに保存されるので、2回目以降はすぐ読み込まれます。</li>
+<li>上部の<b>姿勢を解析…</b>で、<b>開始</b>、<b>終了</b>（空欄＝動画の最後）、<b>サンプル／秒</b>、<b>キーポイント</b>（身体姿勢／身体と指）、<b>姿勢推定モデル</b>を決めて<b>姿勢を解析</b>を押します。大きいモデルほど精度が高く、時間がかかります（「速さ」「精度」の目盛りで比べられます）。結果はプロジェクトに保存されるので、2回目以降はすぐ読み込まれます。</li>
+<li><b>身体と指</b>を選んだときは、人物を選んだ時点でその人の指を解析します。</li>
 <li>追跡する人物をリストから選ぶか、動画上の人物の枠をクリックします。</li>
 <li><b>処理設定</b>：人物IDをつなぐ条件（姿勢推定をやり直さずに再処理）、キーポイントの信頼度の閾値、欠損を補完する長さを調整します。</li></ul>
 <h3>動画上の表示</h3><ul>
@@ -120,7 +122,8 @@ const topics = {
 <li><b>特写</b>会把视频放大到所选人物的整个活动范围；再按一次恢复全画面。</li>
 <li>所有视频均视为已同步，声音使用第一个视频。</li></ul>
 <h3>分析</h3><ul>
-<li>在顶部的<b>分析姿态…</b>中设置<b>开始</b>、<b>结束</b>（留空＝视频结尾）、<b>采样点/秒</b>和<b>模型</b>（身体姿态／身体与手指），然后点击<b>分析姿态</b>。结果缓存在项目中，再次分析会立即加载。</li>
+<li>在顶部的<b>分析姿态…</b>中设置<b>开始</b>、<b>结束</b>（留空＝视频结尾）、<b>采样点/秒</b>、<b>关键点</b>（身体／身体与手指）和<b>姿态模型</b>，然后点击<b>分析姿态</b>。模型越大越精确，但越慢（可用“速度”“精度”刻度比较）。结果缓存在项目中，再次分析会立即加载。</li>
+<li>选择<b>身体与手指</b>时，会在选中人物后立即分析该人物的手指。</li>
 <li>从列表中选择要跟踪的人物，或点击视频中的人物框。</li>
 <li><b>处理设置</b>：人物 ID 连接条件（无需重新姿态估计即可重新处理）、关键点置信度阈值和补全缺失的时长。</li></ul>
 <h3>视频上的显示</h3><ul>
@@ -135,7 +138,8 @@ const topics = {
 <li><b>클로즈업</b>을 누르면 선택한 인물이 움직이는 범위 전체에 맞춰 동영상을 확대합니다. 다시 누르면 전체 화면으로 돌아갑니다.</li>
 <li>모든 동영상은 동기화된 것으로 처리하며, 소리는 첫 번째 동영상을 사용합니다.</li></ul>
 <h3>분석</h3><ul>
-<li>위쪽 <b>자세 분석…</b>에서 <b>시작</b>, <b>종료</b>(비우면 동영상 끝), <b>샘플/초</b>, <b>모델</b>(신체 자세／신체와 손가락)을 정하고 <b>자세 분석</b>을 누릅니다. 결과는 프로젝트에 저장되어 다시 분석하면 바로 불러옵니다.</li>
+<li>위쪽 <b>자세 분석…</b>에서 <b>시작</b>, <b>종료</b>(비우면 동영상 끝), <b>샘플/초</b>, <b>키포인트</b>(신체／신체와 손가락), <b>자세 모델</b>을 정하고 <b>자세 분석</b>을 누릅니다. 큰 모델일수록 정확하지만 느립니다(‘속도’와 ‘정확도’ 눈금으로 비교). 결과는 프로젝트에 저장되어 다시 분석하면 바로 불러옵니다.</li>
+<li><b>신체와 손가락</b>을 고르면 인물을 선택하는 즉시 그 인물의 손가락을 분석합니다.</li>
 <li>추적할 인물을 목록에서 고르거나 동영상의 인물 박스를 클릭합니다.</li>
 <li><b>처리 설정</b>: 인물 ID 연결 조건(자세 추정 없이 재처리), 키포인트 신뢰도 임계값, 결측 보간 길이를 조정합니다.</li></ul>
 <h3>동영상 위 표시</h3><ul>
@@ -150,7 +154,8 @@ const topics = {
 <li><b>Primer plano</b> amplía el vídeo a toda la zona por la que se mueve la persona elegida; púlsalo otra vez para ver el fotograma completo.</li>
 <li>Todos los vídeos se consideran sincronizados; el sonido es el del primero.</li></ul>
 <h3>Analizar</h3><ul>
-<li>En <b>Analizar postura…</b> (barra superior), fija <b>Inicio</b>, <b>Fin</b> (vacío = final del vídeo), <b>Muestras/s</b> y el <b>Modelo</b> (cuerpo, o cuerpo + dedos) y pulsa <b>Analizar postura</b>. Los resultados se guardan en el proyecto, así que repetir el análisis es instantáneo.</li>
+<li>En <b>Analizar postura…</b> (barra superior), fija <b>Inicio</b>, <b>Fin</b> (vacío = final del vídeo), <b>Muestras/s</b>, los <b>Puntos clave</b> (cuerpo, o cuerpo + dedos) y el <b>Modelo de postura</b>, y pulsa <b>Analizar postura</b>. Los modelos grandes son más precisos pero más lentos (los indicadores de Velocidad y Precisión muestran el equilibrio). Los resultados se guardan en el proyecto, así que repetir el análisis es instantáneo.</li>
+<li>Con <b>Cuerpo y dedos</b>, los dedos se analizan para la persona que elijas, justo al elegirla.</li>
 <li>Elige la persona a seguir en la lista o haz clic en su recuadro en el vídeo.</li>
 <li><b>Ajustes de procesamiento</b>: límites para unir ID de personas (se reprocesa sin repetir la estimación de pose), umbral de confianza de los puntos y duración de los huecos a rellenar.</li></ul>
 <h3>Sobre el vídeo</h3><ul>

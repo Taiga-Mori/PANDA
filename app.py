@@ -14,19 +14,17 @@ import subprocess
 import sys
 from threading import Lock, Thread
 from urllib.parse import parse_qs, unquote, urlsplit
-from urllib.request import urlretrieve
 from uuid import uuid4
 
-from hands import enrich, ensure_hand_weights
+from hands import ensure_hand_weights, track_hands
 from project_store import open_store
-from pose import (default_max_gap, extract, resolve_device, stabilize_tracks, tracking_params,
+from pose import (POSE_MODELS, extract, pose_weights, stabilize_tracks, tracking_params,
                   video_info)
 
 ROOT = Path(__file__).resolve().parent
 WORK = ROOT / ".work"
 VIDEO_SUFFIXES = {".mp4", ".m4v", ".mov", ".webm", ".mkv"}
 DEFAULT_MODEL = WORK / "yolo26n-pose.pt"
-POSE_WEIGHTS_URL = "https://github.com/ultralytics/assets/releases/download/v8.4.0/yolo26n-pose.pt?download=1"
 
 
 @lru_cache(maxsize=256)
@@ -98,6 +96,14 @@ def run(args):
     def settings_file(project):
         return open_store(project) / "signal-settings.json"
     worker = ThreadPoolExecutor(max_workers=1)
+    hand_worker = ThreadPoolExecutor(max_workers=1)
+
+    def project_folder(project):
+        if project:
+            return open_store(project)
+        folder = WORK / "cache"
+        folder.mkdir(parents=True, exist_ok=True)
+        return folder
 
     def register(path):
         key = uuid4().hex
@@ -115,19 +121,9 @@ def run(args):
             if path.is_file() and path.suffix.lower() in VIDEO_SUFFIXES:
                 catalog.append(register(path))
 
-    def restabilize(source, target):
-        """Rerun only the ID post-processing on an older cached result (no YOLO/hand rerun)."""
-        result = json.loads(source.read_text())
-        frames, tracking = stabilize_tracks(result["frames"], max_gap=default_max_gap(result["rate"]))
-        result.update(frames=frames, tracking=tracking)
-        write_cache(target, result)
-        return result
-
-    def analyze(job, path, start, end, rate, pose_path, earlier_pose_paths, result_path,
-                earlier_result_path, hands, tracking=None):
+    def analyze(job, path, weights, start, end, rate, pose_path, tracking=None):
         try:
-            run(job, path, start, end, rate, pose_path, earlier_pose_paths, result_path,
-                earlier_result_path, hands)
+            run(job, path, weights, start, end, rate, pose_path)
             if tracking is not None:
                 # Custom ID post-processing: rerun it on the cached result, keep it in memory only.
                 job.update(stage="Tracking")
@@ -144,36 +140,31 @@ def run(args):
                     if value is job.get("key"):
                         cache.pop(cached, None)
 
-    def run(job, path, start, end, rate, pose_path, earlier_pose_paths, result_path,
-            earlier_result_path, hands):
-        earlier_pose = next((item for item in earlier_pose_paths if item.is_file()), None)
-        if result_path.is_file():
-            job.update(result_file=result_path, reused=True)
-        elif hands and earlier_result_path is not None and earlier_result_path.is_file():
-            job.update(stage="Tracking")
-            restabilize(earlier_result_path, result_path)
-            job.update(result_file=result_path, reused=True, tracks_reprocessed=True)
-        else:
-            if pose_path.is_file():
-                result = json.loads(pose_path.read_text())
-                job.update(pose_reused=True)
-            elif earlier_pose is not None:
-                job.update(stage="Tracking")
-                result = restabilize(earlier_pose, pose_path)
-                job.update(pose_reused=True, tracks_reprocessed=True)
+    def run(job, path, weights, start, end, rate, pose_path):
+        # Fingers are analysed later, per selected person (see /api/hands).
+        if pose_path.is_file():
+            job.update(result_file=pose_path, reused=True, pose_reused=True)
+            return
+        job.update(stage="Pose")
+        result = extract(path, weights, start, end, rate, lambda value: job.update(progress=value),
+                         args.device, work=WORK)
+        write_cache(pose_path, result)
+        job.update(result_file=pose_path)
+
+    def hands_job(job, path, info, detections, out_path):
+        try:
+            if out_path.is_file():
+                job.update(result_file=out_path, reused=True)
             else:
-                job.update(stage="Pose")
-                result = extract(path, args.model, start, end, rate,
-                                 lambda value: job.update(progress=value * (.72 if hands else 1)),
-                                 args.device)
-                write_cache(pose_path, result)
-            if hands:
-                job.update(stage="Hands", progress=.72)
-                result = enrich(path, result, args.hands_model,
-                                lambda value: job.update(progress=.72 + value * .28),
-                                resolve_device(args.device))
-                write_cache(result_path, result)
-            job.update(result_file=result_path)
+                job.update(stage="Hands")
+                found = track_hands(path, *info, detections, args.hands_model,
+                                    lambda value: job.update(progress=value))
+                write_cache(out_path, {"hands": {str(index): hands for index, hands in found.items()},
+                                       "hand_device": "CPU"})
+                job.update(result_file=out_path)
+            job["progress"] = 1
+        except Exception as error:
+            job["error"] = str(error)
 
     class Handler(BaseHTTPRequestHandler):
         def json_response(self, data, status=200):
@@ -340,6 +331,38 @@ def run(args):
                         shutil.rmtree(folder)
                         raise
                     self.json_response(register(path))
+                elif self.path == "/api/hands":
+                    if not 0 < size <= 64 * 1024 * 1024:
+                        raise ValueError("Invalid hand analysis request.")
+                    options = json.loads(self.rfile.read(size))
+                    path = media[options["id"]]
+                    start, end, rate = float(options["start"]), float(options["end"]), float(options["rate"])
+                    if not (math.isfinite(start) and math.isfinite(end) and 0 <= start < end and 1 <= rate <= 60):
+                        raise ValueError("Check the time range and sample rate.")
+                    detections = {}
+                    for index, box, points in options["detections"]:
+                        if not (isinstance(index, int) and len(box) == 4 and len(points) >= 6):
+                            raise ValueError("Invalid hand analysis request.")
+                        detections[index] = ([float(value) for value in box],
+                                             [[float(value) for value in point[:3]] for point in points])
+                    width, height, _, _ = video_info(path)
+                    folder = project_folder(options.get("project"))
+                    with cache_lock:
+                        ensure_hand_weights(args.hands_model)
+                    hand_key = signature_key((1, file_identity(path), file_identity(args.hands_model),
+                                              start, end, rate, sorted(detections.items())))
+                    out_path = folder / cache_filename("hands", path, start, end, rate, hand_key)
+                    with cache_lock:
+                        key = cache.get(out_path)
+                        if key is not None and (jobs[key].get("progress") == 1 or "error" in jobs[key]):
+                            key = None
+                        if key is None:
+                            key = uuid4().hex
+                            cache[out_path] = key
+                            jobs[key] = {"progress": 0, "stage": "Queued", "key": key}
+                            hand_worker.submit(hands_job, jobs[key], path, (width, height, start, end, rate),
+                                               detections, out_path)
+                    self.json_response({"job": key}, status=202)
                 elif self.path == "/api/analyze":
                     if not 0 < size <= 8192:
                         raise ValueError("Invalid analysis settings.")
@@ -350,58 +373,26 @@ def run(args):
                     if not (math.isfinite(start) and start >= 0 and 1 <= rate <= 60
                             and (end is None or math.isfinite(end) and end > start)):
                         raise ValueError("Check the time range and sample rate.")
-                    hands = options.get("mode") == "hands"
                     tracking = tracking_params(options.get("tracking"), rate)
                     defaults = tracking_params(None, rate)
                     custom = any(abs(tracking[name] - defaults[name]) > 1e-9 for name in tracking)
                     project = options.get("project")
-                    if project:
-                        folder = open_store(project)
-                    else:
-                        folder = WORK / "cache"
-                        folder.mkdir(parents=True, exist_ok=True)
-                    model = Path(args.model).resolve()
+                    folder = project_folder(project)
+                    size = options.get("model")
                     with cache_lock:
-                        if model == DEFAULT_MODEL and not model.is_file():
-                            temporary = model.with_suffix(".download")
-                            urlretrieve(POSE_WEIGHTS_URL, temporary)
-                            temporary.replace(model)
-                        if hands:
-                            ensure_hand_weights(args.hands_model)
+                        if size in POSE_MODELS:
+                            model = pose_weights(size, WORK)
+                        else:
+                            model = Path(args.model).resolve()
+                            if model == DEFAULT_MODEL and not model.is_file():
+                                pose_weights("n", WORK)
                     model_identity = file_identity(model)
                     source_identity = file_identity(path)
-                    # Version 6: ID post-processing assumes seated or slowly walking people.
-                    signature = (6, source_identity, model_identity, start, end, rate)
-                    previous_signature = (5, source_identity, model_identity, start, end, rate)
+                    # Version 7: BoT-SORT with re-identification, decoded at the model's input size.
+                    signature = (7, source_identity, model_identity, start, end, rate)
                     pose_key = signature_key(signature)
                     pose_path = folder / cache_filename("body", path, start, end, rate, pose_key)
-                    hashed_pose_path = folder / f"pose-{pose_key}.json"
-                    if not pose_path.is_file() and hashed_pose_path.is_file():
-                        hashed_pose_path.replace(pose_path)
-                    legacy_key = signature_key((4, source_identity, model_identity, start, end, rate))
-                    legacy_pose_path = folder / cache_filename(
-                        "body-legacy-v4", path, start, end, rate, legacy_key)
-                    hashed_legacy_path = folder / f"pose-{legacy_key}.json"
-                    if not legacy_pose_path.is_file() and hashed_legacy_path.is_file():
-                        hashed_legacy_path.replace(legacy_pose_path)
-                    previous_pose_path = folder / cache_filename(
-                        "body", path, start, end, rate, signature_key(previous_signature))
-                    earlier_pose_paths = [previous_pose_path, legacy_pose_path]
-                    earlier_result_path = None
-                    hand_model = args.hands_model
-                    hand_identity = file_identity(hand_model) if hands else None
-                    if hands:
-                        hands_key = signature_key((signature, hand_identity))
-                        result_path = folder / cache_filename("body-fingers", path, start, end, rate, hands_key)
-                        hashed_hands_path = folder / f"hands-{hands_key}.json"
-                        if not result_path.is_file() and hashed_hands_path.is_file():
-                            hashed_hands_path.replace(result_path)
-                        earlier_result_path = folder / cache_filename(
-                            "body-fingers", path, start, end, rate,
-                            signature_key((previous_signature, hand_identity)))
-                    else:
-                        result_path = pose_path
-                    job_key = (result_path, tuple(sorted(tracking.items())) if custom else None)
+                    job_key = (pose_path, tuple(sorted(tracking.items())) if custom else None)
                     with cache_lock:
                         key = cache.get(job_key)
                         if key is not None and (jobs[key].get("progress") == 1 or "error" in jobs[key]):
@@ -411,9 +402,8 @@ def run(args):
                             key = uuid4().hex
                             cache[job_key] = key
                             jobs[key] = {"progress": 0, "stage": "Queued", "key": key}
-                            worker.submit(analyze, jobs[key], path, start, end, rate,
-                                          pose_path, earlier_pose_paths, result_path,
-                                          earlier_result_path, hands, tracking if custom else None)
+                            worker.submit(analyze, jobs[key], path, model, start, end, rate,
+                                          pose_path, tracking if custom else None)
                     self.json_response({"job": key}, status=202)
                 else:
                     self.send_error(404)
@@ -429,6 +419,7 @@ def run(args):
     finally:
         server.server_close()
         worker.shutdown(cancel_futures=True)
+        hand_worker.shutdown(cancel_futures=True)
 
 
 if __name__ == "__main__":

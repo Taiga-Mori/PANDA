@@ -130,7 +130,17 @@
     <label>Start (s)<input id="start" type="number" min="0" step=".001" value="0"></label>
     <label>End (s)<input id="end" type="number" min="0" step=".001" placeholder="Video end"></label>
     <label>Samples/s<input id="rate" type="number" min="1" max="60" step="1" value="10"></label>
-    <label>Model<select id="modelMode"><option value="pose">Body pose</option><option value="hands">Body + fingers</option></select></label>
+    <label>Keypoints<select id="modelMode"><option value="pose">Body pose</option><option value="hands">Body + fingers</option></select></label>
+  </div>
+  <div class="model-choice">
+    <label>Pose model<select id="poseModel">
+      <option value="n">Nano — fastest</option>
+      <option value="s">Small — fast</option>
+      <option value="m">Medium — balanced</option>
+      <option value="l">Large — accurate</option>
+      <option value="x">X-Large — most accurate, slowest</option>
+    </select></label>
+    <div id="modelMeter" class="model-meter"><span>Speed</span><span class="bar" data-kind="speed"></span><span>Accuracy</span><span class="bar" data-kind="accuracy"></span></div>
   </div>
   <div class="dialog-actions"><button id="analyze" class="primary" disabled>Analyze pose</button></div>
 </dialog>

@@ -121,8 +121,29 @@ def run(args):
             if path.is_file() and path.suffix.lower() in VIDEO_SUFFIXES:
                 catalog.append(register(path))
 
+    class Cancelled(Exception):
+        pass
+
+    def reporter(job):
+        """Progress callback that also stops the work when the job was cancelled."""
+        def progress(value):
+            if job.get("cancel"):
+                raise Cancelled()
+            job.update(progress=value)
+        return progress
+
+    def fail(job, error):
+        job["error"] = "Cancelled" if isinstance(error, Cancelled) else str(error)
+        job["cancelled"] = isinstance(error, Cancelled)
+        with cache_lock:
+            for cached, value in list(cache.items()):
+                if value == job.get("key"):
+                    cache.pop(cached, None)
+
     def analyze(job, path, weights, start, end, rate, pose_path, tracking=None):
         try:
+            if job.get("cancel"):
+                raise Cancelled()
             run(job, path, weights, start, end, rate, pose_path)
             if tracking is not None:
                 # Custom ID post-processing: rerun it on the cached result, keep it in memory only.
@@ -134,11 +155,7 @@ def run(args):
                 job.update(result=result, tracks_reprocessed=True)
             job["progress"] = 1
         except Exception as error:
-            job["error"] = str(error)
-            with cache_lock:
-                for cached, value in list(cache.items()):
-                    if value is job.get("key"):
-                        cache.pop(cached, None)
+            fail(job, error)
 
     def run(job, path, weights, start, end, rate, pose_path):
         # Fingers are analysed later, per selected person (see /api/hands).
@@ -146,25 +163,25 @@ def run(args):
             job.update(result_file=pose_path, reused=True, pose_reused=True)
             return
         job.update(stage="Pose")
-        result = extract(path, weights, start, end, rate, lambda value: job.update(progress=value),
-                         args.device, work=WORK)
+        result = extract(path, weights, start, end, rate, reporter(job), args.device, work=WORK)
         write_cache(pose_path, result)
         job.update(result_file=pose_path)
 
     def hands_job(job, path, info, detections, out_path):
         try:
+            if job.get("cancel"):
+                raise Cancelled()
             if out_path.is_file():
                 job.update(result_file=out_path, reused=True)
             else:
                 job.update(stage="Hands")
-                found = track_hands(path, *info, detections, args.hands_model,
-                                    lambda value: job.update(progress=value))
+                found = track_hands(path, *info, detections, args.hands_model, reporter(job))
                 write_cache(out_path, {"hands": {str(index): hands for index, hands in found.items()},
                                        "hand_device": "CPU"})
                 job.update(result_file=out_path)
             job["progress"] = 1
         except Exception as error:
-            job["error"] = str(error)
+            fail(job, error)
 
     class Handler(BaseHTTPRequestHandler):
         def json_response(self, data, status=200):
@@ -278,7 +295,14 @@ def run(args):
                 return
             try:
                 size = int(self.headers.get("Content-Length", 0))
-                if self.path == "/api/shutdown":
+                cancel = re.fullmatch(r"/api/jobs/(\w+)/cancel", self.path)
+                if cancel:
+                    job = jobs.get(cancel.group(1))
+                    if job is None:
+                        raise ValueError("Unknown job.")
+                    job["cancel"] = True
+                    self.json_response({"cancelling": True})
+                elif self.path == "/api/shutdown":
                     if size:
                         raise ValueError("Invalid shutdown request.")
                     self.json_response({"stopping": True})

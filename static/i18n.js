@@ -17,6 +17,11 @@ Parent folder|親フォルダ|上级文件夹|상위 폴더|Carpeta superior
 Videos|動画|视频|동영상|Vídeos
 Detections|検出結果|检测结果|검출 결과|Detecciones
 Formula|式|公式|수식|Fórmula
+Stop|中止|停止|중지|Detener
+Stop the running analysis|実行中の解析を止める|停止正在运行的分析|실행 중인 분석 중지|Detener el análisis en curso
+Stopped|中止しました|已停止|중지됨|Detenido
+Analysis stopped.|解析を中止しました。|已停止分析。|분석을 중지했습니다.|Análisis detenido.
+Finger analysis stopped.|指の解析を中止しました。人物を選び直すと再開します。|已停止手指分析。重新选择人物即可继续。|손가락 분석을 중지했습니다. 인물을 다시 선택하면 재개합니다.|Análisis de dedos detenido. Elige la persona otra vez para reanudarlo.
 Pose model|姿勢推定モデル|姿态模型|자세 모델|Modelo de postura
 Nano — fastest|Nano — 最速|Nano — 最快|Nano — 가장 빠름|Nano — el más rápido
 Small — fast|Small — 速い|Small — 快|Small — 빠름|Small — rápido

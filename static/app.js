@@ -135,7 +135,7 @@ function addView(file) {
   video.addEventListener('ended', () => { if (master() === video) pause(); });
   video.addEventListener('seeked', paint);
   video.addEventListener('volumechange', () => { if (view !== views[0]) video.muted = true; });
-  select.onchange = () => { view.track = select.value; refresh(); };
+  select.onchange = () => { view.track = select.value; handsHold = false; refresh(); };
   card.querySelector('.prev-switch').onclick = () => goToSwitch(view, -1);
   card.querySelector('.next-switch').onclick = () => goToSwitch(view, 1);
   iconButton(card.querySelector('.closeup'), 'zoom', 'Close-up', 'Zoom in on the area the selected person moves in');
@@ -167,6 +167,7 @@ function addView(file) {
     hits.sort(([, [[a,b,c,d]]], [, [[e,f,g,h]]]) => (c-a)*(d-b) - (g-e)*(h-f));
     if (hits.length) {
       view.track = select.value = hits[0][0];
+      handsHold = false;
       refresh();
     }
   };
@@ -196,19 +197,45 @@ function refreshVideos() {
   paint();
 }
 
+// Running server jobs (pose analysis and finger analysis); the stop button cancels them all.
+const activeJobs = new Set();
+let handsHold = false; // after a stop, fingers wait until a person is chosen again
+function updateCancel() {
+  $('cancelJobs').hidden = !activeJobs.size;
+}
+
+// Poll a server job until it finishes; a cancelled job throws an error with .cancelled set.
+async function waitForJob(job, report) {
+  activeJobs.add(job);
+  updateCancel();
+  try {
+    let state;
+    do {
+      state = await request('/api/jobs/' + job);
+      report(state);
+      if (!state.result && !state.error) await new Promise(resolve => setTimeout(resolve, 700));
+    } while (!state.result && !state.error);
+    if (state.cancelled) throw Object.assign(Error(tr('Stopped')), {cancelled: true});
+    if (state.error) throw Error(state.error);
+    return state;
+  } finally {
+    activeJobs.delete(job);
+    updateCancel();
+  }
+}
+
+async function stopJobs() {
+  handsHold = true;
+  await Promise.all([...activeJobs].map(job =>
+    request('/api/jobs/' + job + '/cancel', {method: 'POST'}).catch(() => null)));
+}
+
 async function loadAnalysis(view, settings, label) {
   const {job} = await request('/api/analyze', {
     method: 'POST', headers: {'Content-Type': 'application/json'},
     body: JSON.stringify({id: view.id, ...settings, project, tracking: trackingRequest()}),
   });
-  let state;
-  do {
-    state = await request('/api/jobs/' + job);
-    status(`${label} · ${tr(state.stage)} · ${Math.round(state.progress * 100)}%`);
-    if (!state.result && !state.error) await new Promise(resolve => setTimeout(resolve, 800));
-  } while (!state.result && !state.error);
-  if (state.error) throw Error(state.error);
-  return state;
+  return waitForJob(job, state => status(`${label} · ${tr(state.stage)} · ${Math.round(state.progress * 100)}%`));
 }
 
 // After reprocessing, person numbers can change. Follow the selected person by finding the new
@@ -248,9 +275,10 @@ async function analyze() {
     return;
   }
   busy = true;
+  handsHold = false;
   pause();
   refreshVideos();
-  let failures = 0, completed = 0;
+  let failures = 0, completed = 0, stopped = false;
   const snapshot = [...views];
   const mode = $('modelMode').value;
   let reused = 0, reusedPose = 0;
@@ -265,10 +293,19 @@ async function analyze() {
         view.analysis = settings;
         setViewData(view, state.result, false);
       } catch (error) {
+        if (error.cancelled) {
+          stopped = true;
+          break;
+        }
         failures++;
         personStatus(view, error.message);
       }
       completed++;
+    }
+    if (stopped) {
+      status('Analysis stopped.');
+      refresh();
+      return;
     }
     const finish = Math.min(end ?? duration, duration);
     windowRange = finish > start ? [start, finish] : null;
@@ -357,6 +394,11 @@ async function reprocess() {
         const state = await loadAnalysis(view, view.analysis, `${completed + 1}/${targets.length} ${view.name}`);
         setViewData(view, state.result, true);
       } catch (error) {
+        if (error.cancelled) {
+          status('Analysis stopped.');
+          refresh();
+          return;
+        }
         failures++;
         personStatus(view, error.message);
       }
@@ -975,7 +1017,7 @@ function applyCloseUp(view) {
 // Fingers are analysed on demand for the selected person only (many times faster than
 // analysing everyone), when the keypoint model is "Body + fingers".
 function ensureHands(view) {
-  if ($('modelMode').value !== 'hands' || !view.data || !view.track) return;
+  if (handsHold || $('modelMode').value !== 'hands' || !view.data || !view.track) return;
   if (view.handsData !== view.data) {
     view.handsData = view.data;
     view.handTracks = new Set();
@@ -995,13 +1037,8 @@ function ensureHands(view) {
         method: 'POST', headers: {'Content-Type': 'application/json'},
         body: JSON.stringify({id: view.id, start: data.start, end: data.end, rate: data.rate, project, detections}),
       });
-      let state;
-      do {
-        state = await request('/api/jobs/' + job);
-        status(`${view.name} · #${track} · ${tr('Fingers')} · ${Math.round(state.progress * 100)}%`);
-        if (!state.result && !state.error) await new Promise(resolve => setTimeout(resolve, 600));
-      } while (!state.result && !state.error);
-      if (state.error) throw Error(state.error);
+      const state = await waitForJob(job, state =>
+        status(`${view.name} · #${track} · ${tr('Fingers')} · ${Math.round(state.progress * 100)}%`));
       if (view.data !== data) return; // reanalysed meanwhile
       for (const [index, hands] of Object.entries(state.result.hands || {})) {
         const person = data.frames[+index]?.[1][track];
@@ -1013,7 +1050,7 @@ function ensureHands(view) {
       status(() => tr('Fingers ready · {name} #{id}', {name: view.name, id: track}));
       refresh();
     } catch (error) {
-      status(error.message);
+      status(error.cancelled ? 'Finger analysis stopped.' : error.message);
     } finally {
       view.handsPending?.delete(track);
     }
@@ -1758,6 +1795,7 @@ const lineIcons = {
   trash: '<path d="M2.5 4h11M6.2 4V2.4h3.6V4M4 4l.8 9.6h6.4L12 4M6.8 6.6v4.6M9.2 6.6v4.6"/>',
   fit: '<path d="M2 6V2h4M14 6V2h-4M2 10v4h4M14 10v4h-4"/>',
   plus: '<path d="M8 2.5v11M2.5 8h11"/>',
+  stop: '<rect x="3.5" y="3.5" width="9" height="9" rx="1.6" fill="currentColor"/>',
   wand: '<path d="M2.4 13.6 10 6M9.6 1.8v2.4M13.2 3.1l-1.7 1.7M14.2 6.4h-2.4M5.4 2.4l.6 1.7M2.2 5.8l1.7.6"/>',
 };
 function lineIcon(name) {
@@ -1777,6 +1815,7 @@ function iconButton(element, icon, label, hint = '', text = '') {
 }
 const staticIconButtons = [
   ['openAnalyze', 'analyze', 'Analyze pose…', 'Set the time range and model, then analyze pose'],
+  ['cancelJobs', 'stop', 'Stop', 'Stop the running analysis'],
   ['openProcessing', 'sliders', 'Processing settings', 'Person tracking, keypoint confidence and gap filling'],
   ['shutdown', 'power', 'Exit', 'Stop PANDA'],
   ['openVideos', 'addVideo', 'Open videos', 'Add video files'],
@@ -2016,6 +2055,7 @@ $('fit').onclick = () => {
   refresh();
 };
 $('openAnalyze').onclick = () => { paintModelMeter(); $('analyzeDialog').showModal(); };
+$('cancelJobs').onclick = stopJobs;
 // Pose model choice: speed and accuracy shown as five-step meters.
 function paintModelMeter() {
   const rank = ['n', 's', 'm', 'l', 'x'].indexOf($('poseModel').value);

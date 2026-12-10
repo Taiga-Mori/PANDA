@@ -246,3 +246,6 @@ button.help { display: inline-grid; place-items: center; flex: none; width: 28px
 .model-meter .bar i { width: 16px; height: 8px; border-radius: 2px; background: #2b3b50; }
 .model-meter .bar[data-kind=speed] i.on { background: #70d8fe; }
 .model-meter .bar[data-kind=accuracy] i.on { background: var(--green); }
+
+#cancelJobs { color: #ffb3b3; border-color: #a6505a; background: #3a1f27; }
+#cancelJobs:hover:not(:disabled) { background: #5a2a35; }

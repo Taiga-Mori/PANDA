@@ -2,6 +2,7 @@
 
 Run with `panda-app` (pip install "pandagesture[desktop]") or as the packaged PANDA.app / PANDA.exe.
 Closing the window stops the server; PANDA's Exit button closes the window.
+`--serve [panda options]` runs only the server (no window); `--self-test FILE` checks a packaged app.
 """
 import multiprocessing
 import os
@@ -80,9 +81,18 @@ def self_test(report):
         import webview
         return webview.__name__
 
+    def https_download():
+        # Model downloads must verify certificates inside the packaged app.
+        from .pose import POSE_MODELS, POSE_RELEASE, tls_context
+        request = urllib.request.Request(POSE_RELEASE + POSE_MODELS["n"] + "?download=1",
+                                         headers={"User-Agent": "PANDA", "Range": "bytes=0-15"})
+        with urllib.request.urlopen(request, context=tls_context(), timeout=60) as response:
+            return f"HTTP {response.status}, {len(response.read())} bytes"
+
     for name, action in [("torch", torch_ops), ("ultralytics", ultralytics_import),
                          ("mediapipe", mediapipe_import), ("ffmpeg", ffmpeg),
-                         ("web interface", web_interface), ("pywebview", window_toolkit)]:
+                         ("web interface", web_interface), ("pywebview", window_toolkit),
+                         ("https download", https_download)]:
         check(name, action)
     passed = all(item["ok"] for item in results.values())
     with open(report, "w", encoding="utf-8") as stream:
@@ -94,6 +104,11 @@ def main():
     multiprocessing.freeze_support()  # worker processes of the packaged app start here
     if "--self-test" in sys.argv:
         self_test(sys.argv[sys.argv.index("--self-test") + 1])
+    if "--serve" in sys.argv:
+        # Server only, no window (remote testing, CI): same options as the `panda` command.
+        from . import app
+        app.main([value for value in sys.argv[1:] if value != "--serve"], open_browser=False)
+        return
     import webview
 
     from . import app

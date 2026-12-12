@@ -479,6 +479,11 @@ def main(argv=None, open_browser=True, on_ready=None, on_stop=None):
     args = parser.parse_args(argv)
     WORK = (args.data_dir or default_data_dir()).expanduser().resolve()
     os.environ["YOLO_CONFIG_DIR"] = str(WORK / "ultralytics")
+    try:  # let every library verify HTTPS with certifi's CA bundle (needed in the packaged app)
+        import certifi
+        os.environ.setdefault("SSL_CERT_FILE", certifi.where())
+    except ImportError:
+        pass
     args.hands_model = args.hands_model or WORK / "hand_landmarker.task"
     run(args, open_browser=open_browser and not args.no_browser, on_ready=on_ready, on_stop=on_stop)
 

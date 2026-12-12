@@ -1,9 +1,8 @@
 """Add MediaPipe hand landmarks to tracked people using their pose wrist locations."""
 
 from pathlib import Path
-from urllib.request import urlretrieve
 
-from .pose import sampled_frames
+from .pose import download, sampled_frames
 
 HAND_WEIGHTS_URL = (
     "https://storage.googleapis.com/mediapipe-models/hand_landmarker/"
@@ -13,10 +12,7 @@ HAND_WEIGHTS_URL = (
 
 def ensure_hand_weights(path):
     if not path.is_file():
-        path.parent.mkdir(parents=True, exist_ok=True)
-        temporary = path.with_suffix(".download")
-        urlretrieve(HAND_WEIGHTS_URL, temporary)
-        temporary.replace(path)
+        download(HAND_WEIGHTS_URL, path)
     return path
 
 

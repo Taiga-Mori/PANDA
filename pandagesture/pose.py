@@ -16,18 +16,46 @@ POSE_RELEASE = "https://github.com/ultralytics/assets/releases/download/v8.4.0/"
 POSE_IMGSZ = 640
 
 
+def tls_context():
+    """TLS settings that trust the certifi CA bundle.
+
+    Packaged apps (and some Python builds) cannot find the system's certificate store, so
+    downloads would fail with CERTIFICATE_VERIFY_FAILED without this."""
+    import ssl
+
+    try:
+        import certifi
+        return ssl.create_default_context(cafile=certifi.where())
+    except ImportError:
+        return ssl.create_default_context()
+
+
+def download(url, path):
+    """Download url to path atomically (via a temporary file next to it)."""
+    import shutil as copy
+    import urllib.request
+
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = path.with_suffix(path.suffix + ".download")
+    request = urllib.request.Request(url, headers={"User-Agent": "PANDA"})
+    try:
+        with urllib.request.urlopen(request, context=tls_context(), timeout=60) as response, \
+                open(temporary, "wb") as stream:
+            copy.copyfileobj(response, stream)
+        temporary.replace(path)
+    finally:
+        temporary.unlink(missing_ok=True)
+    return path
+
+
 def pose_weights(size, folder):
     """Path to the YOLO26 pose weights of this size, downloading them on first use."""
-    from urllib.request import urlretrieve
-
     if size not in POSE_MODELS:
         raise ValueError("Unknown pose model.")
     path = Path(folder) / POSE_MODELS[size]
     if not path.is_file():
-        path.parent.mkdir(parents=True, exist_ok=True)
-        temporary = path.with_suffix(".download")
-        urlretrieve(POSE_RELEASE + POSE_MODELS[size] + "?download=1", temporary)
-        temporary.replace(path)
+        download(POSE_RELEASE + POSE_MODELS[size] + "?download=1", path)
     return path
 
 

@@ -128,3 +128,28 @@ console.log('signal metrics and binary detection: ok');
   assert.deepEqual([...used].sort(), [0, 1]);
   console.log('event labels: ok');
 }
+
+{
+  // Auto: ranges are merged, and the suggested formula combines cards to fit the selection.
+  const store = new Map();
+  globalThis.localStorage ??= {getItem: key => store.get(key) ?? null, setItem: (key, value) => store.set(key, String(value)),
+    removeItem: key => store.delete(key)};
+  globalThis.navigator ??= {language: 'en'};
+  const picker = await import(new URL('../pandagesture/static/point-picker.js', import.meta.url));
+  assert.deepEqual(picker.mergeRanges([5, 6]), [[5, 6]]);
+  assert.deepEqual(picker.mergeRanges([[4, 5], [1, 2], [1.5, 3], [7, 7]]), [[1, 3], [4, 5]]);
+  // Ten seconds at 10 Hz. Card a is high in 2-4 s and 6-8 s, card b in 3-7 s; only a AND b
+  // is high exactly in the selected 3-4 s and 6-7 s.
+  const times = Array.from({length: 100}, (_, i) => i / 10);
+  const card = (id, on) => ({id, samples: times.map(t => [t, on(t) ? 1 : 0]), start: 0, end: 10, step: .1,
+    threshold: .5, upper: NaN, op: '>='});
+  const a = card('a', t => (t >= 2 && t < 4) || (t >= 6 && t < 8)), b = card('b', t => t >= 3 && t < 7);
+  const both = picker.suggestFormula([a, b], [[3, 4], [6, 7]], 10, 0, 0);
+  assert.deepEqual(both.pieces, [{signal: 'a'}, 'AND', {signal: 'b'}]);
+  assert(both.f1 > .95);
+  // One card that already fits stays alone: a second card must clearly help.
+  assert.deepEqual(picker.suggestFormula([b, a], [3, 7], 10, 0, 0).pieces, [{signal: 'b'}]);
+  assert.deepEqual(picker.formulaPieces({op: 'AND', items: [{op: 'OR', items: [{signal: 'a'}, {signal: 'b'}]}, {signal: 'c'}]}),
+    ['(', {signal: 'a'}, 'OR', {signal: 'b'}, ')', 'AND', {signal: 'c'}]);
+  console.log('auto suggestions: ok');
+}

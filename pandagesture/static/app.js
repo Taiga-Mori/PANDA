@@ -2,7 +2,7 @@ import {joints, measures, series, indexAt, detect, validThreshold, parseEaf, exp
   trackJumpLimits, preprocessView, preprocessDefaults} from './signals.js';
 import {tr, jointLabel, localize, getLanguage, setLanguage} from './i18n.js';
 
-import {openPointPicker, suggestSignals} from './point-picker.js';
+import {mergeRanges, openPointPicker, suggestFormula, suggestSignals} from './point-picker.js';
 import {showHelp} from './help.js';
 
 const $ = id => document.getElementById(id);
@@ -10,7 +10,11 @@ const poseLinks = [[6,0],[6,1],[0,1],[0,2],[2,4],[1,3],[3,5]];
 const views = [];
 const rules = [];
 let tiers = [], intervals = [], reference = [], windowRange = null, duration = 0;
-let timeSelection = null, rangeDrag = null, playbackRange = null, playbackKind = null;
+// Highlighted time ranges, merged and sorted; Shift+drag adds one, a plain drag replaces them.
+let timeSelection = [], rangeDrag = null, playbackRange = null, playbackKind = null;
+// Ranges still to play after playbackRange, and the short pause between them.
+let playbackQueue = [], playbackTimer = null;
+const rangePause = .1;
 let busy = false, pendingUpdate = 0;
 let project = localStorage.getItem('panda-project') || localStorage.getItem('hand-gesture-project') || '', browsedFolder = '';
 let folderRequest = 0;
@@ -72,6 +76,9 @@ function personStatus(view, message) {
 const master = () => views[0]?.video;
 const now = () => master()?.currentTime || 0;
 const pause = () => {
+  clearTimeout(playbackTimer);
+  playbackTimer = null;
+  playbackQueue = [];
   playbackRange = null;
   playbackKind = null;
   views.forEach(view => view.video.pause());
@@ -152,7 +159,7 @@ function addView(file) {
     video.removeAttribute('src');
     video.load();
     windowRange = null;
-    if (view === previousMaster) timeSelection = null;
+    if (view === previousMaster) timeSelection = [];
     refreshVideos();
     refresh();
   };
@@ -184,7 +191,7 @@ function refreshVideos() {
   $('empty').hidden = views.length > 0;
   $('seek').max = duration;
   $('play').disabled = $('seek').disabled = !duration;
-  $('playSelection').disabled = !duration || !timeSelection;
+  $('playSelection').disabled = !duration || !timeSelection.length;
   $('previousFrame').disabled = $('nextFrame').disabled = !duration;
   $('analyze').disabled = $('openAnalyze').disabled = busy || !views.length;
   $('files').disabled = $('project').disabled = $('modelMode').disabled = busy;
@@ -1057,47 +1064,49 @@ function ensureHands(view) {
   })();
 }
 
+// The detect() condition for a signal card: its series, threshold and joined gaps.
+function ruleCondition(rule) {
+  let view = views.find(item => item.uri === rule.video);
+  if (!view && views.length) {
+    const savedName = rule.videoName || decodeURIComponent(rule.video?.split('/').at(-1) || '');
+    view = views.find(item => item.name === savedName) ||
+      (Number.isInteger(rule.videoIndex) ? views[rule.videoIndex] : null) || views[0];
+    rule.video = view.uri;
+    rule.videoName = view.name;
+    rule.videoIndex = views.indexOf(view);
+  }
+  rule.view = view || null;
+  if (view) {
+    rule.videoName = view.name;
+    rule.videoIndex = views.indexOf(view);
+  }
+  const joint = Number(rule.joint.value);
+  rule.title.textContent = signalName(rule);
+  const metric = rule.metric.value;
+  const key = [view?.data, view?.track, view?.offset, joint, metric, rule.other, view?.handsVersion,
+    processing.confidence, processing.interpolate];
+  if (!rule.seriesKey || key.some((value, i) => value !== rule.seriesKey[i])) {
+    rule.yWindow = null;
+    rule.samples = view?.data && view.track ? series(preparedView(view), joint, metric, rule.other) : null;
+    rule.seriesKey = key;
+  }
+  const op = rule.operator.value;
+  const condition = {samples: rule.samples, start: view?.data?.start + view?.offset,
+    end: view?.data?.end + view?.offset, step: view?.data?.step,
+    threshold: rule.threshold.valueAsNumber, upper: NaN, op, id: rule.id};
+  const valid = validThreshold(condition);
+  const signalGap = Math.max(0, rule.signalGap.valueAsNumber || 0);
+  if (signalGap && valid && rule.samples) {
+    condition.joined = detect([condition], duration, false, 0, signalGap, true)
+      .map(({start, end}) => [start, end]);
+  }
+  return condition;
+}
 function refresh() {
   views.forEach(updateSwitches);
   views.forEach(ensureHands);
   views.forEach(applyCloseUp);
-  const conditions = rules.map(rule => {
-    let view = views.find(item => item.uri === rule.video);
-    if (!view && views.length) {
-      const savedName = rule.videoName || decodeURIComponent(rule.video?.split('/').at(-1) || '');
-      view = views.find(item => item.name === savedName) ||
-        (Number.isInteger(rule.videoIndex) ? views[rule.videoIndex] : null) || views[0];
-      rule.video = view.uri;
-      rule.videoName = view.name;
-      rule.videoIndex = views.indexOf(view);
-    }
-    rule.view = view || null;
-    if (view) {
-      rule.videoName = view.name;
-      rule.videoIndex = views.indexOf(view);
-    }
-    const joint = Number(rule.joint.value);
-    rule.title.textContent = signalName(rule);
-    const metric = rule.metric.value;
-    const key = [view?.data, view?.track, view?.offset, joint, metric, rule.other, view?.handsVersion,
-      processing.confidence, processing.interpolate];
-    if (!rule.seriesKey || key.some((value, i) => value !== rule.seriesKey[i])) {
-      rule.yWindow = null;
-      rule.samples = view?.data && view.track ? series(preparedView(view), joint, metric, rule.other) : null;
-      rule.seriesKey = key;
-    }
-    const op = rule.operator.value;
-    const condition = {samples: rule.samples, start: view?.data?.start + view?.offset,
-      end: view?.data?.end + view?.offset, step: view?.data?.step,
-      threshold: rule.threshold.valueAsNumber, upper: NaN, op, id: rule.id};
-    const valid = validThreshold(condition);
-    const signalGap = Math.max(0, rule.signalGap.valueAsNumber || 0);
-    if (signalGap && valid && rule.samples) {
-      condition.joined = detect([condition], duration, false, 0, signalGap, true)
-        .map(({start, end}) => [start, end]);
-    }
-    return condition;
-  });
+  const conditions = rules.map(ruleCondition);
   rules.forEach((rule, index) => { rule.number.textContent = index + 1; });
   const parsed = parseFormula(formula, new Set(rules.map(rule => rule.id)));
   const used = parsed.tree ? formulaSignals(parsed.tree) : new Set();
@@ -1628,8 +1637,8 @@ function chart(canvas, rule) {
     ctx.fillStyle = '#a2b3c8';
     for (const [, , y, caption] of tracks) ctx.fillText(tr(caption), 5, y + 10, 44);
   }
-  if (timeSelection) {
-    const a = Math.max(start, timeSelection[0]), b = Math.min(end, timeSelection[1]);
+  for (const selected of timeSelection) {
+    const a = Math.max(start, selected[0]), b = Math.min(end, selected[1]);
     if (b > a) {
       ctx.fillStyle = '#aa9aff24';
       ctx.fillRect(x(a), top, x(b) - x(a), bottom - top);
@@ -1665,19 +1674,19 @@ function paintSelection() {
   ctx.fillStyle = '#283a50';
   ctx.fillRect(0, 4, width, height - 8);
   if (duration) {
-    if (timeSelection) {
-      const [a, b] = timeSelection.map(time => time / duration * width);
-      ctx.fillStyle = '#af9af6';
+    ctx.fillStyle = '#af9af6';
+    for (const selected of timeSelection) {
+      const [a, b] = selected.map(time => time / duration * width);
       ctx.fillRect(a, 3, Math.max(2, b - a), height - 6);
     }
     ctx.fillStyle = '#edf3fa';
     ctx.fillRect(now() / duration * (width - 1), 1, 1, height - 2);
   }
-  $('selectionTime').textContent = timeSelection
-    ? timeSelection.map(timeLabel).join(' – ') : '';
-  $('clearSelection').disabled = !timeSelection;
-  $('playSelection').disabled = !duration || !timeSelection;
-  $('autoSignals').disabled = !savingReady || busy || !timeSelection || !views.some(view => view.data && view.track);
+  $('selectionTime').textContent = timeSelection.length === 1 ? timeSelection[0].map(timeLabel).join(' – ')
+    : timeSelection.length ? tr('{count} ranges', {count: timeSelection.length}) : '';
+  $('clearSelection').disabled = !timeSelection.length;
+  $('playSelection').disabled = !duration || !timeSelection.length;
+  $('autoSignals').disabled = !savingReady || busy || !timeSelection.length || !views.some(view => view.data && view.track);
 }
 
 function attachRangeSelection() {
@@ -1689,28 +1698,29 @@ function attachRangeSelection() {
   canvas.onpointerdown = event => {
     if (!duration || event.button !== 0) return;
     const time = position(event);
-    rangeDrag = {pointer: event.pointerId, time, x: event.clientX};
+    // Shift+drag adds a range; a plain drag replaces the ranges.
+    rangeDrag = {pointer: event.pointerId, time, x: event.clientX, kept: event.shiftKey ? timeSelection : []};
     canvas.setPointerCapture(event.pointerId);
     seek(time);
   };
   canvas.onpointermove = event => {
     if (rangeDrag?.pointer !== event.pointerId || Math.abs(event.clientX - rangeDrag.x) < 3) return;
     const time = position(event);
-    timeSelection = [rangeDrag.time, time].sort((a, b) => a - b);
+    timeSelection = mergeRanges([...rangeDrag.kept, [rangeDrag.time, time].sort((a, b) => a - b)]);
     seek(time);
   };
   canvas.onpointerup = event => {
     if (rangeDrag?.pointer !== event.pointerId) return;
     const time = position(event);
     if (Math.abs(event.clientX - rangeDrag.x) >= 3) {
-      timeSelection = [rangeDrag.time, time].sort((a, b) => a - b);
+      timeSelection = mergeRanges([...rangeDrag.kept, [rangeDrag.time, time].sort((a, b) => a - b)]);
     }
     rangeDrag = null;
     seek(time);
   };
   canvas.onlostpointercapture = () => { rangeDrag = null; };
   $('clearSelection').onclick = () => {
-    timeSelection = null;
+    timeSelection = [];
     if (playbackKind === 'selection') pause();
     paint();
   };
@@ -1840,7 +1850,8 @@ function paint() {
   const time = now();
   $('seek').value = time;
   $('clock').value = `${timeLabel(time)} / ${timeLabel(duration)}`;
-  const playing = master()?.paused === false;
+  // The pause between selected ranges still counts as playing.
+  const playing = master()?.paused === false || Boolean(playbackTimer);
   setButtonIcon('play', playing ? 'pause' : 'play', playing ? 'Pause' : 'Play', 'Space');
   setButtonIcon('playSelection', playing && playbackKind === 'selection' ? 'pauseRange' : 'playRange',
     playing && playbackKind === 'selection' ? 'Pause range' : 'Play range', '⌘/Ctrl + Space');
@@ -1870,6 +1881,25 @@ function paint() {
 
 function playback() {
   if (!master()?.paused && master()) {
+    if (playbackRange && now() >= playbackRange[1] - .01 && playbackQueue.length) {
+      // Next selected range after a short pause.
+      const next = playbackQueue.shift();
+      views.forEach(view => view.video.pause());
+      playbackRange = next;
+      playbackTimer = setTimeout(async () => {
+        playbackTimer = null;
+        seek(next[0]);
+        try {
+          await master().play();
+          playback();
+        } catch (error) {
+          pause();
+          status(error.message);
+        }
+      }, rangePause * 1000);
+      paint();
+      return;
+    }
     if (playbackRange && now() >= playbackRange[1] - .01) {
       const end = playbackRange[1];
       pause();
@@ -1885,13 +1915,18 @@ function playback() {
 async function togglePlayback(range = null, kind = null) {
   const video = master();
   if (!video) return;
-  if (!video.paused && (!range || playbackRange)) {
+  if ((!video.paused || playbackTimer) && (!range || playbackRange)) {
     pause();
     paint();
     return;
   }
   if (!video.paused) pause();
-  playbackRange = range ? [...range] : null;
+  // `range` is one [start, end] or a list of them, played in turn.
+  const queue = range ? mergeRanges(range) : [];
+  // Start in the range under the playhead, else from the first.
+  const current = Math.max(0, queue.findIndex(([a, b]) => now() >= a && now() < b - .01));
+  playbackRange = queue[current] ? [...queue[current]] : null;
+  playbackQueue = queue.slice(current + 1);
   playbackKind = playbackRange ? kind : null;
   if (playbackRange) {
     if (now() < playbackRange[0] || now() >= playbackRange[1] - .01) seek(playbackRange[0]);
@@ -2039,7 +2074,7 @@ $('tier').onchange = () => {
   refresh();
 };
 $('play').onclick = () => togglePlayback();
-$('playSelection').onclick = () => { if (timeSelection) togglePlayback(timeSelection, 'selection'); };
+$('playSelection').onclick = () => { if (timeSelection.length) togglePlayback(timeSelection, 'selection'); };
 $('previousEvent').onclick = () => goToEvent(previousEventIndex(now()));
 $('nextEvent').onclick = () => goToEvent(nextEventIndex(now()));
 $('playEvent').onclick = () => {
@@ -2191,13 +2226,27 @@ $('addRule').onclick = () => {
 };
 $('closePoints').onclick = () => $('pointDialog').close();
 $('autoSignals').onclick = () => {
-  if (!timeSelection) return;
+  if (!timeSelection.length) return;
   const found = suggestSignals(views, timeSelection);
   const fresh = found.filter(candidate => !rules.some(rule => rule.video === candidate.video &&
     +rule.joint.value === candidate.joint && rule.other === candidate.other && rule.metric.value === candidate.metric));
   for (const candidate of fresh) addRule(candidate.joint,candidate,false);
-  $('autoStatus').textContent = fresh.length ? tr('Added {count} signal suggestions.',{count:fresh.length})
+  // Suggest how to combine the suggested cards (new or already there).
+  const cards = found.map(candidate => rules.find(rule => rule.video === candidate.video &&
+    +rule.joint.value === candidate.joint && rule.other === candidate.other && rule.metric.value === candidate.metric))
+    .filter(Boolean);
+  const conditions = cards.map(ruleCondition)
+    .filter(condition => condition.samples?.length && validThreshold(condition));
+  const suggestion = suggestFormula(conditions, timeSelection, duration,
+    Math.max(0, number('minimum') || 0), Math.max(0, number('gap') || 0));
+  let status = fresh.length ? tr('Added {count} signal suggestions.',{count:fresh.length})
     : tr('No new signals with enough contrast and samples.');
+  if (suggestion) {
+    // An empty formula takes the suggestion; an existing one keeps its terms and gains it with OR.
+    formula = formula.length ? [...formula, 'OR', '(', ...suggestion.pieces, ')'] : suggestion.pieces;
+    status += ' ' + tr(formula === suggestion.pieces ? 'Formula set from the suggestion.' : 'Suggested formula added with OR.');
+  }
+  $('autoStatus').textContent = status;
   refresh();
 };
 function exportNames() {
@@ -2250,7 +2299,7 @@ document.addEventListener('keydown', event => {
   if (target instanceof Element && target.closest('input, select, textarea, [contenteditable=true]')) return;
   if (event.code === 'Space' && (event.metaKey || event.ctrlKey)) {
     event.preventDefault();
-    if (!event.repeat && timeSelection) $('playSelection').click();
+    if (!event.repeat && timeSelection.length) $('playSelection').click();
   } else if (event.code === 'Space') {
     event.preventDefault();
     if (!event.repeat) $('play').click();
@@ -2260,7 +2309,7 @@ document.addEventListener('keydown', event => {
   } else if (!event.metaKey && !event.ctrlKey && !event.altKey && event.key === 'ArrowRight') {
     event.preventDefault();
     stepFrame(1);
-  } else if ((event.key === 'Delete' || event.key === 'Backspace') && timeSelection) {
+  } else if ((event.key === 'Delete' || event.key === 'Backspace') && timeSelection.length) {
     event.preventDefault();
     $('clearSelection').click();
   }

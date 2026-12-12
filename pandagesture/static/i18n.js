@@ -92,7 +92,6 @@ Play selected range (Command/Ctrl + Space)|選択範囲を再生（Command/Ctrl 
 Previous frame (Left arrow)|1コマ戻る（左矢印）|上一帧（左方向键）|이전 프레임 (왼쪽 화살표)|Fotograma anterior (Flecha izquierda)
 Next frame (Right arrow)|1コマ進む（右矢印）|下一帧（右方向键）|다음 프레임 (오른쪽 화살표)|Fotograma siguiente (Flecha derecha)
 Playback position|再生位置|播放位置|재생 위치|Posición de reproducción
-Drag to highlight a time range|ドラッグして時間範囲を選択|拖动以高亮时间范围|드래그하여 시간 범위 강조|Arrastra para resaltar un intervalo
 Clear range|範囲を解除|清除范围|범위 지우기|Borrar intervalo
 Clear range (Delete)|範囲を解除（Delete）|清除范围（Delete）|범위 지우기 (Delete)|Borrar intervalo (Suprimir)
 Start (s)|開始（秒）|开始（秒）|시작 (초)|Inicio (s)
@@ -269,6 +268,10 @@ Auto|自動|自动|자동|Auto
 Use in detection|検出に使う|用于检测|검출에 사용|Usar para detectar
 Added {count} signal suggestions.|指標候補を{count}件追加しました。|已添加 {count} 个候选指标。|신호 후보 {count}개를 추가했습니다.|Se añadieron {count} sugerencias.
 No new signals with enough contrast and samples.|十分な変化とサンプル数のある新しい指標はありません。|没有变化明显且样本充足的新指标。|차이가 뚜렷하고 샘플이 충분한 새 신호가 없습니다.|No hay señales nuevas con suficiente contraste y muestras.
+Formula set from the suggestion.|提案された組み合わせを式に設定しました。|已将建议的组合设为公式。|제안된 조합을 수식으로 설정했습니다.|Se estableció la fórmula sugerida.
+Suggested formula added with OR.|提案された組み合わせを既存の式に OR で追加しました。|已用 OR 将建议的组合加入现有公式。|제안된 조합을 기존 수식에 OR로 추가했습니다.|Se añadió la fórmula sugerida con OR.
+{count} ranges|{count} 区間|{count} 个区间|{count}개 구간|{count} intervalos
+Drag to highlight a time range. Shift+drag adds another.|ドラッグで区間を選択。Shift+ドラッグで区間を追加。|拖动以选择时间区间。按住 Shift 拖动可添加区间。|드래그하여 구간을 선택합니다. Shift+드래그로 구간을 추가합니다.|Arrastra para marcar un intervalo. Mayús+arrastrar añade otro.
 Distance between points (px)|2点間の距離（px）|两点间距离（px）|두 점 사이 거리 (px)|Distancia entre puntos (px)
 Distance between points (shoulder widths)|2点間の距離（肩幅）|两点间距离（肩宽）|두 점 사이 거리 (어깨너비)|Distancia entre puntos (anchos de hombros)
 Horizontal separation (px)|2点間の横方向差（px）|水平间距（px）|가로 차이 (px)|Separación horizontal (px)

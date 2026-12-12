@@ -12,7 +12,7 @@ const topics = {
 <li><b>Detections</b>: check the detected gesture intervals, compare them with a reference EAF, and export CSV or EAF.</li></ol>
 <h3>Keyboard</h3><ul>
 <li><kbd>Space</kbd> play / pause · <kbd>⌘/Ctrl</kbd>+<kbd>Space</kbd> play the selected range</li>
-<li><kbd>←</kbd> <kbd>→</kbd> previous / next frame · <kbd>Delete</kbd> clear the selected range</li></ul>
+<li><kbd>←</kbd> <kbd>→</kbd> previous / next frame · <kbd>Delete</kbd> clear the selected ranges</li></ul>
 <h3>Settings</h3><ul>
 <li>Signals and detection settings are saved to the project automatically. <b>Export settings</b> / <b>Load settings</b> move them between projects; you can also drop a settings JSON anywhere on the page.</li>
 <li><b>Processing settings</b> (top bar) tune person ID tracking, keypoint confidence and gap filling.</li>
@@ -27,7 +27,7 @@ const topics = {
 <li><b>検出結果</b>パネルで検出されたジェスチャー区間を確認し、参照EAFと比べたり、CSV・EAFに書き出したりします。</li></ol>
 <h3>キーボード</h3><ul>
 <li><kbd>Space</kbd> 再生／一時停止 · <kbd>⌘/Ctrl</kbd>+<kbd>Space</kbd> 選択範囲を再生</li>
-<li><kbd>←</kbd> <kbd>→</kbd> 前／次のフレーム · <kbd>Delete</kbd> 選択範囲を解除</li></ul>
+<li><kbd>←</kbd> <kbd>→</kbd> 前／次のフレーム · <kbd>Delete</kbd> 選択範囲をすべて解除</li></ul>
 <h3>設定</h3><ul>
 <li>指標と検出の設定はプロジェクトに自動保存されます。<b>設定を書き出す</b>／<b>設定を読み込む</b>で他のプロジェクトに移せます。設定JSONを画面のどこかにドロップしても読み込めます。</li>
 <li>上部の<b>処理設定</b>で、人物IDの追跡、キーポイントの信頼度、欠損の補完を調整できます。</li>
@@ -42,7 +42,7 @@ const topics = {
 <li><b>检测结果</b>面板：查看检测到的手势区间，与参考 EAF 比较，并导出 CSV 或 EAF。</li></ol>
 <h3>键盘</h3><ul>
 <li><kbd>Space</kbd> 播放／暂停 · <kbd>⌘/Ctrl</kbd>+<kbd>Space</kbd> 播放所选范围</li>
-<li><kbd>←</kbd> <kbd>→</kbd> 上一帧／下一帧 · <kbd>Delete</kbd> 清除所选范围</li></ul>
+<li><kbd>←</kbd> <kbd>→</kbd> 上一帧／下一帧 · <kbd>Delete</kbd> 清除所有所选范围</li></ul>
 <h3>设置</h3><ul>
 <li>指标和检测设置会自动保存到项目。用<b>导出设置</b>／<b>加载设置</b>在项目间迁移，也可以把设置 JSON 拖到页面任意位置。</li>
 <li>顶部的<b>处理设置</b>可调整人物 ID 跟踪、关键点置信度和缺失补全。</li>
@@ -57,7 +57,7 @@ const topics = {
 <li><b>검출 결과</b> 패널: 검출된 제스처 구간을 확인하고 참조 EAF와 비교하거나 CSV·EAF로 내보냅니다.</li></ol>
 <h3>키보드</h3><ul>
 <li><kbd>Space</kbd> 재생／일시정지 · <kbd>⌘/Ctrl</kbd>+<kbd>Space</kbd> 선택 범위 재생</li>
-<li><kbd>←</kbd> <kbd>→</kbd> 이전／다음 프레임 · <kbd>Delete</kbd> 선택 범위 해제</li></ul>
+<li><kbd>←</kbd> <kbd>→</kbd> 이전／다음 프레임 · <kbd>Delete</kbd> 선택 범위 모두 해제</li></ul>
 <h3>설정</h3><ul>
 <li>신호와 검출 설정은 프로젝트에 자동 저장됩니다. <b>설정 내보내기</b>／<b>설정 불러오기</b>로 다른 프로젝트에 옮길 수 있고, 설정 JSON을 화면 아무 곳에나 놓아도 됩니다.</li>
 <li>위쪽의 <b>처리 설정</b>에서 인물 ID 추적, 키포인트 신뢰도, 결측 보간을 조정합니다.</li>
@@ -72,7 +72,7 @@ const topics = {
 <li><b>Detecciones</b>: revisa los intervalos de gesto detectados, compáralos con un EAF de referencia y exporta CSV o EAF.</li></ol>
 <h3>Teclado</h3><ul>
 <li><kbd>Espacio</kbd> reproducir / pausar · <kbd>⌘/Ctrl</kbd>+<kbd>Espacio</kbd> reproducir el rango</li>
-<li><kbd>←</kbd> <kbd>→</kbd> fotograma anterior / siguiente · <kbd>Supr</kbd> borrar el rango</li></ul>
+<li><kbd>←</kbd> <kbd>→</kbd> fotograma anterior / siguiente · <kbd>Supr</kbd> borrar los rangos</li></ul>
 <h3>Ajustes</h3><ul>
 <li>Las señales y los ajustes de detección se guardan solos en el proyecto. <b>Exportar ajustes</b> / <b>Cargar ajustes</b> los llevan a otros proyectos; también puedes soltar un JSON de ajustes en la página.</li>
 <li><b>Ajustes de procesamiento</b> (barra superior) ajustan el seguimiento de personas, la confianza de puntos y el relleno de huecos.</li>
@@ -100,7 +100,7 @@ const topics = {
 <li>The video glows green while a detected event is playing.</li></ul>
 <h3>Playback</h3><ul>
 <li><b>▶</b> play / pause, <b>[▶]</b> play the selected range, <b>|◀ ▶|</b> step one frame, and the seek bar. Hover a button to see its name and shortcut.</li>
-<li>Drag on the strip under the seek bar to select a time range; <b>Clear range</b> removes it.</li></ul>`,
+<li>Drag on the strip under the seek bar to select a time range; <kbd>Shift</kbd>+drag adds another. <b>[▶]</b> plays the ranges one after another; <b>Clear range</b> removes them all.</li></ul>`,
       ja: `<h3>開く・同期する</h3><ul>
 <li><b>動画を開く</b>で動画を追加します（複数のカメラアングルを一緒に使えます）。<b>×</b>で動画を外します。</li>
 <li><b>クローズアップ</b>を押すと、選択中の人物が動く範囲全体に合わせて動画を拡大します。もう一度押すと全体表示に戻ります。</li>
@@ -116,7 +116,7 @@ const topics = {
 <li>検出された区間の再生中は、動画が緑に光ります。</li></ul>
 <h3>再生</h3><ul>
 <li><b>▶</b> 再生／一時停止、<b>[▶]</b> 選択範囲を再生、<b>|◀ ▶|</b> 1コマ移動、シークバー。ボタンにマウスを重ねると名前とショートカットが出ます。</li>
-<li>シークバー下の帯をドラッグすると時間範囲を選択できます。<b>範囲を解除</b>で消せます。</li></ul>`,
+<li>シークバー下の帯をドラッグすると時間範囲を選択できます。<kbd>Shift</kbd>+ドラッグで範囲を追加できます。<b>[▶]</b>で各範囲を順に再生し、<b>範囲を解除</b>ですべて消せます。</li></ul>`,
       zh: `<h3>打开与同步</h3><ul>
 <li>点击<b>打开视频</b>添加一个或多个视频（可同时使用多个机位）。<b>×</b>移除视频。</li>
 <li><b>特写</b>会把视频放大到所选人物的整个活动范围；再按一次恢复全画面。</li>
@@ -132,7 +132,7 @@ const topics = {
 <li>播放检测到的事件时，视频会发出绿光。</li></ul>
 <h3>播放</h3><ul>
 <li><b>▶</b> 播放／暂停，<b>[▶]</b> 播放所选范围，<b>|◀ ▶|</b> 逐帧移动，以及进度条。将鼠标悬停在按钮上可查看名称和快捷键。</li>
-<li>在进度条下方的条带上拖动可选择时间范围，<b>清除范围</b>可取消。</li></ul>`,
+<li>在进度条下方的条带上拖动可选择时间范围，按住 <kbd>Shift</kbd> 拖动可添加范围。<b>[▶]</b> 依次播放各范围，<b>清除范围</b>可全部取消。</li></ul>`,
       ko: `<h3>열기·동기화</h3><ul>
 <li><b>동영상 열기</b>로 동영상을 추가합니다(여러 카메라 각도를 함께 쓸 수 있습니다). <b>×</b>로 동영상을 뺍니다.</li>
 <li><b>클로즈업</b>을 누르면 선택한 인물이 움직이는 범위 전체에 맞춰 동영상을 확대합니다. 다시 누르면 전체 화면으로 돌아갑니다.</li>
@@ -148,7 +148,7 @@ const topics = {
 <li>검출된 이벤트를 재생하는 동안 동영상이 초록색으로 빛납니다.</li></ul>
 <h3>재생</h3><ul>
 <li><b>▶</b> 재생／일시정지, <b>[▶]</b> 선택 범위 재생, <b>|◀ ▶|</b> 한 프레임 이동, 탐색 막대. 버튼에 마우스를 올리면 이름과 단축키가 보입니다.</li>
-<li>탐색 막대 아래 띠를 드래그하면 시간 범위를 선택하고, <b>범위 지우기</b>로 지웁니다.</li></ul>`,
+<li>탐색 막대 아래 띠를 드래그하면 시간 범위를 선택하고, <kbd>Shift</kbd>+드래그로 범위를 추가합니다. <b>[▶]</b>는 각 범위를 차례로 재생하고, <b>범위 지우기</b>는 모두 지웁니다.</li></ul>`,
       es: `<h3>Abrir y sincronizar</h3><ul>
 <li>Pulsa <b>Abrir vídeos</b> para añadir uno o varios vídeos (puedes usar varios ángulos de cámara a la vez). <b>×</b> quita un vídeo.</li>
 <li><b>Primer plano</b> amplía el vídeo a toda la zona por la que se mueve la persona elegida; púlsalo otra vez para ver el fotograma completo.</li>
@@ -164,14 +164,14 @@ const topics = {
 <li>El vídeo brilla en verde mientras se reproduce un evento detectado.</li></ul>
 <h3>Reproducción</h3><ul>
 <li><b>▶</b> reproducir / pausar, <b>[▶]</b> reproducir el rango seleccionado, <b>|◀ ▶|</b> avanzar o retroceder un fotograma, y la barra de posición. Pasa el ratón por un botón para ver su nombre y atajo.</li>
-<li>Arrastra en la franja bajo la barra para seleccionar un rango; <b>Borrar intervalo</b> lo quita.</li></ul>`,
+<li>Arrastra en la franja bajo la barra para seleccionar un rango; <kbd>Mayús</kbd>+arrastrar añade otro. <b>[▶]</b> reproduce los rangos uno tras otro; <b>Borrar intervalo</b> los quita todos.</li></ul>`,
     },
   },
   signals: {
     title: {en: 'Signals', ja: '信号パネル', zh: '信号面板', ko: '신호 패널', es: 'Panel Señales'},
     body: {
       en: `<h3>Signals</h3><ul>
-<li><b>Add signal</b>: click one keypoint, or drag between two keypoints for a distance or offset, then choose the metric. <b>Auto</b> suggests signals.</li>
+<li><b>Add signal</b>: click one keypoint, or drag between two keypoints for a distance or offset, then choose the metric. <b>Auto</b> suggests signals from the selected ranges, compared with the same length around each, and how to combine them: an empty formula takes the suggestion, an existing one gains it with OR.</li>
 <li>Each card shows its number, video, keypoints and metric; to use different ones, add a new signal (choose the video in the Add signal dialog when there are several). On the card you set the threshold and <b>Join gaps</b>; <b>×</b> removes it.</li>
 <li>Each signal has one threshold. <b>Double-click above the line</b> to pass at or above it, <b>below the line</b> to pass at or below it. For a range, add the same signal twice (one above, one below) and combine them with AND in the formula.</li>
 <li>Drag a card's header up or down to reorder, or press <kbd>Option</kbd>+<kbd>↑</kbd>/<kbd>↓</kbd> on the selected card.</li>
@@ -187,7 +187,7 @@ const topics = {
 <h3>Settings files</h3><ul>
 <li><b>Export settings</b> saves signals, thresholds and detection/processing settings as JSON. <b>Load settings</b> or drop the JSON anywhere to reuse it.</li></ul>`,
       ja: `<h3>指標</h3><ul>
-<li><b>指標を追加</b>：キーポイントを1つクリックするか、2点間をドラッグして（距離や位置の差）、指標の種類を選びます。<b>自動</b>で指標の候補を提案します。</li>
+<li><b>指標を追加</b>：キーポイントを1つクリックするか、2点間をドラッグして（距離や位置の差）、指標の種類を選びます。<b>自動</b>は、選択した範囲とその前後（同じ長さ）を比べて指標の候補と組み合わせ方を提案します。式が空ならその式が入り、既に式があれば OR で追加されます。</li>
 <li>各カードには番号・動画・キーポイント・指標の種類が表示されます。別のものを使うときは新しく指標を追加します（動画が複数あるときは追加画面で動画を選びます）。カードでは閾値と<b>短い間隔を結合</b>を設定し、<b>×</b>で削除します。</li>
 <li>閾値は1本です。グラフで<b>線より上をダブルクリック</b>すると「以上」、<b>下をダブルクリック</b>すると「以下」で判定します。範囲で判定したいときは、同じ指標を2枚（以上と以下）追加して、式で AND にします。</li>
 <li>カードの見出しを上下にドラッグするか、選択中のカードで <kbd>Option</kbd>+<kbd>↑</kbd>/<kbd>↓</kbd> を押すと並べ替えられます。</li>
@@ -203,7 +203,7 @@ const topics = {
 <h3>設定ファイル</h3><ul>
 <li><b>設定を書き出す</b>で、指標・閾値・検出と処理の設定をJSONに保存します。<b>設定を読み込む</b>か、JSONを画面にドロップすると再利用できます。</li></ul>`,
       zh: `<h3>指标</h3><ul>
-<li><b>添加指标</b>：点击一个关键点，或在两个关键点之间拖动（距离或位置差），然后选择指标类型。<b>自动</b>会推荐指标。</li>
+<li><b>添加指标</b>：点击一个关键点，或在两个关键点之间拖动（距离或位置差），然后选择指标类型。<b>自动</b>会比较所选范围与其前后（相同长度）的数据，推荐指标及其组合：公式为空时直接填入，已有公式时以 OR 追加。</li>
 <li>每张卡片显示编号、视频、关键点和指标类型；要使用其他组合请新增指标（有多个视频时在添加窗口中选择视频）。卡片上可设置阈值和<b>合并短间隔</b>，<b>×</b>删除卡片。</li>
 <li>每个指标只有一个阈值。在图上<b>线的上方双击</b>表示“不低于”，<b>下方双击</b>表示“不高于”。若要判断范围，可添加同一指标两次（一个不低于、一个不高于），在公式中用 AND 组合。</li>
 <li>上下拖动卡片标题可调整顺序，或在选中的卡片上按 <kbd>Option</kbd>+<kbd>↑</kbd>/<kbd>↓</kbd>。</li>
@@ -219,7 +219,7 @@ const topics = {
 <h3>设置文件</h3><ul>
 <li><b>导出设置</b>将指标、阈值以及检测和处理设置保存为 JSON。用<b>加载设置</b>或把 JSON 拖到页面即可复用。</li></ul>`,
       ko: `<h3>신호</h3><ul>
-<li><b>신호 추가</b>: 키포인트 하나를 클릭하거나 두 키포인트 사이를 드래그(거리·위치 차)한 뒤 지표를 고릅니다. <b>자동</b>은 신호를 제안합니다.</li>
+<li><b>신호 추가</b>: 키포인트 하나를 클릭하거나 두 키포인트 사이를 드래그(거리·위치 차)한 뒤 지표를 고릅니다. <b>자동</b>은 선택한 범위와 그 앞뒤(같은 길이)를 비교해 신호와 조합을 제안합니다. 수식이 비어 있으면 그 조합이 들어가고, 수식이 있으면 OR로 추가됩니다.</li>
 <li>각 카드에는 번호, 동영상, 키포인트, 지표가 표시됩니다. 다른 조합을 쓰려면 신호를 새로 추가합니다(동영상이 여러 개면 추가 창에서 동영상을 고릅니다). 카드에서는 임계값과 <b>짧은 간격 합치기</b>를 정하고, <b>×</b>로 삭제합니다.</li>
 <li>임계값은 하나입니다. 그래프에서 <b>선 위를 더블클릭</b>하면 ‘이상’, <b>아래를 더블클릭</b>하면 ‘이하’로 판정합니다. 범위로 판정하려면 같은 신호를 두 번(이상, 이하) 추가하고 수식에서 AND로 묶습니다.</li>
 <li>카드 머리글을 위아래로 드래그하거나 선택한 카드에서 <kbd>Option</kbd>+<kbd>↑</kbd>/<kbd>↓</kbd>를 누르면 순서가 바뀝니다.</li>
@@ -235,7 +235,7 @@ const topics = {
 <h3>설정 파일</h3><ul>
 <li><b>설정 내보내기</b>는 신호, 임계값, 검출·처리 설정을 JSON으로 저장합니다. <b>설정 불러오기</b>나 JSON을 화면에 놓으면 다시 쓸 수 있습니다.</li></ul>`,
       es: `<h3>Señales</h3><ul>
-<li><b>Añadir señal</b>: haz clic en un punto clave o arrastra entre dos (distancia o desplazamiento) y elige la métrica. <b>Auto</b> sugiere señales.</li>
+<li><b>Añadir señal</b>: haz clic en un punto clave o arrastra entre dos (distancia o desplazamiento) y elige la métrica. <b>Auto</b> sugiere señales comparando los rangos seleccionados con la misma duración alrededor de cada uno, y cómo combinarlas: una fórmula vacía toma la sugerencia y una existente la añade con OR.</li>
 <li>Cada tarjeta muestra su número, vídeo, puntos clave y métrica; para usar otros, añade una señal nueva (elige el vídeo en el diálogo de añadir si hay varios). En la tarjeta fijas el umbral y <b>Unir pausas</b>; <b>×</b> la elimina.</li>
 <li>Cada señal tiene un solo umbral. <b>Haz doble clic encima de la línea</b> para cumplir por encima o igual, <b>debajo</b> para por debajo o igual. Para un rango, añade la misma señal dos veces (una encima, otra debajo) y combínalas con AND en la fórmula.</li>
 <li>Arrastra la cabecera de una tarjeta hacia arriba o abajo para reordenarla, o pulsa <kbd>Opción</kbd>+<kbd>↑</kbd>/<kbd>↓</kbd> en la tarjeta seleccionada.</li>

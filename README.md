@@ -35,6 +35,7 @@ Ready-made apps for macOS (Apple Silicon) and Windows are attached to each [GitH
 
 - **macOS** says that Apple cannot verify PANDA. Close the message, then open **System Settings → Privacy & Security**, scroll to the note about PANDA and click **Open Anyway**. (On macOS 14 and earlier you can also right-click PANDA and choose **Open**.)
 - **Windows** shows “Windows protected your PC”. Click **More info → Run anyway**.
+- **Windows 11 with Smart App Control on** blocks PANDA without offering to run it. PANDA starts once Smart App Control is turned off (**Windows Security → App & browser control → Smart App Control settings → Off**), but be aware of the risks: Smart App Control then no longer blocks untrusted apps of any kind, including malware, and on many Windows 11 versions it cannot be turned back on without resetting or reinstalling Windows. On a PC managed by your organization, ask your IT department first.
 
 You only need to do this once per downloaded copy.
 

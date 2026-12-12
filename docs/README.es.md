@@ -27,6 +27,8 @@ panda
 
 Abre [http://127.0.0.1:8765](http://127.0.0.1:8765). Los modelos predeterminados se descargan al usarlos por primera vez.
 
+**Aviso al abrir la app por primera vez**: PANDA lo desarrolla una persona de forma independiente y las apps no están firmadas con un certificado de desarrollador de Apple ni de Microsoft, así que el sistema muestra un aviso la primera vez que abres una copia descargada. En macOS, cierra el mensaje, abre **Ajustes del Sistema → Privacidad y seguridad** y pulsa **Abrir igualmente** junto al aviso sobre PANDA (en macOS 14 o anterior también puedes hacer clic derecho en PANDA y elegir **Abrir**). En Windows, en «Windows protegió su PC», pulsa **Más información → Ejecutar de todas formas**. Solo hace falta la primera vez para cada copia descargada.
+
 ## Uso
 
 Las notas de las capturas están en inglés.
@@ -69,3 +71,7 @@ Un proyecto nuevo comienza sin señales. Abre el diagrama y haz clic en un punto
 Selecciona un intervalo de ejemplo y pulsa **Auto**. PANDA compara el intervalo con los momentos adyacentes y añade hasta cuatro candidatos con umbrales iniciales. Arrastra sus números a la **Fórmula** para usarlos. **Gesto objetivo** define la columna `tier` del CSV, el nivel del EAF y el nombre del archivo. Los ajustes se guardan en `.panda/signal-settings.json` dentro del proyecto.
 
 El análisis corporal usa YOLO26n Pose y ByteTrack y corrige después fragmentaciones e intercambios de ID mediante posición, tamaño, movimiento y postura. El modo con dedos calcula apertura de la mano, extensión y flexión de cada dedo y distancia entre el pulgar y el índice.
+
+## Exención de responsabilidad
+
+Los resultados de PANDA (seguimiento de personas y puntos clave, señales, eventos detectados, estadísticas y exportaciones CSV y EAF) se generan automáticamente con modelos de aprendizaje automático y procesamiento basado en reglas, y pueden contener errores. Se ofrecen tal cual, sin garantía de ningún tipo. Los autores no se responsabilizan de su exactitud ni de las conclusiones, publicaciones o decisiones basadas en ellos. Revisa los resultados con los vídeos antes de usarlos.

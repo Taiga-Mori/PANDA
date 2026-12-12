@@ -31,9 +31,16 @@ panda
 
 Ready-made apps for macOS (Apple Silicon) and Windows are attached to each [GitHub release](https://github.com/Taiga-Mori/PANDA/releases): download the zip, unpack it and open PANDA.
 
+**Warning on first launch.** PANDA is developed independently, and the apps are not signed with an Apple or Microsoft developer certificate. Your system therefore warns you the first time you open a downloaded copy:
+
+- **macOS** says that Apple cannot verify PANDA. Close the message, then open **System Settings → Privacy & Security**, scroll to the note about PANDA and click **Open Anyway**. (On macOS 14 and earlier you can also right-click PANDA and choose **Open**.)
+- **Windows** shows “Windows protected your PC”. Click **More info → Run anyway**.
+
+You only need to do this once per downloaded copy.
+
 `pip install "pandagesture[desktop]"` adds `panda-app`, which opens PANDA in its own window instead of the browser (WebKit on macOS, WebView2 on Windows); closing the window stops PANDA.
 
-To build a standalone app that includes Python and all dependencies (about 900 MB), install `pip install ".[desktop]" pyinstaller` and run `pyinstaller packaging/PANDA.spec` on the target system: macOS produces `dist/PANDA.app`, Windows `dist/PANDA/PANDA.exe`. The app is not signed, so macOS asks for confirmation the first time (right-click → Open).
+To build a standalone app that includes Python and all dependencies (about 900 MB), install `pip install ".[desktop]" pyinstaller` and run `pyinstaller packaging/PANDA.spec` on the target system: macOS produces `dist/PANDA.app`, Windows `dist/PANDA/PANDA.exe`.
 
 To work on the code, install the dependencies with `python -m pip install -r requirements.txt` and run `python app.py` from the checkout; it keeps its data in `.work/` and does not open a browser.
 
@@ -92,6 +99,10 @@ Saved signal choices and thresholds can be reused with another recording in the 
 - **Body pose** uses a YOLO26 Pose model chosen in **Analyze pose…** (Nano fastest … X-Large most accurate; on an Apple M3, 20 s of 1080p video at 10 samples/s takes about 5 s with Nano and 19 s with X-Large). Tracking uses BoT-SORT with appearance re-identification from the detector's own features and no camera-motion compensation (fixed cameras). Frames are decoded at the model's input size, ahead of inference in a background thread, with hardware decoding on macOS. PANDA then reassociates detections over the full analyzed clip using position, scale, motion, and pose to repair short ID fragments and swaps. It assumes seated or slowly walking people; **Processing settings** in the top bar change these limits, the keypoint confidence threshold, and gap filling, and reprocess cached results without rerunning pose estimation. PANDA selects CUDA, Apple MPS, or CPU in that order. GPU pose inference uses batches and half precision when supported. `--device cpu` or `--device cuda:0` overrides selection.
 - **Body + fingers** adds MediaPipe Hand Landmarker with 21 points per hand. Fingers are analysed only for the person you select, when you select them, with the wrist crops processed in parallel worker processes (CPU).
 - Signals include pixel and normalized coordinates, sample-to-sample displacement, velocity, wrist-to-nose distance, hand openness, individual finger extension and bend, thumb–index distance, and keypoint confidence. Low confidence does not hide another signal; confidence is available as its own independent signal. Body-relative coordinates use the shoulder midpoint and apparent shoulder width. Finger distances use the apparent wrist-to-middle-knuckle length. Cropped points whose coordinates are absent can still leave missing samples.
+
+## Disclaimer
+
+PANDA's outputs — tracked people and keypoints, signals, detected events, statistics and the CSV and EAF exports — are produced automatically by machine-learning models and rule-based processing, and can be wrong. They are provided as is, without warranty of any kind. The authors accept no responsibility for the accuracy of these results or for any conclusions, publications or decisions based on them. Please review the results against the videos before you rely on them.
 
 ## License
 

@@ -31,9 +31,16 @@ panda
 
 macOS（Apple Silicon）と Windows 用のアプリは、各 [GitHub リリース](https://github.com/Taiga-Mori/PANDA/releases) に添付されています。zip をダウンロードして展開し、PANDA を開いてください。
 
+**初回起動時の警告について**：PANDA は個人で開発しているため、アプリに Apple や Microsoft の開発者署名がありません。そのため、ダウンロードしたアプリを初めて開くときに警告が表示されます。
+
+- **macOS**：「Apple は PANDA を検証できませんでした」などと表示されます。メッセージを閉じてから **システム設定 → プライバシーとセキュリティ** を開き、PANDA についての表示の横にある **このまま開く** を押してください。（macOS 14 以前では、PANDA を右クリックして **開く** を選んでも開けます。）
+- **Windows**：「Windows によって PC が保護されました」と表示されます。**詳細情報 → 実行** を押してください。
+
+この操作は、ダウンロードしたアプリごとに最初の1回だけ必要です。
+
 `pip install "pandagesture[desktop]"` でインストールすると `panda-app` コマンドが使え、ブラウザではなく専用のウィンドウで PANDA が開きます（macOS は WebKit、Windows は WebView2）。ウィンドウを閉じると PANDA も終了します。
 
-Python と依存ライブラリをすべて含む単体のアプリ（約900MB）を作るには、`pip install ".[desktop]" pyinstaller` のあと、配布先と同じ OS で `pyinstaller packaging/PANDA.spec` を実行します。macOS では `dist/PANDA.app`、Windows では `dist/PANDA/PANDA.exe` ができます。アプリには署名がないため、macOS では初回に確認が出ます（右クリック →「開く」）。
+Python と依存ライブラリをすべて含む単体のアプリ（約900MB）を作るには、`pip install ".[desktop]" pyinstaller` のあと、配布先と同じ OS で `pyinstaller packaging/PANDA.spec` を実行します。macOS では `dist/PANDA.app`、Windows では `dist/PANDA/PANDA.exe` ができます。
 
 開発時は `python -m pip install -r requirements.txt` で依存ライブラリを入れ、チェックアウトしたフォルダで `python app.py` を実行します。この場合、データは `.work/` に保存され、ブラウザは自動では開きません。
 
@@ -92,6 +99,10 @@ Python と依存ライブラリをすべて含む単体のアプリ（約900MB�
 同じプロジェクトの別収録でも、保存済みの指標と閾値を再利用できます。動画はファイル名、表示順の順に対応付けますが、姿勢キャッシュは動画内容ごとです。再生／一時停止は Space、範囲再生は macOS で Command+Space、Windows/Linux で Ctrl+Space、範囲解除は Delete/Backspace、1コマ送りは左右矢印キーです。
 
 キーポイントの確信度が低くても、座標が存在する限り他の指標は途切れず表示されます。確信度を判定に使いたい場合は、独立した **姿勢点の信頼度** 指標として追加します。座標自体が欠損している点だけが欠損サンプルになります。
+
+## 免責事項
+
+PANDA が出力する結果（人物とキーポイントの追跡、指標、検出されたイベント、統計、CSV・EAF の書き出し）は、機械学習モデルと規則に基づく処理によって自動的に作られるもので、誤りを含むことがあります。これらの結果は現状のまま提供され、いかなる保証もありません。作者は、結果の正確さや、結果に基づく結論・発表・判断について責任を負いません。結果を利用する前に、動画と照らし合わせて確認してください。
 
 ## ライセンス
 

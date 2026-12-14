@@ -27,6 +27,12 @@ panda
 
 打开 [http://127.0.0.1:8765](http://127.0.0.1:8765)。默认模型文件在首次使用时下载。
 
+在 Google Colab（Python 3.12，NVIDIA GPU）上，请改为在源码目录中安装为 Colab 固定版本的依赖，重启会话后用 `python app.py` 启动 PANDA：
+
+```bash
+pip install -r requirements-colab.txt
+```
+
 适用于 macOS（Apple 芯片）和 Windows 的应用附在每个 [GitHub release](https://github.com/Taiga-Mori/PANDA/releases) 中。macOS 请下载 `PANDA-macos-arm64.zip`，解压后打开 PANDA。Windows 有两个版本：
 
 - `PANDA-windows-x64-cpu.zip` 使用 CPU 运行，任何电脑都能用。

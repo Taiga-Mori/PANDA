@@ -27,6 +27,12 @@ panda
 
 `panda` starts the local server and opens [http://127.0.0.1:8765](http://127.0.0.1:8765) in your browser (`--no-browser` to skip, `--port` to change the port). FFmpeg is used from your PATH when installed, otherwise the copy bundled with `imageio-ffmpeg`. Models download on first use. Models, uploaded videos and caches for work without a project folder are kept in a per-user data folder (macOS: `~/Library/Application Support/PANDA`, Windows: `%LOCALAPPDATA%\PANDA`, Linux: `~/.local/share/panda`); change it with `--data-dir` or `PANDA_HOME`. You can supply local weights with `--model` and `--hands-model`. Use SSH port forwarding if the app runs on another machine.
 
+On Google Colab (Python 3.12, NVIDIA GPU), install the Colab-specific pinned requirements from a source checkout instead, restart the session, then start PANDA with `python app.py`:
+
+```bash
+pip install -r requirements-colab.txt
+```
+
 ### Desktop app
 
 Ready-made apps for macOS (Apple Silicon) and Windows are attached to each [GitHub release](https://github.com/Taiga-Mori/PANDA/releases). On macOS, download `PANDA-macos-arm64.zip`, unpack it and open PANDA. Windows has two builds:

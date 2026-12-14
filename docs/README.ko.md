@@ -27,6 +27,12 @@ panda
 
 [http://127.0.0.1:8765](http://127.0.0.1:8765)를 엽니다. 기본 모델 파일은 처음 사용할 때 내려받습니다.
 
+Google Colab(Python 3.12, NVIDIA GPU)에서는 대신 소스를 받은 폴더에서 Colab용으로 버전을 고정한 의존성을 설치하고, 세션을 다시 시작한 뒤 `python app.py`로 PANDA를 실행하세요.
+
+```bash
+pip install -r requirements-colab.txt
+```
+
 macOS(Apple Silicon)와 Windows용 앱을 각 [GitHub 릴리스](https://github.com/Taiga-Mori/PANDA/releases)에 첨부하고 있습니다. macOS에서는 `PANDA-macos-arm64.zip`을 내려받아 풀고 PANDA를 여세요. Windows용은 두 가지입니다.
 
 - `PANDA-windows-x64-cpu.zip`은 CPU로 동작하며 어떤 PC에서나 쓸 수 있습니다.

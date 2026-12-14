@@ -27,6 +27,12 @@ panda
 
 Abre [http://127.0.0.1:8765](http://127.0.0.1:8765). Los modelos predeterminados se descargan al usarlos por primera vez.
 
+En Google Colab (Python 3.12, GPU NVIDIA), instala en su lugar las dependencias con versiones fijadas para Colab desde una copia del código fuente, reinicia la sesión y abre PANDA con `python app.py`:
+
+```bash
+pip install -r requirements-colab.txt
+```
+
 En cada [versión de GitHub](https://github.com/Taiga-Mori/PANDA/releases) se adjuntan aplicaciones listas para macOS (Apple silicon) y Windows. En macOS, descarga `PANDA-macos-arm64.zip`, descomprímelo y abre PANDA. Para Windows hay dos versiones:
 
 - `PANDA-windows-x64-cpu.zip` funciona en cualquier PC, con la CPU.

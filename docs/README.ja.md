@@ -27,6 +27,12 @@ panda
 
 `panda` を実行するとローカルサーバーが起動し、ブラウザで [http://127.0.0.1:8765](http://127.0.0.1:8765) が開きます（`--no-browser` で開かない、`--port` でポート変更）。FFmpeg は PC にインストールされていればそれを、なければ `imageio-ffmpeg` に同梱されたものを使います。モデルは初回利用時にダウンロードされます。モデル・アップロードした動画・プロジェクトなしで作業したときのキャッシュは、ユーザーごとのデータフォルダ（macOS: `~/Library/Application Support/PANDA`、Windows: `%LOCALAPPDATA%\PANDA`、Linux: `~/.local/share/panda`）に保存されます。`--data-dir` または環境変数 `PANDA_HOME` で変更できます。サーバーが別のマシンで動いている場合は、SSH のポート転送でブラウザを接続できます。
 
+Google Colab（Python 3.12、NVIDIA GPU）では、代わりにソースを取得したフォルダで Colab 用にバージョンを固定した依存関係を入れ、セッションを再起動してから `python app.py` で PANDA を起動してください。
+
+```bash
+pip install -r requirements-colab.txt
+```
+
 ### デスクトップアプリ
 
 macOS（Apple Silicon）と Windows 用のアプリは、各 [GitHub リリース](https://github.com/Taiga-Mori/PANDA/releases) に添付されています。macOS では `PANDA-macos-arm64.zip` をダウンロードして展開し、PANDA を開いてください。Windows 用は2種類あります。

@@ -27,6 +27,13 @@ panda
 
 打开 [http://127.0.0.1:8765](http://127.0.0.1:8765)。默认模型文件在首次使用时下载。
 
+适用于 macOS（Apple 芯片）和 Windows 的应用附在每个 [GitHub release](https://github.com/Taiga-Mori/PANDA/releases) 中。macOS 请下载 `PANDA-macos-arm64.zip`，解压后打开 PANDA。Windows 有两个版本：
+
+- `PANDA-windows-x64-cpu.zip` 使用 CPU 运行，任何电脑都能用。
+- `PANDA-windows-x64-gpu.7z` 通过 CUDA 在 NVIDIA GPU 上进行姿态估计，只需要支持 CUDA 13 的 NVIDIA 驱动（580 或更高版本）。文件太大时会分卷（`.7z.001`、`.7z.002`……）：把所有分卷下载到同一文件夹，用 [7-Zip](https://www.7-zip.org/) 解压 `.7z.001` 即可合并。
+
+在 Windows 上解压后运行 `PANDA\PANDA.exe`。请完整保留解压出的 `PANDA` 文件夹：`PANDA.exe` 需要旁边的 `_internal` 文件夹（里面是 Python 和所有库）。可以把整个文件夹移到任意位置；想从桌面或开始菜单启动时，请创建 `PANDA.exe` 的快捷方式（右键 → 显示更多选项 → 创建快捷方式），不要只移动 exe。
+
 **首次启动时的警告**：PANDA 由个人开发，应用没有 Apple 或 Microsoft 的开发者签名，因此首次打开下载的应用时系统会显示警告。macOS：关闭提示后，打开 **系统设置 → 隐私与安全性**，在 PANDA 的提示旁点击 **仍要打开**（macOS 14 及更早版本也可右键点击 PANDA 并选择 **打开**）。Windows：在“Windows 已保护你的电脑”中点击 **更多信息 → 仍要运行**。开启了智能应用控制（Smart App Control）的 Windows 11 会直接阻止 PANDA；将其关闭（**Windows 安全中心 → 应用和浏览器控制 → 智能应用控制设置 → 关闭**）后即可启动，但关闭后包括恶意软件在内的不受信任应用都不会再被阻止，而且在许多 Windows 11 版本中，除非重置或重新安装 Windows，否则无法重新开启。由组织管理的电脑请先咨询 IT 部门。每个下载的副本只需操作一次。
 
 ## 使用方法

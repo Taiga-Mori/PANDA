@@ -34,7 +34,7 @@ macOS（Apple Silicon）と Windows 用のアプリは、各 [GitHub リリー�
 - `PANDA-windows-x64-cpu.zip` はどの PC でも CPU で動きます。
 - `PANDA-windows-x64-gpu.7z` は NVIDIA GPU（CUDA）で姿勢推定を行います。CUDA 13 に対応した NVIDIA ドライバー（バージョン 580 以降）だけが必要です。1ファイルに収まらないときは分割されています（`.7z.001`、`.7z.002`、…）。すべてを同じフォルダーにダウンロードし、[7-Zip](https://www.7-zip.org/) で `.7z.001` を展開すると結合されます。
 
-Windows では展開して `PANDA\PANDA.exe` を実行してください。`PANDA.exe` は隣の `_internal` フォルダーを使うので、展開した `PANDA` フォルダーは丸ごと置いておいてください。
+Windows では展開して `PANDA\PANDA.exe` を実行してください。展開した `PANDA` フォルダーは丸ごと使ってください。`PANDA.exe` は、Python とライブラリが入った隣の `_internal` フォルダーがないと起動しません。フォルダーごとなら好きな場所に移せます。デスクトップやスタートメニューから起動したいときは、exe だけを移さずに `PANDA.exe` のショートカット（右クリック → その他のオプションを確認 → ショートカットの作成）を置いてください。
 
 **初回起動時の警告について**：PANDA は個人で開発しているため、アプリに Apple や Microsoft の開発者署名がありません。そのため、ダウンロードしたアプリを初めて開くときに警告が表示されます。
 

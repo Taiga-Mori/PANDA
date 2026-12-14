@@ -34,7 +34,7 @@ Ready-made apps for macOS (Apple Silicon) and Windows are attached to each [GitH
 - `PANDA-windows-x64-cpu.zip` runs on any PC, on the CPU.
 - `PANDA-windows-x64-gpu.7z` runs pose estimation on an NVIDIA GPU through CUDA. It needs only an NVIDIA driver recent enough for CUDA 13 (version 580 or later). When it is too large for one file it comes in parts (`.7z.001`, `.7z.002`, …): download every part into one folder and extract `.7z.001` with [7-Zip](https://www.7-zip.org/), which joins them.
 
-On Windows, unpack the archive and run `PANDA\PANDA.exe`. Keep the unpacked `PANDA` folder whole: `PANDA.exe` needs the `_internal` folder next to it.
+On Windows, unpack the archive and run `PANDA\PANDA.exe`. Keep the unpacked `PANDA` folder whole: `PANDA.exe` needs the `_internal` folder next to it, which holds Python and every library. Move the whole folder wherever you like, and to start PANDA from the desktop or the Start menu, make a shortcut to `PANDA.exe` (right-click → Show more options → Create shortcut) instead of moving the exe on its own.
 
 **Warning on first launch.** PANDA is developed independently, and the apps are not signed with an Apple or Microsoft developer certificate. Your system therefore warns you the first time you open a downloaded copy:
 

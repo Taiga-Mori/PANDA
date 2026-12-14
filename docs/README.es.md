@@ -27,6 +27,13 @@ panda
 
 Abre [http://127.0.0.1:8765](http://127.0.0.1:8765). Los modelos predeterminados se descargan al usarlos por primera vez.
 
+En cada [versión de GitHub](https://github.com/Taiga-Mori/PANDA/releases) se adjuntan aplicaciones listas para macOS (Apple silicon) y Windows. En macOS, descarga `PANDA-macos-arm64.zip`, descomprímelo y abre PANDA. Para Windows hay dos versiones:
+
+- `PANDA-windows-x64-cpu.zip` funciona en cualquier PC, con la CPU.
+- `PANDA-windows-x64-gpu.7z` estima la postura en una GPU NVIDIA mediante CUDA. Solo necesita un controlador NVIDIA compatible con CUDA 13 (versión 580 o posterior). Cuando no cabe en un solo archivo se divide en partes (`.7z.001`, `.7z.002`, …): descarga todas las partes en la misma carpeta y extrae `.7z.001` con [7-Zip](https://www.7-zip.org/), que las une.
+
+En Windows, descomprime el archivo y ejecuta `PANDA\PANDA.exe`. Conserva entera la carpeta `PANDA` descomprimida: `PANDA.exe` necesita la carpeta `_internal` que está a su lado, con Python y todas las bibliotecas. Puedes mover la carpeta completa a donde quieras; para abrir PANDA desde el escritorio o el menú Inicio, crea un acceso directo a `PANDA.exe` (clic derecho → Mostrar más opciones → Crear acceso directo) en lugar de mover solo el exe.
+
 **Aviso al abrir la app por primera vez**: PANDA lo desarrolla una persona de forma independiente y las apps no están firmadas con un certificado de desarrollador de Apple ni de Microsoft, así que el sistema muestra un aviso la primera vez que abres una copia descargada. En macOS, cierra el mensaje, abre **Ajustes del Sistema → Privacidad y seguridad** y pulsa **Abrir igualmente** junto al aviso sobre PANDA (en macOS 14 o anterior también puedes hacer clic derecho en PANDA y elegir **Abrir**). En Windows, en «Windows protegió su PC», pulsa **Más información → Ejecutar de todas formas**. Si Control inteligente de aplicaciones (Smart App Control) está activado en Windows 11, PANDA se bloquea sin opción de ejecutarlo; se abre tras desactivarlo (**Seguridad de Windows → Control de aplicaciones y navegador → Configuración de Control inteligente de aplicaciones → Desactivado**), pero entonces dejan de bloquearse todas las apps no fiables, incluido el malware, y en muchas versiones de Windows 11 no se puede volver a activar sin restablecer o reinstalar Windows. En un PC gestionado por tu organización, consulta antes con el departamento de TI. Solo hace falta la primera vez para cada copia descargada.
 
 ## Uso
